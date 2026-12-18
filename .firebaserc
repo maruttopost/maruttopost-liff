@@ -1,0 +1,13 @@
+{
+  "projects": {
+    "dev": "maruttopost-dev"
+  },
+  "targets": {
+    "maruttopost-dev": {
+      "hosting": {
+        "app": ["maruttopost-dev"],
+        "api": ["maruttopost-dev-api"]
+      }
+    }
+  }
+}
