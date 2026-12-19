@@ -43,6 +43,15 @@
     }
     var idToken = liff.getIDToken();
     if (!idToken) return Promise.resolve({ ok: false, status: 0 });
+    // ミニアプリは「名前を見る許可」を、初めて名前を使う時に聞く（同意の簡略化）。
+    // ここで LINE の名前を一度読んで、許可の画面を出す。断られてもログインは続ける。
+    // 名前そのものは送らない（処理が LINE から直接もらう）。
+    return liff.getProfile().catch(function () { return null; }).then(function () {
+      return postAuth(idToken);
+    });
+  }
+
+  function postAuth(idToken) {
     return fetch(cfg.apiBase + '/auth/line', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
