@@ -1,18 +1,11 @@
-// 作る順番の1-1・1-2：ログインの確かめ（設計書 第6章）と、利用者の表とのつながりの確かめ（第4章）。
+// ログイン（設計書 第6章）と、開いた時の読み込み。画面の枠は frame.js（作る順番の1-3）。
 // LINE の ID トークンを処理に送り、処理が LINE に確かめてから通行証を返す。
 // 通行証の期限が切れたら、自動でもう一度確かめる。
 (function () {
   'use strict';
   var cfg = window.MARUTTOPOST_CONFIG;
-  var statusEl = document.getElementById('status');
-  var detailEl = document.getElementById('detail');
   var RETRY_FLAG = 'mp_login_retry';
   var sessionToken = null; // 通行証はこの画面の中だけで持つ（端末には残さない）
-
-  function show(text, detail) {
-    statusEl.textContent = text;
-    detailEl.textContent = detail || '';
-  }
 
   function cleanUrl() {
     return window.location.origin + window.location.pathname;
@@ -84,11 +77,36 @@
       });
   }
 
+  var SUSPENDED_MSG = '利用規約に違反する行為があったため、まるっとポストのご利用を停止しました。お問い合わせは、利用規約の「事業者情報」のメールアドレスへお送りください。';
+
+  // 本人の情報（プラン・残り予約枠・連携状況）を読んで、サブバーに出す
+  function loadMe() {
+    return authFetch('/me').then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (j) {
+        if (res.status === 200 && j && j.ok) {
+          MP.setSubbar(j);
+          return j;
+        }
+        if (res.status === 503 && j && j.maintenance) {
+          MP.showCover('maintenance', j.message);
+          return null;
+        }
+        if (res.status === 403) {
+          MP.showCover('suspended', SUSPENDED_MSG);
+          return null;
+        }
+        MP.showMessage('情報を読み込めませんでした（' + res.status + '）。\n右上の「🔄 更新」を押してください。', true);
+        return null;
+      });
+    });
+  }
+
   function start() {
     if (!window.liff) {
-      show('ログインできませんでした。', 'LINE の部品を読み込めませんでした。');
+      MP.showMessage('ログインできませんでした。\nLINE の部品を読み込めませんでした。', true);
       return;
     }
+    var route = MP.initialRoute();
     liff.init({ liffId: cfg.liffId })
       .then(function () {
         if (!liff.isLoggedIn()) {
@@ -101,29 +119,32 @@
         if (!r) return null;
         if (!r.ok) {
           if (r.status === 403) {
-            show('ご利用を停止しています。', '');
+            MP.showCover('suspended', SUSPENDED_MSG);
             return null;
           }
-          show('ログインできませんでした。', r.status
-            ? '処理が本人の確かめを断りました（' + r.status + '）。'
-            : 'LINE から本人の証明を受け取れませんでした。');
+          MP.showMessage('ログインできませんでした。\n' + (r.status
+            ? '処理が本人の確認を断りました（' + r.status + '）。'
+            : 'LINE から本人の証明を受け取れませんでした。'), true);
           return null;
         }
-        show((r.name ? r.name + 'さん' : 'あなた') + 'として入りました。', '通行証を確かめています。');
-        return authFetch('/me').then(function (res) {
-          if (res.status !== 200) {
-            detailEl.textContent = '通行証を確かめられませんでした（' + res.status + '）。';
-            return null;
-          }
-          return res.json().then(function (j) {
-            var plan = j && j.plan && j.plan.name ? j.plan.name : '';
-            detailEl.textContent = '通行証も確かめました。' + (plan ? 'プラン：' + plan : '');
-          });
+        return loadMe().then(function (me) {
+          if (me) MP.go(route.screen, route.tab);
         });
       })
       .catch(function () {
-        show('ログインできませんでした。', '通信がうまくいきませんでした。');
+        MP.showMessage('ログインできませんでした。\n通信がうまくいきませんでした。', true);
       });
+
+    // 「🔄 更新」：本人の情報を読み直して、今の画面を出し直す
+    MP.onRefresh(function () {
+      if (!sessionToken) { location.reload(); return; }
+      var now = MP.current();
+      loadMe().then(function (me) {
+        if (me) MP.go(now.screen, now.tab);
+      }).catch(function () {
+        MP.notice('通信がうまくいきませんでした。もう一度お試しください。');
+      });
+    });
   }
 
   start();

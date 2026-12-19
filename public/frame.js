@@ -1,0 +1,206 @@
+// 画面の枠（共通の部品）。設計書 第7章：同じ部品は1か所で作り、全部の画面で使う。
+// ・上の帯（画面の名前・お知らせのベル・更新）・サブバー（プラン・残り予約枠・連携状況）・画面の中のタブ・下のメニュー
+// ・確認の窓（MP.ask）・知らせの窓（MP.notice）・メンテナンス中／利用停止の表示（MP.showCover）
+// ・色はここに書かない（themes/ の色の一覧を base.css が使う）。
+// ・文字はすべて textContent で入れる（HTML として扱わない）。
+(function () {
+  'use strict';
+
+  // 画面の一覧（下のメニューの並びと同じ）。中身は作る順番に合わせて、あとで画面ごとに作る。
+  var SCREENS = {
+    textgen: { icon: '📝', title: '投稿文作成' },
+    reservation: { icon: '📅', title: '予約確認' },
+    analytics: { icon: '📊', title: '分析' },
+    settings: {
+      icon: '⚙️', title: '設定',
+      tabs: [
+        { id: 'sns', icon: '📱', label: 'SNS\u200b連携' },
+        { id: 'account', icon: '👤', label: '登録' },
+        { id: 'other', icon: '📄', label: 'その他' },
+      ],
+    },
+    support: { icon: '🤖', title: 'AIサポート' },
+    plan: { icon: '💎', title: 'プラン' },
+  };
+
+  var current = { screen: null, tab: null };
+  var renderers = {}; // 画面ごとの中身を作る関数（まだ無い画面は「準備中」を出す）
+  var onRefresh = null;
+  var coverShown = false;
+
+  function $(id) { return document.getElementById(id); }
+
+  // ── サブバー ──
+  function yen(n) { return '¥' + Number(n).toLocaleString('ja-JP') + '/月'; }
+  function setSubbar(me) {
+    var plan = (me && me.plan) || {};
+    $('plan-chip').textContent = plan.name || '確認中';
+    var paid = plan.code && plan.code !== 'TRIAL';
+    $('plan-price').textContent = paid && typeof plan.priceYen === 'number' ? yen(plan.priceYen) : '';
+    $('plan-quota').textContent = paid && typeof me.remainingSlots === 'number'
+      ? '残り予約枠 ' + Math.max(0, me.remainingSlots) + '件' : '';
+    var sns = $('plan-sns');
+    sns.textContent = '';
+    var head = document.createElement('span');
+    head.textContent = '連携中：';
+    sns.appendChild(head);
+    var list = me && Array.isArray(me.sns) ? me.sns : [];
+    if (!list.length) {
+      var none = document.createElement('span');
+      none.textContent = 'なし';
+      sns.appendChild(none);
+    }
+    list.forEach(function (name) {
+      var s = document.createElement('span');
+      s.textContent = String(name);
+      sns.appendChild(s);
+    });
+  }
+
+  // ── お知らせのベル（お知らせの機能を作るまでは件数を出さない） ──
+  function setBellCount(n) {
+    var b = $('header-bell-badge');
+    if (n > 0) { b.textContent = n > 9 ? '9+' : String(n); b.classList.add('show'); }
+    else { b.textContent = ''; b.classList.remove('show'); }
+  }
+
+  // ── 画面の切り替え ──
+  function go(screen, tab) {
+    var def = SCREENS[screen] || SCREENS.textgen;
+    if (!SCREENS[screen]) screen = 'textgen';
+    current.screen = screen;
+    current.tab = def.tabs ? (tab && def.tabs.some(function (t) { return t.id === tab; }) ? tab : def.tabs[0].id) : null;
+    $('header-icon').textContent = def.icon;
+    $('header-title').textContent = def.title;
+    document.title = 'まるっとポスト';
+    Array.prototype.forEach.call(document.querySelectorAll('.nav-item'), function (b) {
+      b.classList.toggle('active', b.getAttribute('data-screen') === screen);
+    });
+    var nav = $('tab-nav');
+    nav.textContent = '';
+    if (def.tabs) {
+      def.tabs.forEach(function (t) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'tab-btn' + (t.id === current.tab ? ' active' : '');
+        var ic = document.createElement('span');
+        ic.className = 'tab-icon';
+        ic.textContent = t.icon;
+        b.appendChild(ic);
+        // 名前は区切り（\u200b の所）でだけ折る
+        t.label.split('\u200b').forEach(function (part, i) {
+          if (i) b.appendChild(document.createElement('wbr'));
+          b.appendChild(document.createTextNode(part));
+        });
+        b.addEventListener('click', function () { go(screen, t.id); });
+        nav.appendChild(b);
+      });
+      nav.hidden = false;
+    } else {
+      nav.hidden = true;
+    }
+    try { history.replaceState(null, '', '#' + screen + (current.tab ? '/' + current.tab : '')); } catch (e) { /* 無くてよい */ }
+    window.scrollTo(0, 0);
+    renderContent();
+  }
+
+  function renderContent() {
+    var box = $('content');
+    box.textContent = '';
+    var key = current.screen + (current.tab ? '/' + current.tab : '');
+    var fn = renderers[key] || renderers[current.screen];
+    if (fn) { fn(box); return; }
+    var card = document.createElement('div');
+    card.className = 'card placeholder';
+    card.textContent = 'この画面は、これから作ります。';
+    box.appendChild(card);
+  }
+
+  function showMessage(text, isError) {
+    var box = $('content');
+    box.textContent = '';
+    var card = document.createElement('div');
+    card.className = 'card' + (isError ? ' error-card' : '');
+    card.style.whiteSpace = 'pre-line';
+    card.textContent = text;
+    box.appendChild(card);
+  }
+
+  // ── 確認の窓・知らせの窓（1つの窓を順番に使う） ──
+  var sheetQueue = Promise.resolve();
+  function openSheet(o, single) {
+    sheetQueue = sheetQueue.then(function () {
+      return new Promise(function (resolve) {
+        var wrap = $('sheet-wrap');
+        $('sheet-title').textContent = o.title || '';
+        var note = $('sheet-note');
+        note.textContent = o.note || '';
+        note.style.display = o.note ? '' : 'none';
+        var ok = $('sheet-ok');
+        ok.textContent = o.ok || 'OK';
+        ok.className = 'sheet-btn ' + (o.danger ? 'sheet-btn-danger' : 'sheet-btn-primary');
+        var no = $('sheet-no');
+        no.textContent = o.cancel || 'やめる';
+        no.style.display = single ? 'none' : '';
+        function done(v) {
+          wrap.classList.remove('open');
+          ok.onclick = null; no.onclick = null; wrap.onclick = null;
+          resolve(v);
+        }
+        ok.onclick = function () { done(true); };
+        no.onclick = function () { done(false); };
+        wrap.onclick = function (ev) { if (ev.target === wrap) done(single ? true : false); };
+        wrap.classList.add('open');
+      });
+    });
+    return sheetQueue;
+  }
+  // 確認の窓：「ok」なら true、「やめる」・外側なら false
+  function ask(o) { return coverShown ? Promise.resolve(false) : openSheet(o || {}, false); }
+  // 知らせの窓：ボタンは OK だけ
+  function notice(text) { return coverShown ? Promise.resolve() : openSheet({ title: String(text == null ? '' : text), ok: 'OK' }, true); }
+
+  // ── メンテナンス中・利用停止（画面全体を覆う） ──
+  function showCover(kind, msg) {
+    coverShown = true;
+    $('sheet-wrap').classList.remove('open');
+    var maint = kind === 'maintenance';
+    $('cover-icon').textContent = maint ? '🔧' : '🚫';
+    $('cover-title').textContent = maint ? 'メンテナンス中' : 'ご利用を停止しています';
+    // 「。」ごとに行を変える
+    $('cover-msg').textContent = String(msg || (maint ? 'ただいまメンテナンス中です。' : 'まるっとポストのご利用を停止しました。'))
+      .replace(/。(?!\n|$)/g, '。\n');
+    $('cover-btn').style.display = maint ? '' : 'none';
+    $('cover').classList.add('open');
+  }
+
+  // ── つなぐ ──
+  Array.prototype.forEach.call(document.querySelectorAll('.nav-item'), function (b) {
+    b.addEventListener('click', function () { go(b.getAttribute('data-screen')); });
+  });
+  $('header-bell').addEventListener('click', function () { notice('お知らせはありません。'); });
+  $('header-refresh').addEventListener('click', function () { if (onRefresh) onRefresh(); });
+  $('cover-btn').addEventListener('click', function () { location.reload(); });
+
+  // 開いた時の画面（URL の ?screen= か #画面/タブ。リッチメニューから直接開くため）
+  function initialRoute() {
+    var q = new URLSearchParams(location.search).get('screen');
+    var h = (location.hash || '').replace(/^#/, '').split('/');
+    var screen = q || h[0];
+    return { screen: SCREENS[screen] ? screen : 'textgen', tab: q ? null : (h[1] || null) };
+  }
+
+  window.MP = Object.freeze({
+    go: go,
+    ask: ask,
+    notice: notice,
+    showCover: showCover,
+    showMessage: showMessage,
+    setSubbar: setSubbar,
+    setBellCount: setBellCount,
+    initialRoute: initialRoute,
+    current: function () { return { screen: current.screen, tab: current.tab }; },
+    register: function (key, fn) { renderers[key] = fn; },
+    onRefresh: function (fn) { onRefresh = fn; },
+  });
+})();
