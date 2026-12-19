@@ -36,5 +36,11 @@ jobs:
           service_account: github-deploy-liff@maruttopost-dev.iam.gserviceaccount.com
           create_credentials_file: true
 
+      - name: 部品の名前に版の印を付ける（LINE が前の部品を覚えたまま動かなくならないように）
+        run: |
+          V="${GITHUB_SHA:0:12}"
+          sed -i "s/__V__/${V}/g" public/index.html
+          grep -q "__V__" public/index.html && exit 1 || true
+
       - name: Firebase Hosting に出す
         run: npx --yes firebase-tools@16.0.1 deploy --only hosting --project maruttopost-dev --non-interactive
