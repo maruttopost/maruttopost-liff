@@ -17,7 +17,7 @@
         { id: 'sns', icon: '📱', label: 'SNS\u200b連携' },
         { id: 'account', icon: '👤', label: '登録' },
         { id: 'theme', icon: '🎨', label: '着せかえ' },
-        { id: 'info', icon: '📄', label: 'ご案内' },
+        { id: 'info', icon: 'ℹ️', label: 'ご案内' },
       ],
     },
     support: { icon: '🤖', title: 'AIサポート' },
