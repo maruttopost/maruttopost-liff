@@ -37,3 +37,9 @@
   --radius-btn: 8px;
   --radius-sheet: 16px;
 }
+/* 登録タブ（作る順番の1-4）で使う色 */
+:root {
+  --c-help-bg: #f8f9fc;
+  --c-fixed-bar-bg: rgba(255, 255, 255, 0.96);
+  --c-fixed-bar-shadow: rgba(0, 0, 0, 0.06);
+}

@@ -27,6 +27,7 @@
   var current = { screen: null, tab: null };
   var renderers = {}; // 画面ごとの中身を作る関数（まだ無い画面は「準備中」を出す）
   var onRefresh = null;
+  var leaveGuard = null; // 保存していない入力がある時に確かめる関数（画面の中身が決める）
   var coverShown = false;
 
   function $(id) { return document.getElementById(id); }
@@ -66,7 +67,21 @@
   }
 
   // ── 画面の切り替え ──
+  // 保存していない入力があれば確かめてから移る（今と同じ画面・タブなら確かめない）
+  function confirmLeave() {
+    if (!leaveGuard) return Promise.resolve(true);
+    return Promise.resolve(leaveGuard()).then(function (ok) {
+      if (ok) leaveGuard = null;
+      return ok;
+    });
+  }
+  function navigate(screen, tab) {
+    if (screen === current.screen && (tab || null) === current.tab) return;
+    confirmLeave().then(function (ok) { if (ok) go(screen, tab); });
+  }
+
   function go(screen, tab) {
+    leaveGuard = null;
     var def = SCREENS[screen] || SCREENS.textgen;
     if (!SCREENS[screen]) screen = 'textgen';
     current.screen = screen;
@@ -93,7 +108,7 @@
           if (i) b.appendChild(document.createElement('wbr'));
           b.appendChild(document.createTextNode(part));
         });
-        b.addEventListener('click', function () { go(screen, t.id); });
+        b.addEventListener('click', function () { navigate(screen, t.id); });
         nav.appendChild(b);
       });
       nav.hidden = false;
@@ -161,6 +176,15 @@
   // 知らせの窓：ボタンは OK だけ
   function notice(text) { return coverShown ? Promise.resolve() : openSheet({ title: String(text == null ? '' : text), ok: 'OK' }, true); }
 
+  // ── 短い知らせ（数秒で消える） ──
+  function toast(msg) {
+    var t = document.createElement('div');
+    t.className = 'toast';
+    t.textContent = String(msg);
+    document.body.appendChild(t);
+    setTimeout(function () { t.remove(); }, 2000);
+  }
+
   // ── メンテナンス中・利用停止（画面全体を覆う） ──
   function showCover(kind, msg) {
     coverShown = true;
@@ -177,7 +201,7 @@
 
   // ── つなぐ ──
   Array.prototype.forEach.call(document.querySelectorAll('.nav-item'), function (b) {
-    b.addEventListener('click', function () { go(b.getAttribute('data-screen')); });
+    b.addEventListener('click', function () { navigate(b.getAttribute('data-screen')); });
   });
   $('header-bell').addEventListener('click', function () { notice('お知らせはありません。'); });
   $('header-refresh').addEventListener('click', function () { if (onRefresh) onRefresh(); });
@@ -202,6 +226,10 @@
     initialRoute: initialRoute,
     current: function () { return { screen: current.screen, tab: current.tab }; },
     register: function (key, fn) { renderers[key] = fn; },
+    toast: toast,
+    confirmLeave: confirmLeave,
+    // 画面の中身が「保存していない入力があるか」を知らせる。fn は確かめて進んでよければ true を返す（Promise 可）
+    setLeaveGuard: function (fn) { leaveGuard = typeof fn === 'function' ? fn : null; },
     onRefresh: function (fn) { onRefresh = fn; },
   });
 })();

@@ -1,0 +1,282 @@
+// 設定の画面の「登録」タブ（作る順番の1-4。画面見本_登録タブ_01 を2026年12月20日 Kenさん承認）。
+// 今のデモ（liff_settings.html95）の店舗情報・アカウント情報・連絡先メールアドレスと同じ形・同じ決まり。
+// ・所在地・求人の連絡先・メールアドレスは、処理が暗号化して保存する（画面は普通に送る。通信は https）。
+// ・業種・都道府県の一覧は処理から受け取る。
+// ・ご利用期間・次回更新日・退会は、作る順番の6で足す。
+// ・入れた文字は textContent・value で入れる（HTML として扱わない）。
+(function () {
+  'use strict';
+
+  // 枠だけの HTML（中にお店の方の値は入れない）
+  var TEMPLATE =
+    '<div class="card">' +
+    '  <div class="card-title">店舗情報</div>' +
+    '  <div class="form-group"><label class="form-label" for="f-shop">店舗名</label>' +
+    '    <input type="text" class="form-input" id="f-shop" maxlength="50" placeholder="例：山田カフェ" autocomplete="off"></div>' +
+    '  <div class="form-group"><label class="form-label" for="f-major">業種（大分類）<button type="button" class="help-btn" id="f-genre-help-btn" aria-label="説明">？</button></label>' +
+    '    <div class="help-box" id="f-genre-help" hidden>大分類と<wbr>小分類の両方を<wbr>登録すると、<wbr>AIがお店に<wbr>合った投稿文と<wbr>ハッシュタグを<wbr>作ります。</div>' +
+    '    <div class="select-wrap"><select class="form-select" id="f-major"></select></div></div>' +
+    '  <div class="form-group"><label class="form-label" for="f-minor">業種（小分類）</label>' +
+    '    <div class="select-wrap"><select class="form-select" id="f-minor"></select></div>' +
+    '    <div class="hint" id="f-minor-hint" hidden>小分類も選んでください。</div></div>' +
+    '  <div class="form-group"><label class="form-label" for="f-pref">エリア（都道府県）</label>' +
+    '    <div class="select-wrap"><select class="form-select" id="f-pref"></select></div></div>' +
+    '  <div class="form-group"><label class="form-label" for="f-address">所在地（任意。人材募集では必須）</label>' +
+    '    <input type="text" class="form-input" id="f-address" maxlength="50" placeholder="例：東京都渋谷区神南1-2-3" autocomplete="off">' +
+    '    <p class="form-note">投稿文の<wbr>最後に📍を<wbr>付けて<wbr>載せられます。</p></div>' +
+    '  <div class="form-group"><label class="form-label" for="f-contact">求人の連絡先（任意。人材募集では必須）</label>' +
+    '    <div class="row-inline"><div class="select-wrap"><select class="form-select" id="f-contact-type" aria-label="連絡先の種類"><option value="tel">電話</option><option value="mail">メール</option></select></div>' +
+    '    <input type="text" class="form-input" id="f-contact" maxlength="60" autocomplete="off"></div>' +
+    '    <p class="form-note">人材募集の<wbr>投稿に、<wbr>そのまま<wbr>載ります。<wbr>電話番号<wbr>（数字のみ・<wbr>ハイフンなし）か、<wbr>メールアドレスを<wbr>入力してください。<br>下の「連絡先メールアドレス」は、<wbr>運営からの連絡に<wbr>使います。<wbr>投稿には<wbr>載りません。</p></div>' +
+    '  <button type="button" class="btn btn-primary" id="f-shop-save" disabled>店舗情報を保存する</button>' +
+    '</div>' +
+    '<div class="card">' +
+    '  <div class="card-title">アカウント情報</div>' +
+    '  <div class="info-row"><span class="info-key">ユーザーID</span><span class="info-val sub" id="f-userno">確認中</span></div>' +
+    '  <div class="info-row"><span class="info-key">登録日</span><span class="info-val" id="f-registered">確認中</span></div>' +
+    '</div>' +
+    '<div class="card">' +
+    '  <div class="card-title">連絡先メールアドレス（任意）</div>' +
+    '  <p class="card-lead">LINEが<wbr>使えなくなった時の連絡先です。<wbr>登録しなくてもご利用いただけます。</p>' +
+    '  <div class="form-group" style="margin-bottom:0;"><input type="email" class="form-input" id="f-email" maxlength="254" placeholder="例：info@example.com" aria-label="連絡先メールアドレス" autocomplete="email"></div>' +
+    '  <button type="button" class="btn btn-primary" id="f-email-save" style="margin-top:10px;" disabled>保存する</button>' +
+    '</div>' +
+    '<div class="save-fixed" id="f-shop-save-fixed"><button type="button" class="btn btn-primary" id="f-shop-save-fixed-btn">店舗情報を保存する</button></div>';
+
+  var ERROR_TEXT = {
+    job_contact_tel: '求人の連絡先の電話番号を確認してください。\n0で始まる10〜11けたの数字で入力してください（例：0612345678）。',
+    job_contact_mail: '求人の連絡先のメールアドレスを確認してください。\n（例：recruit@example.com）',
+    email: 'メールアドレスを確認してください。\n（例：info@example.com）',
+    shop_name: '店舗名は50文字までで入力してください。',
+    address: '所在地は50文字までで入力してください。',
+    industry: '業種を選び直してください。',
+    prefecture: 'エリアを選び直してください。',
+    bad_choice: '業種かエリアが一覧にありません。画面を更新して、選び直してください。',
+  };
+
+  function toHalf(s) {
+    return String(s).replace(/[０-９Ａ-Ｚａ-ｚ＠．＿－＋]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); });
+  }
+  // 求人の連絡先：空は ''、形が違う時は null（処理と同じ決まり）
+  function normalizeContact(type, value) {
+    var v = toHalf(String(value || '').trim());
+    if (v === '') return '';
+    if (type === 'tel') {
+      v = v.replace(/[-ー―‐−–\s]/g, '');
+      return /^0[0-9]{9,10}$/.test(v) ? v : null;
+    }
+    v = v.replace(/\s/g, '');
+    return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v) ? v : null;
+  }
+  function normalizeEmail(value) {
+    var v = toHalf(String(value || '').trim()).replace(/\s/g, '');
+    if (v === '') return '';
+    return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v) ? v : null;
+  }
+  function addOption(sel, value, label) {
+    var o = document.createElement('option');
+    o.value = value;
+    o.textContent = label;
+    sel.appendChild(o);
+  }
+  function jpDate(iso) {
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '-';
+    // 日本の日付で出す
+    var j = new Date(d.getTime() + 9 * 3600 * 1000);
+    return j.getUTCFullYear() + '年' + (j.getUTCMonth() + 1) + '月' + j.getUTCDate() + '日';
+  }
+
+  function render(box) {
+    var loading = document.createElement('div');
+    loading.className = 'loading';
+    loading.textContent = '読み込んでいます。';
+    box.appendChild(loading);
+
+    var here = MP.current();
+    Promise.all([MPAPI.get('/masters'), MPAPI.get('/profile')]).then(function (r) {
+      // 読み込みの間に別の画面・タブへ移っていたら、何もしない
+      var now = MP.current();
+      if (now.screen !== here.screen || now.tab !== here.tab || !box.contains(loading)) return;
+      var m = r[0]; var p = r[1];
+      if (m.status !== 200 || p.status !== 200) {
+        if (m.status === 403 || p.status === 403) return;
+        MP.showMessage('読み込めませんでした（' + (m.status !== 200 ? m.status : p.status) + '）。\n右上の「🔄 更新」を押してください。', true);
+        return;
+      }
+      build(box, m.json, p.json);
+    });
+  }
+
+  function build(box, masters, prof) {
+    box.textContent = '';
+    var wrap = document.createElement('div');
+    wrap.innerHTML = TEMPLATE;
+    while (wrap.firstChild) box.appendChild(wrap.firstChild);
+    var $ = function (id) { return document.getElementById(id); };
+
+    var industries = Array.isArray(masters.industries) ? masters.industries : [];
+    var prefectures = Array.isArray(masters.prefectures) ? masters.prefectures : [];
+
+    // 業種：大分類の並びは一覧の順のまま
+    var majors = [];
+    industries.forEach(function (i) { if (majors.indexOf(i.major) < 0) majors.push(i.major); });
+    var major = $('f-major'); var minor = $('f-minor'); var pref = $('f-pref');
+    addOption(major, '', '選択してください');
+    majors.forEach(function (name) { addOption(major, name, name); });
+    function fillMinor(majorName, selectedId) {
+      minor.textContent = '';
+      addOption(minor, '', '選択してください');
+      industries.forEach(function (i) { if (i.major === majorName) addOption(minor, String(i.id), i.minor); });
+      minor.value = selectedId ? String(selectedId) : '';
+      minor.disabled = !majorName;
+    }
+    addOption(pref, '', '選択してください');
+    prefectures.forEach(function (x) { addOption(pref, String(x.id), x.name); });
+
+    // 今の値を入れる
+    var cur = industries.find(function (i) { return i.id === prof.industryId; });
+    major.value = cur ? cur.major : '';
+    fillMinor(major.value, cur ? cur.id : null);
+    pref.value = prof.prefectureId ? String(prof.prefectureId) : '';
+    $('f-shop').value = prof.shopName || '';
+    $('f-address').value = prof.address || '';
+    $('f-contact-type').value = prof.jobContactType === 'mail' ? 'mail' : 'tel';
+    $('f-contact').value = prof.jobContact || '';
+    $('f-email').value = prof.email || '';
+    $('f-userno').textContent = prof.userNo || '-';
+    $('f-registered').textContent = prof.registeredAt ? jpDate(prof.registeredAt) : '-';
+
+    function readShop() {
+      return {
+        shopName: $('f-shop').value.trim(),
+        major: major.value,
+        industryId: minor.value ? Number(minor.value) : null,
+        prefectureId: pref.value ? Number(pref.value) : null,
+        address: $('f-address').value.trim(),
+        jobContactType: $('f-contact-type').value === 'mail' ? 'mail' : 'tel',
+        jobContact: $('f-contact').value.trim(),
+      };
+    }
+    var savedShop = readShop();
+    var savedEmail = $('f-email').value.trim();
+    var shopSaving = false; var emailSaving = false;
+
+    function shopKey(v) { return JSON.stringify([v.shopName, v.major, v.industryId, v.prefectureId, v.address, v.jobContact ? v.jobContactType : '', v.jobContact]); }
+    function shopChanged() { return shopKey(readShop()) !== shopKey(savedShop); }
+    function emailChanged() { return $('f-email').value.trim() !== savedEmail; }
+    function shopRegistered() {
+      var v = savedShop;
+      return !!(v.shopName || v.industryId || v.prefectureId || v.address || v.jobContact);
+    }
+
+    var shopBtnVisible = true;
+    function update() {
+      var label = shopRegistered() ? '店舗情報を変更する' : '店舗情報を保存する';
+      var btn = $('f-shop-save');
+      if (!shopSaving) { btn.textContent = label; $('f-shop-save-fixed-btn').textContent = label; }
+      btn.disabled = shopSaving || !shopChanged();
+      $('f-shop-save-fixed-btn').disabled = btn.disabled;
+      var eb = $('f-email-save');
+      if (!emailSaving) eb.textContent = savedEmail ? '変更する' : '保存する';
+      eb.disabled = emailSaving || !emailChanged();
+      $('f-minor-hint').hidden = !(major.value && !minor.value);
+      $('f-shop-save-fixed').classList.toggle('show', !shopSaving && shopChanged() && !shopBtnVisible);
+      var c = $('f-contact');
+      var mail = $('f-contact-type').value === 'mail';
+      c.placeholder = mail ? '例：recruit@example.com' : '例：0612345678';
+      c.inputMode = mail ? 'email' : 'tel';
+    }
+
+    // 電話の時は、入力欄に数字だけを残す（全角の数字は半角に。変換中は触らない）
+    function cleanTel(e) {
+      if ($('f-contact-type').value !== 'tel' || (e && e.isComposing)) return;
+      var c = $('f-contact');
+      var v = c.value.replace(/[０-９]/g, function (ch) { return String.fromCharCode(ch.charCodeAt(0) - 0xFEE0); }).replace(/[^0-9]/g, '');
+      if (v !== c.value) c.value = v;
+    }
+
+    ['f-shop', 'f-address', 'f-contact', 'f-email'].forEach(function (id) { $(id).addEventListener('input', update); });
+    [pref, minor, $('f-contact-type')].forEach(function (el) { el.addEventListener('change', update); });
+    major.addEventListener('change', function () { fillMinor(major.value, null); update(); });
+    $('f-contact').addEventListener('input', cleanTel);
+    $('f-contact').addEventListener('compositionend', function () { cleanTel(); update(); });
+    $('f-genre-help-btn').addEventListener('click', function () {
+      var h = $('f-genre-help');
+      h.hidden = !h.hidden;
+      this.classList.toggle('on', !h.hidden);
+    });
+
+    if (typeof IntersectionObserver !== 'undefined') {
+      new IntersectionObserver(function (entries) {
+        shopBtnVisible = entries[0].isIntersecting;
+        update();
+      }, { rootMargin: '0px 0px -60px 0px' }).observe($('f-shop-save'));
+    }
+
+    function saveShop() {
+      if (shopSaving || !shopChanged()) { update(); return; }
+      var v = readShop();
+      if (v.major && !v.industryId) {
+        MP.notice('業種は、小分類まで選んでください。');
+        return;
+      }
+      var contact = normalizeContact(v.jobContactType, v.jobContact);
+      if (contact === null) { MP.notice(ERROR_TEXT['job_contact_' + v.jobContactType]); return; }
+      $('f-contact').value = contact;
+      v.jobContact = contact;
+      shopSaving = true;
+      $('f-shop-save').textContent = '保存中...';
+      $('f-shop-save-fixed-btn').textContent = '保存中...';
+      update();
+      MPAPI.put('/profile/shop', {
+        shopName: v.shopName, industryId: v.industryId, prefectureId: v.prefectureId,
+        address: v.address, jobContactType: v.jobContactType, jobContact: v.jobContact,
+      }).then(function (r) {
+        if (r.status === 200) {
+          savedShop = readShop();
+          MP.toast('店舗情報を保存しました。');
+        } else if (r.status !== 403) {
+          MP.notice(ERROR_TEXT[r.json.error] || ('保存できませんでした（' + r.status + '）。もう一度お試しください。'));
+        }
+      }).then(function () { shopSaving = false; update(); });
+    }
+
+    function saveEmail() {
+      if (emailSaving || !emailChanged()) { update(); return; }
+      var email = normalizeEmail($('f-email').value);
+      if (email === null) { MP.notice(ERROR_TEXT.email); return; }
+      $('f-email').value = email;
+      emailSaving = true;
+      $('f-email-save').textContent = '保存中...';
+      update();
+      MPAPI.put('/profile/email', { email: email }).then(function (r) {
+        if (r.status === 200) {
+          savedEmail = email;
+          MP.toast(email ? '連絡先メールアドレスを保存しました。' : '連絡先メールアドレスを消しました。');
+        } else if (r.status !== 403) {
+          MP.notice(ERROR_TEXT[r.json.error] || ('保存できませんでした（' + r.status + '）。もう一度お試しください。'));
+        }
+      }).then(function () { emailSaving = false; update(); });
+    }
+
+    $('f-shop-save').addEventListener('click', saveShop);
+    $('f-shop-save-fixed-btn').addEventListener('click', saveShop);
+    $('f-email-save').addEventListener('click', saveEmail);
+
+    // 保存していないまま、ほかのタブ・画面へ移る時・更新する時は確かめる
+    MP.setLeaveGuard(function () {
+      if (shopSaving || emailSaving) return false;
+      if (!shopChanged() && !emailChanged()) return true;
+      return MP.ask({
+        title: shopChanged() ? '店舗情報の変更が保存されていません。' : '連絡先メールアドレスの変更が保存されていません。',
+        ok: '保存せずに移る',
+        cancel: '戻る',
+      });
+    });
+
+    update();
+  }
+
+  MP.register('settings/account', render);
+})();

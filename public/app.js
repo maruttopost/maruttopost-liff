@@ -77,6 +77,25 @@
       });
   }
 
+  // 画面の中身から処理を呼ぶ道具（通行証を付ける・利用停止なら覆いを出す）。{ status, json } を返す
+  function api(method, path, body) {
+    var o = { method: method };
+    if (body !== undefined) {
+      o.headers = { 'Content-Type': 'application/json' };
+      o.body = JSON.stringify(body);
+    }
+    return authFetch(path, o).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (j) {
+        if (res.status === 403 && j && j.error === 'suspended') MP.showCover('suspended', SUSPENDED_MSG);
+        return { status: res.status, json: j || {} };
+      });
+    }, function () { return { status: 0, json: {} }; });
+  }
+  window.MPAPI = Object.freeze({
+    get: function (path) { return api('GET', path); },
+    put: function (path, body) { return api('PUT', path, body); },
+  });
+
   var SUSPENDED_MSG = '利用規約に違反する行為があったため、まるっとポストのご利用を停止しました。お問い合わせは、利用規約の「事業者情報」のメールアドレスへお送りください。';
 
   // 本人の情報（プラン・残り予約枠・連携状況）を読んで、サブバーに出す
@@ -139,7 +158,10 @@
     MP.onRefresh(function () {
       if (!sessionToken) { location.reload(); return; }
       var now = MP.current();
-      loadMe().then(function (me) {
+      MP.confirmLeave().then(function (ok) {
+        if (!ok) return null;
+        return loadMe();
+      }).then(function (me) {
         if (me) MP.go(now.screen, now.tab);
       }).catch(function () {
         MP.notice('通信がうまくいきませんでした。もう一度お試しください。');
