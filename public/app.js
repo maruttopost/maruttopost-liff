@@ -1,4 +1,4 @@
-// 作る順番の1-1：ログインの確かめ（設計書 第6章）。
+// 作る順番の1-1・1-2：ログインの確かめ（設計書 第6章）と、利用者の表とのつながりの確かめ（第4章）。
 // LINE の ID トークンを処理に送り、処理が LINE に確かめてから通行証を返す。
 // 通行証の期限が切れたら、自動でもう一度確かめる。
 (function () {
@@ -46,7 +46,7 @@
     return fetch(cfg.apiBase + '/auth/line', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ idToken: idToken }),
+      body: JSON.stringify({ idToken: idToken, accessToken: liff.getAccessToken() || '' }),
       credentials: 'omit',
     }).then(function (res) {
       return res.json().catch(function () { return {}; }).then(function (j) {
@@ -91,6 +91,10 @@
       .then(function (r) {
         if (!r) return null;
         if (!r.ok) {
+          if (r.status === 403) {
+            show('ご利用を停止しています。', '');
+            return null;
+          }
           show('ログインできませんでした。', r.status
             ? '処理が本人の確かめを断りました（' + r.status + '）。'
             : 'LINE から本人の証明を受け取れませんでした。');
@@ -98,9 +102,14 @@
         }
         show((r.name ? r.name + 'さん' : 'あなた') + 'として入りました。', '通行証を確かめています。');
         return authFetch('/me').then(function (res) {
-          detailEl.textContent = res.status === 200
-            ? '通行証も確かめました。'
-            : '通行証を確かめられませんでした（' + res.status + '）。';
+          if (res.status !== 200) {
+            detailEl.textContent = '通行証を確かめられませんでした（' + res.status + '）。';
+            return null;
+          }
+          return res.json().then(function (j) {
+            var plan = j && j.plan && j.plan.name ? j.plan.name : '';
+            detailEl.textContent = '通行証も確かめました。' + (plan ? 'プラン：' + plan : '');
+          });
         });
       })
       .catch(function () {
