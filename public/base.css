@@ -14,11 +14,12 @@ body {
 button { font-family: inherit; }
 .nowrap { white-space: nowrap; }
 
+/* 上の帯とサブバーは、まとめて上に留める（文字が大きい時も重ならないように） */
+.topbar { position: sticky; top: 0; z-index: 100; }
 /* 上の帯 */
 .header {
   background: var(--c-primary); color: var(--c-on-primary);
   padding: 8px 14px; display: flex; align-items: center; gap: 10px;
-  position: sticky; top: 0; z-index: 100;
 }
 .header-icon { font-size: 20px; }
 .header-title { font-size: 15px; font-weight: 700; min-width: 0; margin-right: auto; }
@@ -43,7 +44,6 @@ button { font-family: inherit; }
 /* サブバー（プラン・残り予約枠・連携状況） */
 .subbar {
   background: var(--c-subbar); padding: 6px 14px; display: flex; flex-direction: column;
-  position: sticky; top: 40px; z-index: 99;
 }
 .subbar-row1 {
   font-size: 10px; color: var(--c-on-primary-sub); display: flex; align-items: center;
