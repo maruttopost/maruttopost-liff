@@ -43,3 +43,16 @@
   --c-fixed-bar-bg: rgba(255, 255, 255, 0.96);
   --c-fixed-bar-shadow: rgba(0, 0, 0, 0.06);
 }
+/* SNS連携タブ（作る順番の2）で使う色 */
+:root {
+  --c-tip-bg: #fffbeb;
+  --c-tip-border: #fde68a;
+  --c-tip-text: #6b4e16;
+  --c-row-bg: #f8f9fc;
+  --c-mark-x: #000000;
+  --c-mark-ig-from: #f58529;
+  --c-mark-ig-to: #dd2a7b;
+  --c-mark-th: #000000;
+  --c-off-bg: #fdecec;
+  --c-off-text: #e53935;
+}

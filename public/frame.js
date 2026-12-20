@@ -24,6 +24,8 @@
     plan: { icon: '💎', title: 'プラン' },
   };
 
+  var SNS_NAMES = { x: 'X', instagram: 'Instagram', threads: 'Threads', facebook: 'Facebook' };
+
   var current = { screen: null, tab: null };
   var renderers = {}; // 画面ごとの中身を作る関数（まだ無い画面は「準備中」を出す）
   var onRefresh = null;
@@ -52,9 +54,12 @@
       none.textContent = 'なし';
       sns.appendChild(none);
     }
-    list.forEach(function (name) {
+    list.forEach(function (c) {
       var s = document.createElement('span');
-      s.textContent = String(name);
+      // 処理からは { sns, status, username } で届く（切れている時は⚠️を付ける）
+      var label = typeof c === 'string' ? c : (SNS_NAMES[c && c.sns] || '');
+      if (!label) return;
+      s.textContent = (c && c.status === 'expired' ? '⚠️' : '') + label;
       sns.appendChild(s);
     });
   }

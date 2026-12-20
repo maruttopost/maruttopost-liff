@@ -94,6 +94,9 @@
   window.MPAPI = Object.freeze({
     get: function (path) { return api('GET', path); },
     put: function (path, body) { return api('PUT', path, body); },
+    post: function (path, body) { return api('POST', path, body); },
+    // 本人の情報を読み直して、サブバーも新しくする（読めない時は null）
+    me: function () { return loadMe().catch(function () { return null; }); },
   });
 
   var SUSPENDED_MSG = '利用規約に違反する行為があったため、まるっとポストのご利用を停止しました。お問い合わせは、利用規約の「事業者情報」のメールアドレスへお送りください。';
