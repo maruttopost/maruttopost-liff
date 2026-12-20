@@ -8,7 +8,13 @@
 
   // 画面の一覧（下のメニューの並びと同じ）。中身は作る順番に合わせて、あとで画面ごとに作る。
   var SCREENS = {
-    textgen: { icon: '📝', title: '投稿文作成' },
+    textgen: {
+      icon: '📝', title: '投稿文作成',
+      tabs: [
+        { id: 'form', icon: '📝', label: '投稿\u200b作成' },
+        { id: 'guide', icon: '📖', label: 'ガイド' },
+      ],
+    },
     reservation: { icon: '📅', title: '予約確認' },
     analytics: { icon: '📊', title: '分析' },
     settings: {

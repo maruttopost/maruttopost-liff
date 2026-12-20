@@ -56,3 +56,18 @@
   --c-off-bg: #fdecec;
   --c-off-text: #e53935;
 }
+/* 投稿文作成（作る順番の3-1）で使う色 */
+:root {
+  --c-checked-bg: #f0f2ff;
+  --c-check-border: #767676;
+  --c-caution-bg: #fff3e0;
+  --c-caution-text: #e65100;
+  --c-genre-bg: #e8f5e9;
+  --c-genre-border: #a5d6a7;
+  --c-genre-text: #1b5e20;
+  --c-url-bg: #fce4ec;
+  --c-url-border: #f48fb1;
+  --c-url-text: #880e4f;
+  --c-later-bg: #f3f4f6;
+  --c-later-border: #9ca3af;
+}
