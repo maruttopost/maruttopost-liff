@@ -7,7 +7,7 @@
   'use strict';
 
   var CHAR_LIMIT_DEFAULT = 140;
-  var BUTTON_LABEL = '投稿文を<wbr>作成'; // ★3-2 で「投稿文・ハッシュタグを作成」に戻す
+  var BUTTON_LABEL = '投稿文・<wbr>ハッシュタグを<wbr>作成'; // 3-2 でデモと同じ名前に戻した
   var PURPOSES = [
     ['product', '商品・メニューの紹介'], ['notice', 'お知らせ（営業日・休み・イベント）'], ['deal', 'お得な情報'],
     ['recruit', '人材募集'], ['daily', 'お店の様子・日常'], ['other', 'その他'],
@@ -29,6 +29,14 @@
     { id: 'instagram', key: 'Instagram', name: 'Instagram', icon: 'IG', cls: 'tg-sns-ig' },
     { id: 'threads', key: 'Threads', name: 'Threads', icon: '@', cls: 'tg-sns-th' },
   ];
+
+  // ⑧ ハッシュタグ：SNSごとに付けられる数・AI で作った時に初めからチェックを付ける数（デモの HASHTAG_SNS_MAX・HASHTAG_RECOMMEND と同じ）
+  var HT_SNS = [
+    { key: 'X', name: 'X', icon: 'X', cls: 'tg-sns-x', max: 3, recommend: 2, limitText: '3個まで' },
+    { key: 'Instagram', name: 'Instagram', icon: 'IG', cls: 'tg-sns-ig', max: 5, recommend: 5, limitText: '5個まで' },
+    { key: 'Threads', name: 'Threads', icon: '@', cls: 'tg-sns-th', max: 1, recommend: 1, limitText: '1個のみ' },
+  ];
+  var htOrder = { X: [], Instagram: [], Threads: [] }; // SNSごとにチェックした順（古い順。上限を超えたら古い物から外す）
 
   var form = null;        // 作った部品（入力を持っておく）
   var st = {
@@ -115,6 +123,7 @@
       '<textarea class="tg-post" id="tg-post" placeholder="AIで作成した投稿文がここに表示されます。直接入力することもできます。"></textarea>' +
       '<div class="tg-counter"><span class="tg-count" id="tg-count">0字</span><div class="tg-bar"><i id="tg-bar" style="width:0%;"></i></div>' +
       '<span class="tg-limit" id="tg-limit">上限140字<wbr>（半角280字）</span></div>' +
+      '<div class="tg-total tg-off" id="tg-total"></div>' +
       '<div class="tg-url" id="tg-url">🔗 <strong>投稿文に<wbr>URLが<wbr>含まれています。</strong><br>当サービスは<wbr>XへのURL付き投稿に<wbr>対応していないため、<wbr>Xは<wbr>自動的に<wbr>除外されます。</div></div>' +
 
       '<div class="card tg-off" id="tg-card-end"><div class="tg-title">⑦ 投稿文の<wbr>最後に<wbr>店名・所在地を<wbr>付ける</div>' +
@@ -122,7 +131,21 @@
       '<button type="button" class="tg-check" id="tg-end-addr"><span class="tg-box17"></span>所在地を<wbr>付ける</button></div>' +
       '<div class="tg-caution" style="margin-top:10px;">⚠️ 付けた後に<wbr>文字数の上限を<wbr>超えた場合は、<wbr>投稿文を<wbr>短くしてください。<wbr>上限を<wbr>超えたままでは<wbr>予約できません。</div></div>' +
 
-      '<div class="card tg-later-card tg-off" id="tg-card-later"><b>⑧ ハッシュタグ・<wbr>⑨ 画像・<wbr>⑩ 投稿日・<wbr>予約</b><br>準備中です。</div>';
+      '<div class="card tg-off" id="tg-card-hashtag"><div class="tg-title">⑧ ハッシュタグ<button type="button" class="help-btn" id="tg-ht-help-btn" aria-label="ハッシュタグの説明">？</button></div>' +
+      '<div class="tg-help tg-off" id="tg-ht-help"><p>AIが<wbr>作成した<wbr>ハッシュタグが<wbr>表示されます。<wbr>投稿文と<wbr>同じように<wbr>編集できます。<wbr>チェックした<wbr>SNSにだけ<wbr>付けます。<wbr>「#」は<wbr>自動で<wbr>付きます。</p>' +
+      '<p>文字数には、<wbr>「#」と<wbr>タグの間の<wbr>空白、<wbr>投稿文との間の<wbr>改行も<wbr>含まれます<wbr>（半角は<wbr>0.5字）。<wbr>例：<wbr>「カフェ」（3字）を<wbr>1つ<wbr>付けると<wbr>約5字、<wbr>2つ目からは<wbr>1つにつき<wbr>「タグの<wbr>字数＋1字」<wbr>増えます。</p></div>' +
+      '<div class="tg-ht-status" id="tg-ht-status"></div>' +
+      '<div class="tg-ht-head"><div class="tg-ht-spacer"></div><div class="tg-ht-checks">' + HT_SNS.map(function (h) {
+        return '<span class="tg-ht-col tg-ht-col-' + h.key + '"><span class="tg-sns-icon ' + h.cls + '">' + h.icon + '</span><span class="tg-ht-limit">' + h.limitText + '</span></span>';
+      }).join('') + '</div></div>' +
+      '<div id="tg-ht-rows">' + [1, 2, 3, 4, 5].map(function (i) {
+        return '<div class="tg-ht-row"><div class="tg-ht-wrap"><span class="tg-ht-prefix">#</span><input type="text" class="tg-ht-input" id="tg-ht-' + i + '" maxlength="10" placeholder="10文字以内"></div>' +
+          '<div class="tg-ht-checks">' + HT_SNS.map(function (h) {
+            return '<span class="tg-ht-col tg-ht-col-' + h.key + '"><input type="checkbox" id="tg-ht-' + i + '-' + h.key + '" aria-label="' + h.name + 'に付ける"></span>';
+          }).join('') + '</div></div>';
+      }).join('') + '</div></div>' +
+
+      '<div class="card tg-later-card tg-off" id="tg-card-later"><b>⑨ 画像・<wbr>⑩ 投稿日・<wbr>予約</b><br>準備中です。</div>';
     return f;
   }
 
@@ -154,6 +177,17 @@
     $('tg-end-shop').addEventListener('click', function () { toggleEndLine('shop'); });
     $('tg-end-addr').addEventListener('click', function () { toggleEndLine('address'); });
     $('tg-gen').addEventListener('click', confirmAndGenerate);
+    $('tg-ht-help-btn').addEventListener('click', function () {
+      var open = $('tg-ht-help').classList.toggle('tg-off') === false;
+      $('tg-ht-help-btn').classList.toggle('on', open);
+    });
+    for (var i = 1; i <= 5; i++) {
+      $('tg-ht-' + i).addEventListener('input', onHashtagChange);
+      HT_SNS.forEach(function (h) {
+        var row = i;
+        $('tg-ht-' + row + '-' + h.key).addEventListener('change', function () { onHashtagCheck(row, h.key); });
+      });
+    }
     var ta = $('tg-post');
     ta.addEventListener('input', updateCharCount);
     ta.addEventListener('compositionend', updateCharCount);
@@ -300,7 +334,7 @@
     show('tg-card-material', ai);
     show('tg-card-include', ai);
     show('tg-gen-wrap', ai);
-    ['tg-card-post', 'tg-card-end', 'tg-card-later'].forEach(function (id) { show(id, below); });
+    ['tg-card-post', 'tg-card-end', 'tg-card-hashtag', 'tg-card-later'].forEach(function (id) { show(id, below); });
     ['product', 'notice', 'deal', 'other'].forEach(function (k) { show('tg-f-' + k, p === k); });
     renderArea();
   }
@@ -436,6 +470,128 @@
       c.classList.add('warn'); bar.classList.add('warn'); ta.classList.add('warn');
     }
     $('tg-url').classList.toggle('show', /https?:\/\//.test(ta.value) && checkedSns().indexOf('X') !== -1);
+    updateHashtagColumns();
+    updateTotals();
+  }
+
+  // ── ⑧ ハッシュタグ（デモの投稿文作成201 と同じ決まり） ──
+  // 入力欄の値をタグに分ける（自動投稿と同じ：空白・カンマ・読点で区切り、先頭の「#」は除く）
+  function splitTags(v) {
+    return String(v || '').split(/[\s，,、]+/).map(function (t) { return t.replace(/^[#＃]+/, '').trim(); }).filter(function (t) { return t !== ''; });
+  }
+  function tagsFor(key) {
+    if (purpose() === 'recruit') return [];
+    var out = [];
+    for (var i = 1; i <= 5; i++) {
+      var v = $('tg-ht-' + i).value.trim();
+      if (v && $('tg-ht-' + i + '-' + key).checked) splitTags(v).forEach(function (t) { out.push(t); });
+    }
+    return out;
+  }
+  // 本文とそのSNSのハッシュタグを合わせた字数（実際の投稿と同じ組み立て：本文＋改行2つ＋「#タグ」を空白で）
+  function totalFor(key) {
+    var text = $('tg-post').value;
+    var tags = tagsFor(key);
+    return countChars(tags.length ? text + '\n\n' + tags.map(function (t) { return '#' + t; }).join(' ') : text);
+  }
+  // 数えるSNS（①で選んでいるSNS。URL がある時の X は投稿しないので数えない）
+  function activeSns() {
+    var hasUrl = /https?:\/\//.test($('tg-post').value);
+    return checkedSns().filter(function (k) { return !(k === 'X' && hasUrl); });
+  }
+  function onHashtagCheck(i, key) {
+    var cb = $('tg-ht-' + i + '-' + key);
+    var order = htOrder[key];
+    var idx = order.indexOf(i);
+    if (cb.checked) {
+      if (idx === -1) order.push(i);
+      var max = HT_SNS.filter(function (h) { return h.key === key; })[0].max;
+      while (order.length > max) { var old = order.shift(); $('tg-ht-' + old + '-' + key).checked = false; }
+    } else if (idx !== -1) {
+      order.splice(idx, 1);
+    }
+    onHashtagChange();
+  }
+  function uncheckTag(i, key) {
+    var cb = $('tg-ht-' + i + '-' + key);
+    if (cb.checked) cb.checked = false;
+    var idx = htOrder[key].indexOf(i);
+    if (idx !== -1) htOrder[key].splice(idx, 1);
+  }
+  // 「#」と空白は入れられない（自動で除く）・空の行はチェックできない
+  function onHashtagChange() {
+    for (var i = 1; i <= 5; i++) {
+      var input = $('tg-ht-' + i);
+      var cleaned = input.value.replace(/[#＃\s]/g, '');
+      if (cleaned !== input.value) input.value = cleaned;
+      var has = cleaned !== '';
+      HT_SNS.forEach(function (h) {
+        $('tg-ht-' + i + '-' + h.key).disabled = !has;
+        if (!has) uncheckTag(i, h.key);
+      });
+    }
+    updateCharCount();
+  }
+  // ①で選んでいるSNSの列だけを出す（出さない列のチェックは外す）
+  function updateHashtagColumns() {
+    var on = checkedSns();
+    HT_SNS.forEach(function (h) {
+      var visible = on.indexOf(h.key) !== -1;
+      Array.prototype.forEach.call(document.querySelectorAll('.tg-ht-col-' + h.key), function (e) { e.style.display = visible ? '' : 'none'; });
+      if (!visible) for (var i = 1; i <= 5; i++) uncheckTag(i, h.key);
+    });
+  }
+  function overText(total) {
+    var body = countChars($('tg-post').value);
+    if (body > st.charLimit) return '本文が' + st.charLimit + '字を超えています（' + body + '字）。本文を短くしてください。';
+    return '本文とハッシュタグを合わせると' + st.charLimit + '字を超えています（' + total + '字）。本文を短くするか、ハッシュタグを減らしてください。';
+  }
+  // ⑥の下の「ハッシュタグを含めた合計」と、⑧の上の「本文とハッシュタグ」
+  function updateTotals() {
+    var text = $('tg-post').value;
+    var list = activeSns();
+    var NAMES = { X: 'X', Instagram: 'Instagram', Threads: 'Threads' };
+    var el = $('tg-total');
+    var withTags = list.filter(function (k) { return tagsFor(k).length > 0; });
+    if (!text.trim() || !withTags.length) {
+      el.classList.add('tg-off');
+    } else {
+      var over = false;
+      el.textContent = 'ハッシュタグを含めた合計：' + list.map(function (k) {
+        var n = totalFor(k);
+        if (n > st.charLimit) over = true;
+        return NAMES[k] + ' ' + n + '字';
+      }).join('・') + '（上限' + st.charLimit + '字）';
+      el.className = 'tg-total' + (over ? ' over' : '');
+    }
+    var stEl = $('tg-ht-status');
+    if (!list.length || !text.trim()) { stEl.className = 'tg-ht-status'; stEl.textContent = ''; return; }
+    var total = list.reduce(function (m, k) { return Math.max(m, totalFor(k)); }, 0);
+    if (total > st.charLimit) {
+      stEl.className = 'tg-ht-status error';
+      stEl.textContent = overText(total);
+    } else {
+      stEl.className = 'tg-ht-status ok';
+      stEl.textContent = '本文とハッシュタグ：' + total + '字／' + st.charLimit + '字';
+    }
+  }
+  // AI で作ったハッシュタグを入れ、SNSごとのおすすめの数だけチェックを付ける。上限を超えるSNSは、下のタグから外す（知らせは出さない）
+  function setGeneratedHashtags(tags) {
+    for (var i = 1; i <= 5; i++) $('tg-ht-' + i).value = tags[i - 1] || '';
+    onHashtagChange();
+    HT_SNS.forEach(function (h) {
+      htOrder[h.key] = [];
+      for (var j = 1; j <= 5; j++) {
+        var cb = $('tg-ht-' + j + '-' + h.key);
+        cb.checked = !cb.disabled && j <= h.recommend;
+        if (cb.checked) htOrder[h.key].push(j);
+      }
+    });
+    updateHashtagColumns();
+    HT_SNS.forEach(function (h) {
+      for (var j = 5; j >= 1 && totalFor(h.key) > st.charLimit; j--) uncheckTag(j, h.key);
+    });
+    updateCharCount();
   }
 
   // ── 作成 ──
@@ -485,6 +641,8 @@
       if (typeof j.remaining === 'number' && typeof j.limit === 'number') setQuota(j.remaining, j.limit);
       if (r.status === 200 && j.ok && typeof j.text === 'string') {
         putGenerated(j.text, typeof j.addressLine === 'string' ? j.addressLine : '');
+        if (Array.isArray(j.hashtags) && j.hashtags.length > 0) setGeneratedHashtags(j.hashtags.filter(function (h) { return typeof h === 'string' && Array.from(h).length <= 10; }));
+        if (j.hashtagNote) MP.notice(j.hashtagNote);
         return;
       }
       if (r.status === 403 && j.error === 'suspended') return;
@@ -521,7 +679,8 @@
     ['⑤ 店名を<wbr>文章に<wbr>含める', '<div class="tg-g-text">登録した店名を、<wbr>AIが<wbr>投稿文に<wbr>入れます。</div><div class="tg-g-head">📌 ⑦との<wbr>違い</div><div class="tg-g-sub">⑤は<wbr>AIが<wbr>文章の流れに<wbr>合わせて店名を<wbr>入れます。<wbr>⑦は<wbr>登録した表記のまま、<wbr>投稿文の最後に<wbr>付けます。</div>'],
     ['⑥ 投稿文を<wbr>確認・編集する', '<div class="tg-g-text">作成した投稿文は、<wbr>自由に<wbr>編集できます。もう一度作成すると、<wbr>上書きしてよいかの確認が<wbr>表示されます。</div><div class="tg-g-head">📌 作れる回数</div><div class="tg-g-sub">プランごとに、<wbr>ご利用期間の中で<wbr>作れる回数が<wbr>決まっています。<wbr>残りの回数は、<wbr>作成ボタンの下に<wbr>表示されます。</div><div class="tg-g-head">📌 文字数</div><div class="tg-g-sub">全角140字までです。<wbr>半角は<wbr>0.5字、<wbr>絵文字は<wbr>1字です。<wbr>上限を<wbr>超えると<wbr>文字数が<wbr>赤く表示されます。</div><div class="tg-g-head">📌 140字の<wbr>理由</div><div class="tg-g-sub">すべてのSNSに<wbr>同じ投稿文を<wbr>使うため、<wbr>上限が<wbr>最も<wbr>短いX（全角140字）に<wbr>合わせています。</div>'],
     ['⑦ 投稿文の<wbr>最後に<wbr>店名・所在地を<wbr>付ける', '<div class="tg-g-text">登録した店名・所在地を、<wbr>AIを<wbr>使わず投稿文の最後にそのまま付けます。<wbr>140字を<wbr>超えた場合は、<wbr>投稿文を<wbr>短くしてください。</div><div class="tg-g-head">📌 チェックできる時</div><div class="tg-g-sub">投稿文がある時だけチェックできます。<wbr>投稿文をすべて消すと、<wbr>チェックも<wbr>外れます。</div><div class="tg-g-head">📌 AIを<wbr>使わない理由</div><div class="tg-g-sub">AIを<wbr>使うと、<wbr>番地や<wbr>ビル名が<wbr>省かれたり、<wbr>変わったりするおそれがあるためです。</div>'],
-    ['⑧ ハッシュタグ・<wbr>⑨ 画像・<wbr>⑩ 投稿日', '<div class="tg-g-sub">準備中です。</div>'],
+    ['⑧ ハッシュタグ', '<div class="tg-g-text">AIが<wbr>作成したハッシュタグを、<wbr>SNSごとに<wbr>選んで付けます。<wbr>手で<wbr>直すことも<wbr>できます<wbr>（1つ10文字まで）。</div><div class="tg-g-head">📌 付けられる数</div><div class="tg-g-sub">Xは3つ、<wbr>Instagramは5つ、<wbr>Threadsは1つまでです。<wbr>多く<wbr>チェックすると、<wbr>先に<wbr>チェックした物から<wbr>外れます。</div><div class="tg-g-head">📌 文字数</div><div class="tg-g-sub">本文と<wbr>ハッシュタグを<wbr>合わせて<wbr>140字までです。<wbr>AIで<wbr>作った時に<wbr>超えるSNSは、<wbr>下のタグから<wbr>チェックを<wbr>外して<wbr>収めます。</div>'],
+    ['⑨ 画像・<wbr>⑩ 投稿日', '<div class="tg-g-sub">準備中です。</div>'],
   ];
   function renderGuide(box) {
     var g = el('div', 'tg-guide');

@@ -363,3 +363,24 @@ textarea.tg-in { resize: vertical; line-height: 1.6; }
 .tg-g-text { font-size: 11px; color: var(--c-text); line-height: 1.8; margin-bottom: 10px; }
 .tg-g-head { font-size: 11px; font-weight: 700; color: var(--c-text); margin-bottom: 6px; }
 .tg-g-sub { font-size: 11px; color: var(--c-text-sub); line-height: 1.8; margin-bottom: 10px; }
+/* ⑧ ハッシュタグ（作る順番の3-2。今のデモの投稿文作成201 の⑧にそろえた） */
+.tg-total { font-size: 11px; color: var(--c-text-sub); margin: 4px 2px 0; line-height: 1.7; }
+.tg-total.over { color: var(--c-danger); font-weight: 700; }
+.tg-ht-desc { font-size: 12px; color: var(--c-text-sub); margin: 0 0 8px; line-height: 1.7; }
+.tg-ht-status { display: none; flex-wrap: wrap; border-radius: 8px; padding: 6px 10px; font-size: 11px; font-weight: 700; margin-bottom: 10px; }
+.tg-ht-status.ok { display: flex; background: var(--c-ok-bg); color: var(--c-ok-text); }
+.tg-ht-status.error { display: flex; background: var(--c-ng-bg); color: var(--c-danger); }
+.tg-ht-head, .tg-ht-row { display: flex; align-items: center; gap: 8px; }
+.tg-ht-head { margin-bottom: 4px; }
+.tg-ht-row { margin-bottom: 8px; }
+.tg-ht-spacer { flex: 1; }
+.tg-ht-checks { display: flex; gap: 6px; justify-content: space-around; flex-shrink: 0; }
+.tg-ht-col { width: 32px; text-align: center; font-size: 13px; }
+.tg-ht-col .tg-sns-icon { margin: 0 auto; }
+.tg-ht-limit { display: block; font-size: 8px; color: var(--c-text-light); white-space: nowrap; margin-top: 2px; }
+.tg-ht-col input { width: 17px; height: 17px; margin: 0; accent-color: var(--c-primary); cursor: pointer; }
+.tg-ht-col input:disabled { opacity: 0.25; cursor: not-allowed; }
+.tg-ht-wrap { flex: 1; min-width: 0; display: flex; align-items: center; border: 1px solid var(--c-border); border-radius: 8px; padding: 0 10px; background: var(--c-surface); }
+.tg-ht-wrap:focus-within { border-color: var(--c-primary); }
+.tg-ht-prefix { font-size: 13px; color: var(--c-primary); font-weight: 700; margin-right: 2px; flex-shrink: 0; }
+.tg-ht-input { flex: 1; min-width: 0; padding: 9px 2px; border: none; font-size: 13px; font-family: inherit; outline: none; background: transparent; color: var(--c-text); }

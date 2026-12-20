@@ -71,3 +71,9 @@
   --c-later-bg: #f3f4f6;
   --c-later-border: #9ca3af;
 }
+/* ⑧ ハッシュタグ（作る順番の3-2） */
+:root {
+  --c-ok-bg: #e8f5e9;
+  --c-ok-text: #2e7d32;
+  --c-ng-bg: #ffebee;
+}
