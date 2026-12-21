@@ -360,7 +360,10 @@ textarea.tg-in { resize: vertical; line-height: 1.6; }
 /* ⑨ 画像（4-1。デモの liff_textgen.html201 と同じ形） */
 .tg-img-card { padding: 0; overflow: hidden; }
 .tg-img-head { padding: 14px 16px 12px; border-bottom: 1px solid var(--c-border); }
-.tg-img-mismatch { font-size: 11px; color: var(--c-text-sub); background: var(--c-later-bg); border-radius: 8px; padding: 8px 10px; margin: 10px 16px; line-height: 1.6; }
+.tg-mismatch { border: 1.5px solid var(--c-caution-text); }
+.tg-mismatch b { display: block; font-size: 13px; margin-bottom: 2px; }
+#tg-img-mismatch { margin: 10px 16px; }
+#tg-photo-mismatch { margin-top: 10px; }
 .tg-img-bar { display: flex; align-items: center; gap: 10px; background: var(--c-ok-bg); border-bottom: 1px solid var(--c-genre-border); padding: 8px 14px; }
 .tg-img-bar.tg-off { display: none; }
 .tg-img-bar-icon { font-size: 24px; }

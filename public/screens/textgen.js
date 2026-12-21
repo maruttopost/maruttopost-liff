@@ -1,5 +1,5 @@
 // 投稿文作成の画面（作る順番の3-1。画面見本_投稿文作成_01 を2026年12月21日 Kenさん承認）。
-// ・中身は今のデモの投稿文作成201の①〜⑦と同じ形。⑧ハッシュタグ・⑨画像・⑩投稿日・写真から作る・人材募集は、あとの段階で作る（今は準備中）。
+// ・中身は今のデモの投稿文作成201の①〜⑦と同じ形。⑧ハッシュタグ・⑨画像・⑩投稿日・画像から作る・人材募集は、あとの段階で作る（今は準備中）。
 // ・作成は処理（/textgen/generate）が行う。プラン・作成の上限・入力の確かめも処理の側で行う（ここの確かめは、押す前の案内のため）。
 // ・入力は、ほかの画面へ移っても消えないよう、作った部品をそのまま持っておく（「🔄 更新」でも消えない）。
 // ・固定の見出しなどは決まった文字列で作り、利用者の値（店名・所在地・作った文）は textContent・value で入れる。
@@ -60,6 +60,8 @@
   function show(id, on) { var e = $(id); if (e) e.classList.toggle('tg-off', !on); }
 
   // ── 画面の部品（固定の見出し・欄。利用者の値は入れない） ──
+  // 投稿文を作った時の画像と、今の画像が違う時の注意（④と⑨の両方に出す。2026年12月22日 Kenさん指摘：目立たない・④では見えない）
+  var MISMATCH_HTML = '<b>⚠️ 画像が<wbr>変わりました</b>投稿文は、<wbr>前に<wbr>選んだ画像を<wbr>もとに<wbr>作成しています。<wbr>今の画像と<wbr>投稿文の<wbr>内容が<wbr>合っているか<wbr>確認し、<wbr>合わない場合は<wbr>投稿文を<wbr>修正するか、<wbr>作り直してください。';
   function buildForm() {
     var f = el('div', 'tg-form');
     f.id = 'tg-form';
@@ -116,7 +118,7 @@
       '<div class="card tg-off" id="tg-card-mode"><div class="tg-title">③ 作り方を<wbr>選ぶ</div>' +
       '<div class="tg-seg"><button type="button" id="tg-mode-ai">AIで作る</button><button type="button" id="tg-mode-mine">自分で書く</button></div></div>' +
 
-      '<div class="card tg-off" id="tg-card-material"><div class="tg-title">④ 投稿の<wbr>内容・<wbr>写真・<wbr>キーワード</div>' +
+      '<div class="card tg-off" id="tg-card-material"><div class="tg-title">④ 投稿の<wbr>内容・<wbr>画像・<wbr>キーワード</div>' +
       '<div class="tg-box tg-off" id="tg-f-product"><div class="tg-lbl">紹介する商品・メニュー<span class="tg-tag">（必須）</span></div>' +
       '<input type="text" class="tg-in" id="tg-product" maxlength="40">' +
       '<div class="tg-lbl" style="margin-top:10px;">訴求パターン<button type="button" class="help-btn" id="tg-appeal-help-btn" aria-label="訴求パターンの説明">？</button></div>' +
@@ -134,12 +136,13 @@
       '<div class="tg-period"><input type="date" class="tg-in" id="tg-deal-from"><span>〜</span><input type="date" class="tg-in" id="tg-deal-to"></div></div>' +
       '<div class="tg-box tg-off" id="tg-f-other"><div class="tg-lbl">どんな投稿にしたいか<span class="tg-tag">（必須）</span></div>' +
       '<textarea class="tg-in" id="tg-other-text" maxlength="100" rows="2"></textarea></div>' +
-      '<div class="tg-head">📷 写真から作る<span class="tg-tag">（任意）</span></div>' +
+      '<div class="tg-head">🖼️ 画像から作る<span class="tg-tag">（任意）</span></div>' +
       '<input type="file" id="tg-photo-file" accept="image/*" hidden><input type="file" id="tg-photo-cam" accept="image/*" capture="environment" hidden>' +
       '<div class="tg-photo-btns" id="tg-photo-btns"><button type="button" class="tg-photo-btn" id="tg-photo-pick">📁 フォルダから<wbr>選ぶ</button><button type="button" class="tg-photo-btn tg-photo-cam" id="tg-photo-shoot">📷 写真を<wbr>撮る</button></div>' +
-      '<div class="tg-photo-sel tg-off" id="tg-photo-sel"><div class="tg-photo-row"><img class="tg-photo-thumb" id="tg-photo-thumb" alt="選んだ写真">' +
-      '<div class="tg-photo-side"><button type="button" class="tg-check checked" id="tg-photo-use"><span class="tg-box17">✓</span>この<wbr>写真の<wbr>内容も<wbr>文に<wbr>使う</button><div class="tg-photo-status" id="tg-photo-status"></div></div></div>' +
-      '<div class="tg-photo-acts"><button type="button" class="tg-small-btn" id="tg-photo-again">写真を<wbr>選び直す</button><button type="button" class="tg-small-btn tg-cancel" id="tg-photo-cancel">キャンセル</button></div></div>' +
+      '<div class="tg-photo-sel tg-off" id="tg-photo-sel"><div class="tg-photo-row"><img class="tg-photo-thumb" id="tg-photo-thumb" alt="選んだ画像">' +
+      '<div class="tg-photo-side"><button type="button" class="tg-check checked" id="tg-photo-use"><span class="tg-box17">✓</span>この<wbr>画像の<wbr>内容も<wbr>文に<wbr>使う</button><div class="tg-photo-status" id="tg-photo-status"></div></div></div>' +
+      '<div class="tg-photo-acts"><button type="button" class="tg-small-btn" id="tg-photo-again">画像を<wbr>選び直す</button><button type="button" class="tg-small-btn tg-cancel" id="tg-photo-cancel">キャンセル</button></div></div>' +
+      '<div class="tg-caution tg-mismatch tg-off" id="tg-photo-mismatch">' + MISMATCH_HTML + '</div>' +
       '<div class="tg-head">🔑 文章に<wbr>含めたい<wbr>キーワード<span class="tg-tag">（任意）</span></div>' +
       '<div class="tg-kw"><input type="text" id="tg-kw-1" maxlength="10" placeholder="10文字以内"><input type="text" id="tg-kw-2" maxlength="10" placeholder="10文字以内"><input type="text" id="tg-kw-3" maxlength="10" placeholder="10文字以内"></div></div>' +
 
@@ -179,9 +182,9 @@
           }).join('') + '</div></div>';
       }).join('') + '</div></div>' +
 
-      // ⑨ 画像（作る順番の4-1。デモの liff_textgen.html201 の⑨と同じ形。④の写真と同じ画像を使う）
+      // ⑨ 画像（作る順番の4-1。デモの liff_textgen.html201 の⑨と同じ形。④の画像と同じ画像を使う）
       '<div class="card tg-img-card tg-off" id="tg-card-image"><div class="tg-img-head"><span class="tg-title" style="margin:0;"><span id="tg-img-no">⑨</span> 画像<wbr>アップロード</span></div>' +
-      '<p class="tg-img-mismatch tg-off" id="tg-img-mismatch">投稿文は、<wbr>前に<wbr>選んだ写真をもとに<wbr>作成しています。<wbr>内容が<wbr>合わない場合は、<wbr>投稿文を<wbr>修正するか、<wbr>作り直してください。</p>' +
+      '<div class="tg-caution tg-mismatch tg-off" id="tg-img-mismatch">' + MISMATCH_HTML + '</div>' +
       '<div class="tg-img-bar tg-off" id="tg-img-bar"><span class="tg-img-bar-icon" id="tg-img-bar-icon"></span><div class="tg-img-bar-name" id="tg-img-bar-name"></div></div>' +
       '<div class="tg-img-acts tg-off" id="tg-img-acts"><button type="button" class="tg-small-btn" id="tg-img-act-re">📁 画像を<wbr>選び直す</button><button type="button" class="tg-small-btn" id="tg-img-act-retrim">✂️ トリミングを<wbr>やり直す</button></div>' +
       '<div class="tg-img-upload" id="tg-img-upload"><div class="tg-img-upload-icon">🖼️</div>' +
@@ -493,17 +496,17 @@
   }
 
   // ── ⑤⑦ のチェック ──
-  // ── 写真から作る（作る順番の3-3。デモの投稿文作成の ensurePhotoDescription と同じ考え方）──
-  // ・写真の読み取りは、作成を押した時に1回だけ（/textgen/photo）。同じ写真なら説明文を使い回す（回数も増えない）。
-  // ・AIに送る写真は、長い辺を1024pxまでに小さくして、必ずJPEGにする（iPhoneのHEICなどもJPEGになる）。
-  // ・写真は読み取りにだけ使う（3-3 では、どこにも保存しない）。
+  // ── 画像から作る（作る順番の3-3。デモの投稿文作成の ensurePhotoDescription と同じ考え方）──
+  // ・画像の読み取りは、作成を押した時に1回だけ（/textgen/photo）。同じ画像なら説明文を使い回す（回数も増えない）。
+  // ・AIに送る画像は、長い辺を1024pxまでに小さくして、必ずJPEGにする（iPhoneのHEICなどもJPEGになる）。
+  // ・画像は読み取りにだけ使う（3-3 では、どこにも保存しない）。
   var PHOTO = { url: null, img: null, token: 0, desc: '', state: '', pending: null };
   var PHOTO_MSG = {
-    bad: '写真を読み込めませんでした。別の写真を選んでください。',
-    unclear: '写真の内容を読み取れませんでした。\n別の写真にするか、④の「この写真の内容も文に使う」のチェックを外して作成してください。',
-    changed: '作成の途中で写真が変わりました。もう一度「投稿文・ハッシュタグを作成」を押してください。',
-    net: '通信エラーのため、写真の内容を読み取れませんでした。もう一度お試しください。',
-    uncheck: '\n④の「この写真の内容も文に使う」のチェックを外すと、写真を使わずに作成できます。',
+    bad: '画像を読み込めませんでした。別の画像を選んでください。',
+    unclear: '画像の内容を読み取れませんでした。\n別の画像にするか、④の「この画像の内容も文に使う」のチェックを外して作成してください。',
+    changed: '作成の途中で画像が変わりました。もう一度「投稿文・ハッシュタグを作成」を押してください。',
+    net: '通信エラーのため、画像の内容を読み取れませんでした。もう一度お試しください。',
+    uncheck: '\n④の「この画像の内容も文に使う」のチェックを外すと、画像を使わずに作成できます。',
   };
   var IMAGE_SIZE_LIMIT_BYTES = 5 * 1024 * 1024; // 予約で保存できる大きさの上限（デモと同じ5MB）
   function onPhotoFile(e) {
@@ -511,10 +514,10 @@
     e.target.value = '';
     if (!f) return;
     if (f.size > IMAGE_SIZE_LIMIT_BYTES) {
-      MP.notice('この写真は大きすぎるため、使えません。\n選んだ写真：' + (f.size / 1024 / 1024).toFixed(1) + 'MB（5MBまで使えます）\n別の写真を選んでください。');
+      MP.notice('この画像は大きすぎるため、使えません。\n選んだ画像：' + (f.size / 1024 / 1024).toFixed(1) + 'MB（5MBまで使えます）\n別の画像を選んでください。');
       return;
     }
-    // 元の写真は文字にせず、スマホの中の場所（URL.createObjectURL）で持つ（大きな写真でも重くならないように）
+    // 元の画像は文字にせず、スマホの中の場所（URL.createObjectURL）で持つ（大きな画像でも重くならないように）
     var url = URL.createObjectURL(f);
     var img = new Image();
     img.onload = function () { setPhoto(url, img); };
@@ -524,7 +527,7 @@
   function setPhoto(url, img) {
     if (PHOTO.url && PHOTO.url !== url) URL.revokeObjectURL(PHOTO.url);
     PHOTO.url = url; PHOTO.img = img || null; PHOTO.token++; PHOTO.desc = ''; PHOTO.state = ''; PHOTO.pending = null;
-    // ⑨：新しい写真（または写真を外した時）は、SNSごとの選び方をやり直す。写真を外した時は「フォルダから選ぶ」に戻す
+    // ⑨：新しい画像（または画像を外した時）は、SNSごとの選び方をやり直す。画像を外した時は「フォルダから選ぶ」に戻す
     IMG.state = null; IMG.results = {}; IMG.choice = {}; IMG.queue = []; IMG.confirming = false;
     renderImage();
     $('tg-photo-btns').classList.toggle('tg-off', !!url);
@@ -536,11 +539,11 @@
   function renderPhotoStatus() {
     var el = $('tg-photo-status');
     if (!PHOTO.url) { el.textContent = ''; return; }
-    if (!photoUse()) { el.textContent = 'この写真は、投稿の画像にだけ使います。'; return; }
-    if (PHOTO.state === 'loading') { el.textContent = '写真の内容を読み取っています…'; return; }
+    if (!photoUse()) { el.textContent = 'この画像は、投稿の画像にだけ使います。'; return; }
+    if (PHOTO.state === 'loading') { el.textContent = '画像の内容を読み取っています…'; return; }
     if (PHOTO.state === 'ok') { el.textContent = '読み取った内容：' + PHOTO.desc; return; }
-    if (PHOTO.state === 'unclear') { el.textContent = '写真の内容を読み取れませんでした。別の写真にするか、チェックを外してください。'; return; }
-    el.textContent = '「投稿文・ハッシュタグを作成」を押すと、写真の内容を読み取ります。';
+    if (PHOTO.state === 'unclear') { el.textContent = '画像の内容を読み取れませんでした。別の画像にするか、チェックを外してください。'; return; }
+    el.textContent = '「投稿文・ハッシュタグを作成」を押すと、画像の内容を読み取ります。';
   }
   function resizePhotoForAi() {
     var MAX_SIDE = 1024;
@@ -552,12 +555,12 @@
     c.width = Math.max(1, Math.round(w * scale));
     c.height = Math.max(1, Math.round(h * scale));
     var ctx = c.getContext('2d');
-    ctx.fillStyle = '#ffffff'; // 透過のある写真（PNG）は白の上に描く
+    ctx.fillStyle = '#ffffff'; // 透過のある画像（PNG）は白の上に描く
     ctx.fillRect(0, 0, c.width, c.height);
     ctx.drawImage(img, 0, 0, c.width, c.height);
     return c.toDataURL('image/jpeg', 0.85);
   }
-  // 今の写真の説明文を用意する（あれば使い回す。無ければ読み取る）。{ ok, text } か { ok:false, message } を返す
+  // 今の画像の説明文を用意する（あれば使い回す。無ければ読み取る）。{ ok, text } か { ok:false, message } を返す
   function ensurePhotoDescription() {
     var token = PHOTO.token;
     if (PHOTO.state === 'ok') return Promise.resolve({ ok: true, text: PHOTO.desc });
@@ -581,7 +584,7 @@
       if (r.status === 403 && j.error === 'suspended') return { ok: false, silent: true };
       if (r.status === 503 && j.maintenance) { MP.showCover('maintenance', j.message); return { ok: false, silent: true }; }
       if (r.status === 0) return { ok: false, message: PHOTO_MSG.net };
-      var msg = typeof j.message === 'string' && j.message ? j.message : '写真の内容を読み取れませんでした。';
+      var msg = typeof j.message === 'string' && j.message ? j.message : '画像の内容を読み取れませんでした。';
       return { ok: false, message: msg + PHOTO_MSG.uncheck };
     });
     return PHOTO.pending;
@@ -807,7 +810,7 @@
   }
 
   // ── ⑨ 画像（作る順番の4-1。デモの liff_textgen.html201 の⑨・トリミングと同じ）──
-  // ・元の画像は④の写真と同じ（PHOTO.url・PHOTO.img）。どちらで選んでも、もう一方にも出る。
+  // ・元の画像は④の画像と同じ（PHOTO.url・PHOTO.img）。どちらで選んでも、もう一方にも出る。
   // ・SNSごとに「トリミング（比率を選んで切り抜く）・元画像のまま・画像なし」を選ぶ。決めた結果は IMG に持つ（保存は予約の時。4-2）。
   // ・IMG.state：null＝まだ決めていない／'raw'＝トリミングせずに元画像のまま／'trimmed'＝SNSごとに選んだ／'none'＝画像なし
   var TRIM_CONFIG = {
@@ -915,10 +918,11 @@
       list.appendChild(row);
     });
   }
-  // ⑨の画像が、最後に作成した時の写真と違う時だけ、案内を出す（デモの refreshPhotoMismatchNote）
+  // ⑨の画像が、最後に作成した時の画像と違う時だけ、案内を出す（デモの refreshPhotoMismatchNote）
   function refreshPhotoMismatch() {
     var differs = !isRecruit() && st.mode === 'ai' && IMG.lastGenToken !== null && (!PHOTO.url || PHOTO.token !== IMG.lastGenToken);
     show('tg-img-mismatch', differs);
+    show('tg-photo-mismatch', differs);
   }
   // トリミングをやり直す（元の画像はそのまま）
   function imgRetrim() {
@@ -956,7 +960,7 @@
     openTrimForCurrent();
   }
   function openTrimForCurrent() {
-    // 途中で写真が変わった・外れた時はやめる
+    // 途中で画像が変わった・外れた時はやめる
     if (!PHOTO.img || IMG.flowToken !== PHOTO.token) { closeTrim(); return; }
     if (IMG.idx >= IMG.queue.length) { finishTrimFlow(); return; }
     var k = IMG.queue[IMG.idx];
@@ -1456,7 +1460,7 @@
 
   function executeGenerate() {
     setBusy(true);
-    // 写真を文に使う時は、先に写真の説明文を用意する（写真1枚につき1回だけ読み取る）
+    // 画像を文に使う時は、先に画像の説明文を用意する（画像1枚につき1回だけ読み取る）
     var photoStep = photoUse() ? ensurePhotoDescription() : Promise.resolve({ ok: true, text: '' });
     photoStep.then(function (ph) {
       if (!ph.ok) { setBusy(false); if (!ph.silent) MP.notice(ph.message); return; }
@@ -1472,7 +1476,7 @@
       if (typeof j.remaining === 'number' && typeof j.limit === 'number') setQuota(j.remaining, j.limit);
       if (r.status === 200 && j.ok && typeof j.text === 'string') {
         putGenerated(j.text, typeof j.addressLine === 'string' ? j.addressLine : '');
-        // どの写真をもとに作ったかを覚えておく（⑨の画像を変えた時の案内に使う。写真を使わなかった時は null）
+        // どの画像をもとに作ったかを覚えておく（⑨の画像を変えた時の案内に使う。画像を使わなかった時は null）
         IMG.lastGenToken = photoToken;
         refreshPhotoMismatch();
         if (Array.isArray(j.hashtags) && j.hashtags.length > 0) setGeneratedHashtags(j.hashtags.filter(function (h) { return typeof h === 'string' && Array.from(h).length <= 10; }));
@@ -1512,7 +1516,7 @@
       '<div class="tg-g-box"><b>④ 求人の<wbr>内容</b>仕事の内容・雇用形態・賃金・働く場所は<wbr>必須です。<wbr>勤務時間・ひとことは<wbr>任意です。<wbr>各項目は、<wbr>文字数の上限まで<wbr>入力できます。</div>' +
       '<div class="tg-g-box"><b>⑤ 投稿文を<wbr>確認する</b>ここでは<wbr>編集できません。<wbr>③④を<wbr>直してください。<wbr>ハッシュタグは<wbr>付きません。</div>'],
     ['③ 作り方を<wbr>選ぶ', '<div class="tg-g-text">「AIで<wbr>作る」は、<wbr>④の内容をもとに<wbr>AIが<wbr>投稿文を<wbr>作成します。<wbr>「自分で<wbr>書く」は、<wbr>⑥に<wbr>直接入力します。</div>'],
-    ['④ 投稿の<wbr>内容・写真・キーワード', '<div class="tg-g-head">📌 投稿の<wbr>内容</div><div class="tg-g-sub">目的に<wbr>必要な項目だけが<wbr>表示されます。<wbr>期間が<wbr>1日だけの場合は、<wbr>開始日だけを<wbr>選んでください。</div><div class="tg-g-head">📌 訴求パターン（商品・メニューの<wbr>紹介）</div><div class="tg-g-sub">8つの伝え方から選べます（それぞれの意味は<wbr>「？」で<wbr>確認できます）。<wbr>「おまかせ」を<wbr>選ぶと、<wbr>AIが<wbr>決めます。<wbr>「地域密着」を<wbr>選んだ場合は、<wbr>地域名（例：中央区・梅田）を<wbr>入力してください。<wbr>都道府県だけでは、<wbr>範囲が<wbr>広すぎるためです。</div><div class="tg-g-head">📌 写真から作る（任意）</div><div class="tg-g-sub">写真に<wbr>写っているものを<wbr>AIが<wbr>読み取り、<wbr>投稿文に<wbr>反映します。<wbr>読み取りは<wbr>写真1枚につき<wbr>1回だけで、<wbr>同じ写真で<wbr>作り直しても<wbr>回数は<wbr>増えません。<wbr>写真の内容を<wbr>投稿文に<wbr>使わない場合は、<wbr>「この写真の内容も<wbr>文に<wbr>使う」のチェックを<wbr>外してください。<wbr>選んだ写真は、<wbr>⑨ができた後、<wbr>投稿の画像にもなります。</div><div class="tg-g-head">📌 キーワード（任意・3つ・1つ10字まで）</div><div class="tg-g-sub">入力したキーワードは、<wbr>必ず投稿文に<wbr>入ります。<wbr>多すぎると<wbr>不自然な文になるため、<wbr>3つまでです。</div>'],
+    ['④ 投稿の<wbr>内容・画像・キーワード', '<div class="tg-g-head">📌 投稿の<wbr>内容</div><div class="tg-g-sub">目的に<wbr>必要な項目だけが<wbr>表示されます。<wbr>期間が<wbr>1日だけの場合は、<wbr>開始日だけを<wbr>選んでください。</div><div class="tg-g-head">📌 訴求パターン（商品・メニューの<wbr>紹介）</div><div class="tg-g-sub">8つの伝え方から選べます（それぞれの意味は<wbr>「？」で<wbr>確認できます）。<wbr>「おまかせ」を<wbr>選ぶと、<wbr>AIが<wbr>決めます。<wbr>「地域密着」を<wbr>選んだ場合は、<wbr>地域名（例：中央区・梅田）を<wbr>入力してください。<wbr>都道府県だけでは、<wbr>範囲が<wbr>広すぎるためです。</div><div class="tg-g-head">📌 画像から作る（任意）</div><div class="tg-g-sub">画像に<wbr>写っているものを<wbr>AIが<wbr>読み取り、<wbr>投稿文に<wbr>反映します。<wbr>読み取りは<wbr>画像1枚につき<wbr>1回だけで、<wbr>同じ画像で<wbr>作り直しても<wbr>回数は<wbr>増えません。<wbr>画像の内容を<wbr>投稿文に<wbr>使わない場合は、<wbr>「この画像の内容も<wbr>文に<wbr>使う」のチェックを<wbr>外してください。<wbr>選んだ画像は、<wbr>⑨ができた後、<wbr>投稿の画像にもなります。</div><div class="tg-g-head">📌 キーワード（任意・3つ・1つ10字まで）</div><div class="tg-g-sub">入力したキーワードは、<wbr>必ず投稿文に<wbr>入ります。<wbr>多すぎると<wbr>不自然な文になるため、<wbr>3つまでです。</div>'],
     ['⑤ 店名を<wbr>文章に<wbr>含める', '<div class="tg-g-text">登録した店名を、<wbr>AIが<wbr>投稿文に<wbr>入れます。</div><div class="tg-g-head">📌 ⑦との<wbr>違い</div><div class="tg-g-sub">⑤は<wbr>AIが<wbr>文章の流れに<wbr>合わせて店名を<wbr>入れます。<wbr>⑦は<wbr>登録した表記のまま、<wbr>投稿文の最後に<wbr>付けます。</div>'],
     ['⑥ 投稿文を<wbr>確認・編集する', '<div class="tg-g-text">作成した投稿文は、<wbr>自由に<wbr>編集できます。もう一度作成すると、<wbr>上書きしてよいかの確認が<wbr>表示されます。</div><div class="tg-g-head">📌 作れる回数</div><div class="tg-g-sub">プランごとに、<wbr>ご利用期間の中で<wbr>作れる回数が<wbr>決まっています。<wbr>残りの回数は、<wbr>作成ボタンの下に<wbr>表示されます。</div><div class="tg-g-head">📌 文字数</div><div class="tg-g-sub">全角140字までです。<wbr>半角は<wbr>0.5字、<wbr>絵文字は<wbr>1字です。<wbr>上限を<wbr>超えると<wbr>文字数が<wbr>赤く表示されます。</div><div class="tg-g-head">📌 140字の<wbr>理由</div><div class="tg-g-sub">すべてのSNSに<wbr>同じ投稿文を<wbr>使うため、<wbr>上限が<wbr>最も<wbr>短いX（全角140字）に<wbr>合わせています。</div>'],
     ['⑦ 投稿文の<wbr>最後に<wbr>店名・所在地を<wbr>付ける', '<div class="tg-g-text">登録した店名・所在地を、<wbr>AIを<wbr>使わず投稿文の最後にそのまま付けます。<wbr>140字を<wbr>超えた場合は、<wbr>投稿文を<wbr>短くしてください。</div><div class="tg-g-head">📌 チェックできる時</div><div class="tg-g-sub">投稿文がある時だけチェックできます。<wbr>投稿文をすべて消すと、<wbr>チェックも<wbr>外れます。</div><div class="tg-g-head">📌 AIを<wbr>使わない理由</div><div class="tg-g-sub">AIを<wbr>使うと、<wbr>番地や<wbr>ビル名が<wbr>省かれたり、<wbr>変わったりするおそれがあるためです。</div>'],
