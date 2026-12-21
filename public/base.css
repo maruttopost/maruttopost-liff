@@ -313,6 +313,17 @@ textarea.tg-in { resize: vertical; line-height: 1.6; }
   align-items: center; justify-content: center; font-size: 11px; color: var(--c-on-primary); flex-shrink: 0;
 }
 .tg-check.checked .tg-box17 { background: var(--c-primary); border-color: var(--c-primary); }
+/* 写真から作る（3-3） */
+.tg-photo-btns { display: flex; gap: 8px; }
+.tg-photo-btn { flex: 1; padding: 10px 6px; border: none; border-radius: 10px; background: var(--c-primary); color: var(--c-on-primary); font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.tg-photo-btn.tg-photo-cam { background: var(--c-ok-text); }
+.tg-photo-row { display: flex; gap: 10px; align-items: flex-start; }
+.tg-photo-thumb { width: 84px; height: 84px; object-fit: cover; border-radius: 8px; border: 1px solid var(--c-border); flex-shrink: 0; }
+.tg-photo-side { flex: 1; min-width: 0; }
+.tg-photo-status { font-size: 12px; line-height: 1.6; color: var(--c-text-sub); margin-top: 2px; word-break: break-all; }
+.tg-photo-acts { display: flex; gap: 8px; margin-top: 10px; }
+.tg-small-btn { flex: 1; padding: 8px 6px; border: 1.5px solid var(--c-primary); border-radius: 8px; background: transparent; color: var(--c-primary); font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.tg-small-btn.tg-cancel { border-color: var(--c-border); color: var(--c-text-sub); }
 /* 作成ボタン・残りの回数・作っている間 */
 .tg-gen {
   width: 100%; padding: 14px; background: var(--c-primary); color: var(--c-on-primary); border: none; border-radius: 10px;
