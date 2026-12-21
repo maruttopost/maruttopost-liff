@@ -80,10 +80,38 @@
       '<p class="tg-sns-note tg-off" id="tg-sns-unconnected-note"></p></div>' +
 
       '<div class="card"><div class="tg-title">② 目的を<wbr>選ぶ</div>' +
-      '<div class="tg-radio" id="tg-purpose-list">' + purposeHtml + '</div></div>' +
-
-      '<div class="card tg-off" id="tg-recruit-later"><div class="tg-title">人材募集</div>' +
-      '<span class="tg-later">準備中</span></div>' +
+      '<div class="tg-radio" id="tg-purpose-list">' + purposeHtml + '</div>' +
+      '<div class="rc-note tg-off" id="tg-rc-purpose-note">人材募集は<wbr>AIを<wbr>使わず、<wbr>入力した内容を<wbr>決まった形に<wbr>並べます。<wbr>ハッシュタグは<wbr>付きません。</div></div>' +
+      // 人材募集（3-5。デモの liff_textgen.html195 と同じ形。AI を使わず、入力を決まった形に並べる）
+      '<div class="card tg-off" id="tg-rc-reg"><div class="tg-title">③ 登録している<wbr>情報<span class="tg-tag">（必須）</span></div>' +
+      '<div class="rc-row"><span class="rc-k">店名・社名</span><span class="rc-v" id="rc-shop">確認中…</span></div>' +
+      '<div class="rc-row"><span class="rc-k">所在地</span><span class="rc-v" id="rc-addr">確認中…</span></div>' +
+      '<div class="rc-row"><span class="rc-k">連絡先</span><span class="rc-v" id="rc-contact">確認中…</span></div>' +
+      '<div class="rc-note" id="rc-reg-ok">投稿文に<wbr>そのまま<wbr>載ります。<wbr>変更は、<wbr>設定画面で<wbr>行ってください。</div>' +
+      '<div class="rc-ng tg-off" id="rc-reg-ng"><b id="rc-reg-ng-title"></b><span id="rc-reg-ng-text"></span></div>' +
+      '<button class="rc-set" type="button" id="rc-set-btn">⚙️ 設定画面で<wbr>変更する</button></div>' +
+      '<div class="card tg-off" id="tg-rc-card"><div class="tg-title">④ 求人の<wbr>内容</div>' +
+      '<div class="rc-meter" id="rc-meter"><div class="rc-meter-t"><span>投稿文の文字数</span><span><b id="rc-used">0</b>／<span id="rc-lim">140</span>字<wbr>（<span id="rc-rest-label">残り</span><b id="rc-rest">140</b>字）</span></div><div class="rc-bar"><i id="rc-bar"></i></div></div>' +
+      '<div class="tg-lbl">仕事の内容<span class="tg-tag">（必須）</span></div>' +
+      '<input type="text" class="tg-in rc-free" id="rc-job" placeholder="例：賃貸物件の案内・契約の手続き">' +
+      '<div class="rc-left">あと<b class="rc-rest2">140</b>字まで<wbr>入力できます</div>' +
+      '<div class="rc-blk"><div class="tg-lbl">雇用形態<span class="tg-tag">（必須・<wbr>いくつでも）</span></div>' +
+      '<div class="rc-chips" id="rc-employ"><button type="button" class="rc-chip" data-v="正社員">正社員</button><button type="button" class="rc-chip" data-v="契約社員">契約社員</button><button type="button" class="rc-chip" data-v="パート・アルバイト">パート・<wbr>アルバイト</button></div></div>' +
+      '<div class="rc-blk"><div class="tg-lbl">賃金<span class="tg-tag">（必須）</span></div>' +
+      '<div class="rc-line"><select class="tg-in rc-sel" id="rc-wage-type"><option value="時給">時給</option><option value="日給">日給</option><option value="月給">月給</option><option value="年収">年収</option></select>' +
+      '<input type="text" class="tg-in rc-num" id="rc-wage-min" inputmode="decimal"><span id="rc-unit-1">円</span><span>〜</span><input type="text" class="tg-in rc-num" id="rc-wage-max" inputmode="decimal"><span id="rc-unit-2">円</span></div>' +
+      '<div class="rc-note" style="margin-top:3px;">時給・日給は<wbr>円、<wbr>月給・年収は<wbr>万円で<wbr>入力します。<wbr>数字だけを<wbr>入力してください。<wbr>「〜」の右は<wbr>空欄でもかまいません。</div></div>' +
+      '<div class="rc-blk"><div class="tg-lbl">働く場所<span class="tg-tag">（必須）</span></div>' +
+      '<button type="button" class="tg-check checked" id="rc-place-same"><span class="tg-box17">✓</span>所在地と<wbr>同じ</button>' +
+      '<div class="tg-off" id="rc-place-wrap" style="margin-top:6px;"><input type="text" class="tg-in rc-free" id="rc-place" placeholder="例：大阪市北区梅田2-3-4"><div class="rc-left">あと<b class="rc-rest2">140</b>字まで<wbr>入力できます</div></div>' +
+      '<div class="rc-note" style="margin-top:3px;" id="rc-place-note">所在地と<wbr>違う場合は、<wbr>チェックを<wbr>外すと<wbr>入力欄が<wbr>表示されます。</div></div>' +
+      '<div class="rc-blk"><div class="tg-lbl">勤務時間<span class="tg-tag">（任意）</span></div>' +
+      '<div class="rc-line"><select class="tg-in rc-sel" id="rc-time-from"></select><span>〜</span><select class="tg-in rc-sel" id="rc-time-to"></select></div>' +
+      '<button type="button" class="tg-check" id="rc-shift"><span class="tg-box17"></span>シフト制</button></div>' +
+      '<div class="rc-blk"><div class="tg-lbl">ひとこと<span class="tg-tag">（任意）</span></div>' +
+      '<input type="text" class="tg-in rc-free" id="rc-comment">' +
+      '<div class="rc-left">あと<b class="rc-rest2">140</b>字まで<wbr>入力できます</div>' +
+      '<div class="rc-ex" id="rc-ex"><button type="button">一緒に働ける仲間を募集しています。</button><button type="button">お気軽にご応募ください。</button><button type="button">ご応募をお待ちしています。</button></div></div></div>' +
 
       '<div class="card tg-off" id="tg-card-mode"><div class="tg-title">③ 作り方を<wbr>選ぶ</div>' +
       '<div class="tg-seg"><button type="button" id="tg-mode-ai">AIで作る</button><button type="button" id="tg-mode-mine">自分で書く</button></div></div>' +
@@ -123,8 +151,9 @@
       '<div class="tg-busy" id="tg-busy"><div class="tg-dots"><i></i><i></i><i></i></div>' +
       '<div class="tg-busy-text">AIが<wbr>投稿文を<wbr>作成しています…<br>少々<wbr>お待ちください。</div></div></div>' +
 
-      '<div class="card tg-off" id="tg-card-post"><div class="tg-title">⑥ 投稿文を<wbr>確認・編集する</div>' +
-      '<div class="tg-caution" style="margin-bottom:8px;">⚠️ ハッシュタグ<wbr>（#）は<wbr>投稿文に<wbr>入れず、<wbr>⑧に<wbr>入力してください。<wbr>投稿文に<wbr>入れると<wbr>予約できません。</div>' +
+      '<div class="card tg-off" id="tg-card-post"><div class="tg-title" id="tg-post-title">⑥ 投稿文を<wbr>確認・編集する</div>' +
+      '<div class="rc-note tg-off" id="rc-post-note" style="margin:0 0 8px;">人材募集の投稿文は、<wbr>ここでは<wbr>編集できません。<wbr>③④の内容を<wbr>修正してください。<wbr>どのSNSにも<wbr>同じ文が<wbr>載ります。</div>' +
+      '<div class="tg-caution" id="tg-post-caution" style="margin-bottom:8px;">⚠️ ハッシュタグ<wbr>（#）は<wbr>投稿文に<wbr>入れず、<wbr>⑧に<wbr>入力してください。<wbr>投稿文に<wbr>入れると<wbr>予約できません。</div>' +
       '<textarea class="tg-post" id="tg-post" placeholder="AIで作成した投稿文がここに表示されます。直接入力することもできます。"></textarea>' +
       '<div class="tg-counter"><span class="tg-count" id="tg-count">0字</span><div class="tg-bar"><i id="tg-bar" style="width:0%;"></i></div>' +
       '<span class="tg-limit" id="tg-limit">上限140字<wbr>（半角280字）</span></div>' +
@@ -150,7 +179,7 @@
           }).join('') + '</div></div>';
       }).join('') + '</div></div>' +
 
-      '<div class="card tg-later-card tg-off" id="tg-card-later"><b>⑨ 画像・<wbr>⑩ 投稿日・<wbr>予約</b><br>準備中です。</div>';
+      '<div class="card tg-later-card tg-off" id="tg-card-later"><b id="tg-later-title">⑨ 画像・<wbr>⑩ 投稿日・<wbr>予約</b><br>準備中です。</div>';
     return f;
   }
 
@@ -168,8 +197,23 @@
       $('tg-sns-list').appendChild(b);
     });
     Array.prototype.forEach.call(document.querySelectorAll('input[name="tg-purpose"]'), function (r) {
-      r.addEventListener('change', renderFlow);
+      r.addEventListener('change', function () { onPurposeChange(r.value); });
     });
+    // 人材募集（3-5）
+    rcInitTimes();
+    ['rc-job', 'rc-place', 'rc-comment'].forEach(function (id) {
+      $(id).addEventListener('input', rcOnInput);
+      $(id).addEventListener('compositionend', rcOnInput);
+    });
+    Array.prototype.forEach.call($('rc-employ').children, function (b) { b.addEventListener('click', function () { b.classList.toggle('on'); rcUpdate(); }); });
+    $('rc-wage-type').addEventListener('change', rcOnWageType);
+    ['rc-wage-min', 'rc-wage-max'].forEach(function (id) { $(id).addEventListener('input', function () { rcOnWage($(id)); }); });
+    $('rc-place-same').addEventListener('click', function () { toggleCheck($('rc-place-same')); rcOnPlaceSame(); });
+    $('rc-shift').addEventListener('click', function () { toggleCheck($('rc-shift')); rcUpdate(); });
+    ['rc-time-from', 'rc-time-to'].forEach(function (id) { $(id).addEventListener('change', function () { rcUpdate(); }); });
+    Array.prototype.forEach.call($('rc-ex').children, function (b) { b.addEventListener('click', function () { rcSetComment(b.textContent); }); });
+    $('rc-set-btn').addEventListener('click', function () { MP.go('settings', 'account'); });
+    window.addEventListener('resize', rcPlaceMeter);
     $('tg-mode-ai').addEventListener('click', function () { setMode('ai'); });
     $('tg-mode-mine').addEventListener('click', function () { setMode('mine'); });
     $('tg-appeal-list').addEventListener('change', renderArea);
@@ -229,6 +273,7 @@
       var s = res[1];
       if (me) applyMe(me);
       if (s && s.status === 200 && s.json && s.json.ok) applyStatus(s.json);
+      else if (st.profileOk === null) { st.profileOk = false; rcRenderReg(); }
       else if (s && s.status === 503 && s.json && s.json.maintenance) MP.showCover('maintenance', s.json.message);
       else if (s && s.status !== 403) setQuotaText('作れる回数を確認できませんでした。右上の「🔄 更新」を押してください。');
     });
@@ -237,8 +282,13 @@
   function applyStatus(j) {
     st.shopName = typeof j.shopName === 'string' ? j.shopName : '';
     st.address = typeof j.address === 'string' ? j.address : '';
+    st.recruitContact = typeof j.recruitContact === 'string' ? j.recruitContact : '';
+    // 求人の連絡先を読めなかった時は「確認できませんでした」にする（未登録と取り違えないように）
+    st.profileOk = j.recruitContactError ? false : true;
     st.charLimit = typeof j.maxChars === 'number' && j.maxChars > 0 ? j.maxChars : CHAR_LIMIT_DEFAULT;
     $('tg-limit').textContent = '上限' + st.charLimit + '字（半角' + st.charLimit * 2 + '字）';
+    rcRenderReg();
+    rcUpdate();
     show('tg-genre', !j.hasIndustry);
     show('tg-plan-note', j.reason === 'plan_required');
     if (j.canGenerate) setQuota(j.remaining, j.limit);
@@ -339,14 +389,27 @@
     var p = purpose();
     var rec = p === 'recruit';
     var started = !!p && !rec;
-    var below = started && !!st.mode;
-    var ai = below && st.mode === 'ai';
-    show('tg-recruit-later', rec);
+    var below = rec || (started && !!st.mode);
+    var ai = started && !!st.mode && st.mode === 'ai';
+    // 人材募集：③登録している情報・④求人の内容・⑤投稿文を確認する（直せない）・⑥画像・⑦投稿日（作り方・AIの欄・店名と所在地を付ける・ハッシュタグは出さない）
+    show('tg-rc-purpose-note', rec);
+    show('tg-rc-reg', rec);
+    show('tg-rc-card', rec);
+    show('rc-post-note', rec);
+    show('tg-post-caution', !rec);
     show('tg-card-mode', started);
     show('tg-card-material', ai);
     show('tg-card-include', ai);
     show('tg-gen-wrap', ai);
-    ['tg-card-post', 'tg-card-end', 'tg-card-hashtag', 'tg-card-later'].forEach(function (id) { show(id, below); });
+    ['tg-card-post', 'tg-card-later'].forEach(function (id) { show(id, below); });
+    ['tg-card-end', 'tg-card-hashtag'].forEach(function (id) { show(id, below && !rec); });
+    $('tg-post-title').innerHTML = rec ? '⑤ 投稿文を<wbr>確認する' : '⑥ 投稿文を<wbr>確認・編集する';
+    $('tg-later-title').innerHTML = rec ? '⑥ 画像・<wbr>⑦ 投稿日・<wbr>予約' : '⑨ 画像・<wbr>⑩ 投稿日・<wbr>予約';
+    var ta = $('tg-post');
+    ta.readOnly = rec;
+    ta.placeholder = rec ? '④を入れると、投稿文がここに表示されます。' : 'AIで作成した投稿文がここに表示されます。直接入力することもできます。';
+    rcRenderReg();
+    if (rec) rcUpdate();
     ['product', 'notice', 'deal', 'other'].forEach(function (k) { show('tg-f-' + k, p === k); });
     renderArea();
   }
@@ -472,6 +535,225 @@
       return { ok: false, message: msg + PHOTO_MSG.uncheck };
     });
     return PHOTO.pending;
+  }
+
+  // ── 目的を変えた時：人材募集とほかの目的を行き来する時は、入力中の投稿文（人材募集の時は④の入力）が消えることを確かめる（デモと同じ）──
+  function onPurposeChange(next) {
+    var prev = st.purpose || '';
+    var toRec = next === 'recruit' && prev !== 'recruit';
+    var fromRec = prev === 'recruit' && next !== 'recruit';
+    var ask = null;
+    if (toRec && $('tg-post').value.trim() !== '') ask = { title: '人材募集に切り替えますか？', note: '入力中の投稿文は消えます。', ok: '切り替える' };
+    if (fromRec && rcHasInput()) ask = { title: '目的を切り替えますか？', note: '人材募集で入力した内容は消えます。', ok: '切り替える' };
+    var apply = function () {
+      st.purpose = next;
+      if (toRec) {
+        $('tg-post').value = '';
+        // 店名・所在地・求人の連絡先は、人材募集を選んだ時に取り直す（設定画面で変えた直後でも、新しい内容を使う）
+        st.profileOk = null;
+        refresh();
+      }
+      if (fromRec) { rcClear(); $('tg-post').value = ''; }
+      renderFlow();
+      updateCharCount();
+      rcPlaceMeter();
+    };
+    if (!ask) { apply(); return; }
+    MP.ask(ask).then(function (ok) {
+      if (ok) { apply(); return; }
+      var back = document.querySelector('input[name="tg-purpose"][value="' + prev + '"]');
+      if (back) back.checked = true;
+      else Array.prototype.forEach.call(document.querySelectorAll('input[name="tg-purpose"]'), function (r) { r.checked = false; });
+    });
+  }
+
+  // ── 人材募集（作る順番の3-5。デモの liff_textgen.html195 と同じ。AI を使わず、入力した内容を決まった形に並べる）──
+  // ・③の店名・所在地・求人の連絡先は設定画面の登録（/textgen/status）。ここでは直せない。
+  // ・字数は⑥と同じ数え方で、どのSNSにも共通の上限。ハッシュタグは付けない。
+  // ・自由に入れる欄（仕事の内容・働く場所・ひとこと）は、入れて上限を超える分を、その欄の後ろから消す（文字の変換中は消さない）。
+  // ・「内容を確認する」（予約の前）の確かめと、ほかの目的で求人らしい言葉がある時の注意は、予約（作る順番の4）と一緒に作る。
+  var RC_WAGE_UNIT = { '時給': '円', '日給': '円', '月給': '万円', '年収': '万円' };
+  // 今の目的（確かめの窓が開いている間は、前の目的のまま）
+  function isRecruit() { return st.purpose === 'recruit'; }
+  function rcVal(id) { return String($(id).value || '').trim(); }
+  function rcEmploy() { return Array.prototype.filter.call($('rc-employ').children, function (b) { return b.classList.contains('on'); }).map(function (b) { return b.getAttribute('data-v'); }); }
+  function rcMoney(v, unit) {
+    if (!v) return '';
+    var n = Number(v);
+    if (!isFinite(n)) return v;
+    return unit === '円' ? n.toLocaleString('ja-JP') : String(n);
+  }
+  function rcProfile() {
+    return st.profileOk ? { shopName: st.shopName || '', address: st.address || '', contact: st.recruitContact || '' } : {};
+  }
+  // 投稿文を組み立てる（入っていない項目の行は出さない）
+  function rcBuildText() {
+    var pf = rcProfile();
+    var lines = ['【スタッフ募集】'];
+    var job = rcVal('rc-job');
+    if (job) lines.push('仕事：' + job);
+    var emp = rcEmploy();
+    if (emp.length) lines.push('雇用形態：' + emp.join('・'));
+    var wt = rcVal('rc-wage-type') || '時給';
+    var unit = RC_WAGE_UNIT[wt] || '円';
+    var wmin = rcVal('rc-wage-min'), wmax = rcVal('rc-wage-max');
+    if (wmin) lines.push('賃金：' + wt + rcMoney(wmin, unit) + unit + (wmax ? '〜' + rcMoney(wmax, unit) + unit : ''));
+    var tf = rcVal('rc-time-from'), tt = rcVal('rc-time-to'), shift = isOn('rc-shift');
+    if (tf && tt) lines.push('勤務時間：' + tf + '〜' + tt + (shift ? '（シフト制）' : ''));
+    else if (shift) lines.push('勤務時間：シフト制');
+    if (isOn('rc-place-same')) {
+      if (pf.address) lines.push('所在地・勤務地：' + pf.address);
+    } else {
+      var pl = rcVal('rc-place');
+      if (pl) lines.push('勤務地：' + pl);
+      if (pf.address) lines.push('所在地：' + pf.address);
+    }
+    if (pf.shopName) lines.push(pf.shopName);
+    if (pf.contact) lines.push('連絡先：' + pf.contact);
+    var cm = rcVal('rc-comment');
+    if (cm) lines.push(cm);
+    return lines.join('\n');
+  }
+  // 入力が変わった時：自由に入れる欄の「#」を消し、上限を超える分を消してから、⑤と字数を直す
+  function rcOnInput(e) {
+    var t = e && e.target;
+    // 「#」は文字の変換が終わってから消す（変換の途中で書き換えると、変換が壊れることがある）
+    if (t && !(e && e.isComposing) && /[#＃]/.test(t.value)) t.value = t.value.replace(/[#＃]/g, '');
+    rcUpdate(e && e.isComposing ? null : t);
+  }
+  function rcUpdate(trimEl) {
+    if (!form || !isRecruit()) return;
+    var limit = st.charLimit;
+    var text = rcBuildText();
+    if (trimEl && trimEl.value) {
+      var chars = Array.from(trimEl.value);
+      while (chars.length && countChars(text) > limit) {
+        chars.pop();
+        trimEl.value = chars.join('');
+        text = rcBuildText();
+      }
+    }
+    var ta = $('tg-post');
+    if (ta.value !== text) { ta.value = text; updateCharCount(); }
+    var used = countChars(text);
+    var rest = limit - used;
+    $('rc-meter').classList.toggle('over', rest < 0);
+    $('rc-used').textContent = used;
+    $('rc-lim').textContent = limit;
+    $('rc-rest-label').textContent = rest < 0 ? 'オーバー' : '残り';
+    $('rc-rest').textContent = Math.abs(rest);
+    $('rc-bar').style.width = Math.min(100, used / limit * 100) + '%';
+    Array.prototype.forEach.call(document.querySelectorAll('.rc-rest2'), function (b) { b.textContent = Math.max(0, rest); });
+  }
+  // 賃金：数字だけ（月給・年収は小数点1つまで）
+  function rcCleanMoney(v, unit) {
+    v = String(v || '').replace(/[０-９．]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); });
+    if (unit === '円') return v.replace(/[^0-9]/g, '').slice(0, 7);
+    v = v.replace(/[^0-9.]/g, '');
+    var i = v.indexOf('.');
+    if (i !== -1) v = v.slice(0, i + 1) + v.slice(i + 1).replace(/\./g, '').slice(0, 1);
+    return v.slice(0, 6);
+  }
+  function rcOnWage(input) {
+    var unit = RC_WAGE_UNIT[rcVal('rc-wage-type')] || '円';
+    var c = rcCleanMoney(input.value, unit);
+    if (c !== input.value) input.value = c;
+    rcUpdate();
+  }
+  function rcOnWageType() {
+    var unit = RC_WAGE_UNIT[rcVal('rc-wage-type')] || '円';
+    $('rc-unit-1').textContent = unit;
+    $('rc-unit-2').textContent = unit;
+    ['rc-wage-min', 'rc-wage-max'].forEach(function (id) { $(id).value = rcCleanMoney($(id).value, unit); });
+    rcUpdate();
+  }
+  function rcOnPlaceSame() {
+    var same = isOn('rc-place-same');
+    show('rc-place-wrap', !same);
+    show('rc-place-note', same);
+    rcUpdate();
+  }
+  // ひとことの例：残りの字数に入らない時は入れない
+  function rcSetComment(t) {
+    var c = $('rc-comment');
+    var old = c.value;
+    c.value = t;
+    if (countChars(rcBuildText()) > st.charLimit) {
+      c.value = old;
+      MP.notice('残りの字数が足りないため、入れられません。\nほかの項目を短くしてください。');
+      return;
+    }
+    rcUpdate();
+  }
+  // 勤務時間の選び肢（30分ごと）
+  function rcInitTimes() {
+    ['rc-time-from', 'rc-time-to'].forEach(function (id) {
+      var sel = $(id);
+      sel.appendChild(new Option('－', ''));
+      for (var m = 0; m < 24 * 60; m += 30) {
+        var t = Math.floor(m / 60) + ':' + (m % 60 === 0 ? '00' : '30');
+        sel.appendChild(new Option(t, t));
+      }
+    });
+  }
+  function rcHasInput() {
+    return !!(rcVal('rc-job') || rcEmploy().length || rcVal('rc-wage-min') || rcVal('rc-wage-max') || !isOn('rc-place-same') || rcVal('rc-place') ||
+      rcVal('rc-time-from') || rcVal('rc-time-to') || isOn('rc-shift') || rcVal('rc-comment'));
+  }
+  function rcClear() {
+    ['rc-job', 'rc-wage-min', 'rc-wage-max', 'rc-place', 'rc-comment', 'rc-time-from', 'rc-time-to'].forEach(function (id) { $(id).value = ''; });
+    Array.prototype.forEach.call($('rc-employ').children, function (b) { b.classList.remove('on'); });
+    $('rc-wage-type').value = '時給';
+    $('rc-unit-1').textContent = '円';
+    $('rc-unit-2').textContent = '円';
+    setCheck($('rc-place-same'), true);
+    setCheck($('rc-shift'), false);
+    show('rc-place-wrap', false);
+    show('rc-place-note', true);
+  }
+  // 未登録の項目の名前（まだ分からない時は null）
+  function rcMissingReg() {
+    if (st.profileOk !== true) return null;
+    var m = [];
+    if (!st.shopName) m.push('店名・社名');
+    if (!st.address) m.push('所在地');
+    if (!st.recruitContact) m.push('連絡先');
+    return m;
+  }
+  // ③：登録している情報を出す。そろうまで④から下は使えない
+  function rcRenderReg() {
+    if (!form) return;
+    var loading = st.profileOk === null || st.profileOk === undefined;
+    var failed = st.profileOk === false;
+    var set = function (id, v) {
+      var e = $(id);
+      e.textContent = loading || failed ? '確認中…' : (v || '未登録');
+      e.classList.toggle('rc-none', !loading && !failed && !v);
+    };
+    set('rc-shop', st.shopName);
+    set('rc-addr', st.address);
+    set('rc-contact', st.recruitContact);
+    var missing = rcMissingReg();
+    var ng = failed || !!(missing && missing.length);
+    show('rc-reg-ng', ng);
+    show('rc-reg-ok', !ng);
+    if (failed) {
+      $('rc-reg-ng-title').textContent = '⚠️ 登録している情報を確認できませんでした';
+      $('rc-reg-ng-text').textContent = '画面を開き直してから、もう一度お試しください。';
+    } else if (ng) {
+      $('rc-reg-ng-title').textContent = '⚠️ 人材募集を作るには、登録が必要です';
+      $('rc-reg-ng-text').textContent = '求人の投稿には、店名・社名、所在地、連絡先を載せる必要があります。設定画面で登録してください。';
+    }
+    $('rc-set-btn').textContent = (missing && missing.length) ? '⚙️ 設定画面で登録する' : '⚙️ 設定画面で変更する';
+    var ready = !loading && !ng;
+    ['tg-rc-card', 'tg-card-post', 'tg-card-later'].forEach(function (id) { $(id).classList.toggle('rc-dim', isRecruit() && !ready); });
+  }
+  // 字数の帯を、上の帯の下に止める
+  function rcPlaceMeter() {
+    if (!form) return;
+    var top = document.querySelector('.topbar');
+    var h = (top ? top.offsetHeight : 0);
+    $('rc-meter').style.top = (h + 4) + 'px';
   }
 
   function toggleCheck(b) {
@@ -781,7 +1063,10 @@
   // ── ガイド ──
   var GUIDE = [
     ['① 投稿先の<wbr>SNSを<wbr>選ぶ', '<div class="tg-g-text">連携したSNSから、<wbr>投稿先を<wbr>選びます。</div><div class="tg-g-head">📌 プランごとに<wbr>選べる数</div><div class="tg-g-sub">FREE・LITEは<wbr>2つ（Instagramと<wbr>Threads）、<wbr>STANDARD・PROは<wbr>3つです。</div>'],
-    ['② 目的を<wbr>選ぶ', '<div class="tg-g-text">目的によって、<wbr>表示される項目が<wbr>変わります。</div><div class="tg-g-head">📌 人材募集</div><div class="tg-g-sub">準備中です。</div>'],
+    ['② 目的を<wbr>選ぶ', '<div class="tg-g-text">目的によって、<wbr>表示される項目が<wbr>変わります。</div><div class="tg-g-head">📌 人材募集</div><div class="tg-g-sub">AIを<wbr>使わず、<wbr>入力した内容を<wbr>決まった形の<wbr>投稿文にします。<wbr>求人は、<wbr>法律（職業安定法）により正確な表示が<wbr>必要なためです。</div>' +
+      '<div class="tg-g-box"><b>③ 登録している<wbr>情報</b>設定画面で<wbr>登録した店名・所在地・求人の<wbr>連絡先を<wbr>使います。1つでも<wbr>未登録の場合は<wbr>作成できません。</div>' +
+      '<div class="tg-g-box"><b>④ 求人の<wbr>内容</b>仕事の内容・雇用形態・賃金・働く場所は<wbr>必須です。<wbr>勤務時間・ひとことは<wbr>任意です。<wbr>各項目は、<wbr>文字数の上限まで<wbr>入力できます。</div>' +
+      '<div class="tg-g-box"><b>⑤ 投稿文を<wbr>確認する</b>ここでは<wbr>編集できません。<wbr>③④を<wbr>直してください。<wbr>ハッシュタグは<wbr>付きません。</div>'],
     ['③ 作り方を<wbr>選ぶ', '<div class="tg-g-text">「AIで<wbr>作る」は、<wbr>④の内容をもとに<wbr>AIが<wbr>投稿文を<wbr>作成します。<wbr>「自分で<wbr>書く」は、<wbr>⑥に<wbr>直接入力します。</div>'],
     ['④ 投稿の<wbr>内容・写真・キーワード', '<div class="tg-g-head">📌 投稿の<wbr>内容</div><div class="tg-g-sub">目的に<wbr>必要な項目だけが<wbr>表示されます。<wbr>期間が<wbr>1日だけの場合は、<wbr>開始日だけを<wbr>選んでください。</div><div class="tg-g-head">📌 訴求パターン（商品・メニューの<wbr>紹介）</div><div class="tg-g-sub">8つの伝え方から選べます（それぞれの意味は<wbr>「？」で<wbr>確認できます）。<wbr>「おまかせ」を<wbr>選ぶと、<wbr>AIが<wbr>決めます。<wbr>「地域密着」を<wbr>選んだ場合は、<wbr>地域名（例：中央区・梅田）を<wbr>入力してください。<wbr>都道府県だけでは、<wbr>範囲が<wbr>広すぎるためです。</div><div class="tg-g-head">📌 写真から作る（任意）</div><div class="tg-g-sub">写真に<wbr>写っているものを<wbr>AIが<wbr>読み取り、<wbr>投稿文に<wbr>反映します。<wbr>読み取りは<wbr>写真1枚につき<wbr>1回だけで、<wbr>同じ写真で<wbr>作り直しても<wbr>回数は<wbr>増えません。<wbr>写真の内容を<wbr>投稿文に<wbr>使わない場合は、<wbr>「この写真の内容も<wbr>文に<wbr>使う」のチェックを<wbr>外してください。<wbr>選んだ写真は、<wbr>⑨ができた後、<wbr>投稿の画像にもなります。</div><div class="tg-g-head">📌 キーワード（任意・3つ・1つ10字まで）</div><div class="tg-g-sub">入力したキーワードは、<wbr>必ず投稿文に<wbr>入ります。<wbr>多すぎると<wbr>不自然な文になるため、<wbr>3つまでです。</div>'],
     ['⑤ 店名を<wbr>文章に<wbr>含める', '<div class="tg-g-text">登録した店名を、<wbr>AIが<wbr>投稿文に<wbr>入れます。</div><div class="tg-g-head">📌 ⑦との<wbr>違い</div><div class="tg-g-sub">⑤は<wbr>AIが<wbr>文章の流れに<wbr>合わせて店名を<wbr>入れます。<wbr>⑦は<wbr>登録した表記のまま、<wbr>投稿文の最後に<wbr>付けます。</div>'],

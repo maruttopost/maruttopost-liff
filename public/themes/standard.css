@@ -76,4 +76,8 @@
   --c-ok-bg: #e8f5e9;
   --c-ok-text: #2e7d32;
   --c-ng-bg: #ffebee;
+  --c-ng-border: #ef9a9a;
+  --c-meter-bg: #eef1ff;
+  --c-meter-border: #c5cae9;
+  --c-meter-bar: #dfe3f5;
 }
