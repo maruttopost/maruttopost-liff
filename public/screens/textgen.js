@@ -254,7 +254,7 @@
     $('tg-photo-pick').addEventListener('click', function () { $('tg-photo-file').click(); });
     $('tg-photo-shoot').addEventListener('click', function () { $('tg-photo-cam').click(); });
     $('tg-photo-again').addEventListener('click', function () { $('tg-photo-file').click(); });
-    $('tg-photo-cancel').addEventListener('click', function () { setPhoto(null); });
+    $('tg-photo-cancel').addEventListener('click', cancelPhoto);
     // ⑨ 画像（4-1）
     $('tg-img-pick').addEventListener('click', function () { $('tg-photo-file').click(); });
     $('tg-img-shoot').addEventListener('click', function () { $('tg-photo-cam').click(); });
@@ -430,6 +430,7 @@
     renderFlow();
   }
   function renderFlow() {
+    if (form) refreshPhotoMismatch(); // 作り方・目的が変わった時に、画像の注意を出し直す
     var p = purpose();
     var rec = p === 'recruit';
     var started = !!p && !rec;
@@ -524,9 +525,36 @@
     img.onerror = function () { URL.revokeObjectURL(url); MP.notice(PHOTO_MSG.bad); };
     img.src = url;
   }
+  // 投稿文を作った時の画像（④の「キャンセル」で戻すため。2026年12月22日 Kenさん指摘）
+  var GEN_PHOTO = null; // { url, img, token, desc, state }
+  var PHOTO_SEQ = 0;     // 画像の番号（増える一方。戻した時も新しい番号にする）
+  function releaseUrl(u) {
+    if (u && u !== PHOTO.url && !(GEN_PHOTO && GEN_PHOTO.url === u)) URL.revokeObjectURL(u);
+  }
   function setPhoto(url, img) {
-    if (PHOTO.url && PHOTO.url !== url) URL.revokeObjectURL(PHOTO.url);
-    PHOTO.url = url; PHOTO.img = img || null; PHOTO.token++; PHOTO.desc = ''; PHOTO.state = ''; PHOTO.pending = null;
+    var old = PHOTO.url;
+    PHOTO.url = url; PHOTO.img = img || null; PHOTO.token = ++PHOTO_SEQ; PHOTO.desc = ''; PHOTO.state = ''; PHOTO.pending = null;
+    if (old !== url) releaseUrl(old);
+    applyPhotoChange();
+  }
+  // ④の「キャンセル」：投稿文を作った後に画像を選び直していた時は、作った時の画像に戻す（注意も消える）。それ以外は画像を外す
+  function cancelPhoto() {
+    if (GEN_PHOTO && PHOTO.token !== GEN_PHOTO.token) {
+      var old = PHOTO.url;
+      var tok = ++PHOTO_SEQ;
+      GEN_PHOTO.token = tok;
+      IMG.lastGenToken = tok;
+      PHOTO.url = GEN_PHOTO.url; PHOTO.img = GEN_PHOTO.img; PHOTO.token = tok;
+      PHOTO.desc = GEN_PHOTO.desc; PHOTO.state = GEN_PHOTO.state; PHOTO.pending = null;
+      setCheck($('tg-photo-use'), true);
+      releaseUrl(old);
+      applyPhotoChange();
+      return;
+    }
+    setPhoto(null);
+  }
+  function applyPhotoChange() {
+    var url = PHOTO.url;
     // ⑨：新しい画像（または画像を外した時）は、SNSごとの選び方をやり直す。画像を外した時は「フォルダから選ぶ」に戻す
     IMG.state = null; IMG.results = {}; IMG.choice = {}; IMG.queue = []; IMG.confirming = false;
     renderImage();
@@ -1466,10 +1494,12 @@
       if (!ph.ok) { setBusy(false); if (!ph.silent) MP.notice(ph.message); return; }
       var body = requestBody();
       body.photoDescription = ph.text;
-      sendGenerate(body, photoUse() ? PHOTO.token : null);
+      // 作成に使う画像を、送る時に覚えておく（作っている間に画像が変わっても取り違えない）
+      var snap = photoUse() ? { url: PHOTO.url, img: PHOTO.img, token: PHOTO.token, desc: PHOTO.desc, state: PHOTO.state } : null;
+      sendGenerate(body, snap);
     }).catch(function () { setBusy(false); PHOTO.pending = null; PHOTO.state = ''; MP.notice(PHOTO_MSG.net); });
   }
-  function sendGenerate(body, photoToken) {
+  function sendGenerate(body, snap) {
     MPAPI.post('/textgen/generate', body).then(function (r) {
       setBusy(false);
       var j = r.json || {};
@@ -1477,7 +1507,10 @@
       if (r.status === 200 && j.ok && typeof j.text === 'string') {
         putGenerated(j.text, typeof j.addressLine === 'string' ? j.addressLine : '');
         // どの画像をもとに作ったかを覚えておく（⑨の画像を変えた時の案内に使う。画像を使わなかった時は null）
-        IMG.lastGenToken = photoToken;
+        IMG.lastGenToken = snap ? snap.token : null;
+        var prevGen = GEN_PHOTO;
+        GEN_PHOTO = snap;
+        if (prevGen && (!GEN_PHOTO || prevGen.url !== GEN_PHOTO.url)) releaseUrl(prevGen.url);
         refreshPhotoMismatch();
         if (Array.isArray(j.hashtags) && j.hashtags.length > 0) setGeneratedHashtags(j.hashtags.filter(function (h) { return typeof h === 'string' && Array.from(h).length <= 10; }));
         if (j.hashtagNote) MP.notice(j.hashtagNote);
