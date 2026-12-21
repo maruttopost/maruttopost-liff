@@ -357,6 +357,66 @@ textarea.tg-in { resize: vertical; line-height: 1.6; }
 .rc-note { font-size: 11px; color: var(--c-text-sub); line-height: 1.7; margin-top: 6px; }
 .rc-dim { opacity: 0.45; pointer-events: none; }
 .tg-post[readonly] { background: var(--c-row-bg); }
+/* ⑨ 画像（4-1。デモの liff_textgen.html201 と同じ形） */
+.tg-img-card { padding: 0; overflow: hidden; }
+.tg-img-head { padding: 14px 16px 12px; border-bottom: 1px solid var(--c-border); }
+.tg-img-mismatch { font-size: 11px; color: var(--c-text-sub); background: var(--c-later-bg); border-radius: 8px; padding: 8px 10px; margin: 10px 16px; line-height: 1.6; }
+.tg-img-bar { display: flex; align-items: center; gap: 10px; background: var(--c-ok-bg); border-bottom: 1px solid var(--c-genre-border); padding: 8px 14px; }
+.tg-img-bar.tg-off { display: none; }
+.tg-img-bar-icon { font-size: 24px; }
+.tg-img-bar-name { font-size: 12px; font-weight: 700; color: var(--c-ok-text); flex: 1; min-width: 0; }
+.tg-img-bar-name.none { color: var(--c-text-light); }
+.tg-img-acts { display: flex; gap: 8px; padding: 8px 16px; }
+.tg-img-acts.tg-off { display: none; }
+.tg-img-upload { padding: 20px 16px 12px; }
+.tg-img-upload-icon { font-size: 36px; text-align: center; margin-bottom: 8px; }
+.tg-img-upload-text { font-size: 11px; line-height: 1.7; color: var(--c-text-sub); margin-bottom: 14px; }
+.tg-img-limit { font-size: 10px; color: var(--c-text-light); text-align: center; margin: 8px 0 0; }
+.tg-img-preview { padding: 12px 16px; }
+.tg-img-src { border-radius: 8px; overflow: hidden; border: 1px solid var(--c-border); margin-bottom: 10px; }
+.tg-img-src img { width: 100%; display: block; }
+.tg-img-status { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+.tg-img-status.tg-off { display: none; }
+.tg-img-st-row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; background: var(--c-bg); border-radius: 6px; font-size: 11px; }
+.tg-img-st-name { font-weight: 700; color: var(--c-text); }
+.tg-img-st-ratios { flex: 1; color: var(--c-text-sub); }
+.tg-img-st-state { font-weight: 700; color: var(--c-text-light); }
+.tg-img-st-state.ok { color: var(--c-ok-text); }
+.tg-img-st-state.ng { color: var(--c-caution-text); }
+.tg-img-main-btn { width: 100%; padding: 10px; background: var(--c-primary); color: var(--c-on-primary); border: none; border-radius: 10px; font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer; margin-bottom: 6px; }
+.tg-img-wide { width: 100%; flex: none; margin-top: 6px; display: block; }
+.tg-img-none-wrap { padding: 0 16px 12px; }
+.tg-img-done { padding: 10px; background: var(--c-ok-bg); border: 1px solid var(--c-genre-border); border-radius: 8px; margin-bottom: 10px; }
+.tg-img-done-title { font-size: 12px; font-weight: 700; color: var(--c-ok-text); margin-bottom: 8px; }
+.tg-img-ig-none { font-size: 10px; color: var(--c-caution-text); margin-top: 4px; }
+.tg-img-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.tg-img-cell { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+.tg-img-cell-name { font-size: 11px; font-weight: 700; color: var(--c-text); white-space: nowrap; }
+.tg-img-box { width: 100%; height: 96px; background: var(--c-row-bg); border-radius: 6px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.tg-img-box img { max-width: 100%; max-height: 100%; display: block; }
+.tg-img-box.none { border: 1px dashed var(--c-later-border); color: var(--c-text-light); font-size: 11px; }
+.tg-img-cell-kind { font-size: 10px; color: var(--c-text-sub); white-space: nowrap; }
+.tg-img-mini { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin-top: 4px; }
+.tg-img-mini span { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; white-space: nowrap; }
+.tg-img-mini img { height: 32px; max-width: 48px; border-radius: 4px; object-fit: contain; background: var(--c-surface); border: 1px solid var(--c-border); }
+.tg-img-mini-none { display: inline-block; width: 32px; height: 32px; border-radius: 4px; border: 1px dashed var(--c-later-border); }
+/* トリミングの画面（画面いっぱい。下のメニューの上に重ねる） */
+.trim-overlay { display: none; position: fixed; inset: 0; background: var(--c-trim-bg); z-index: 4500; flex-direction: column; overflow: hidden; }
+.trim-overlay.open { display: flex; }
+.trim-header { background: var(--c-primary); color: var(--c-on-primary); padding: 6px 12px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+.trim-header-title { font-size: 13px; font-weight: 700; }
+.trim-cancel { background: var(--c-on-primary-btn); border: none; color: var(--c-on-primary); padding: 4px 10px; border-radius: 8px; font-size: 11px; font-family: inherit; cursor: pointer; white-space: nowrap; }
+.trim-ratio-bar { background: var(--c-trim-bar); padding: 6px 12px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; flex-shrink: 0; }
+.trim-ratio-label { font-size: 10px; color: var(--c-trim-faint); margin-right: 4px; }
+.trim-ratio-btn { padding: 4px 10px; border-radius: 20px; border: 1.5px solid var(--c-trim-line); background: transparent; color: var(--c-trim-text); font-size: 11px; font-weight: 700; font-family: inherit; cursor: pointer; }
+.trim-ratio-btn.active { background: var(--c-surface); color: var(--c-primary); border-color: var(--c-surface); }
+.trim-canvas-wrap { flex: 1; display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative; background: var(--c-trim-canvas); touch-action: none; }
+.trim-canvas-wrap canvas { display: block; max-width: 100%; max-height: 100%; touch-action: none; }
+.trim-live-ratio { position: absolute; top: 10px; right: 10px; background: var(--c-trim-chip); color: var(--c-on-primary); font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 20px; pointer-events: none; }
+.trim-hint { background: var(--c-trim-bar); padding: 6px 12px 0; font-size: 11px; font-weight: 700; color: var(--c-trim-text); text-align: center; flex-shrink: 0; }
+.trim-actions { background: var(--c-trim-bar); padding: 6px 12px 10px; display: flex; gap: 6px; flex-shrink: 0; }
+.trim-btn-skip { flex: 1; padding: 9px 4px; white-space: nowrap; border: 1.5px solid var(--c-trim-line); background: transparent; color: var(--c-trim-text); border-radius: 10px; font-size: 12px; font-family: inherit; cursor: pointer; }
+.trim-btn-ok { flex: 1; padding: 9px 4px; white-space: nowrap; background: var(--c-primary); color: var(--c-on-primary); border: none; border-radius: 10px; font-size: 13px; font-weight: 700; font-family: inherit; cursor: pointer; }
 /* 作成ボタン・残りの回数・作っている間 */
 .tg-gen {
   width: 100%; padding: 14px; background: var(--c-primary); color: var(--c-on-primary); border: none; border-radius: 10px;

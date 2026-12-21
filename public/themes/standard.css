@@ -80,4 +80,11 @@
   --c-meter-bg: #eef1ff;
   --c-meter-border: #c5cae9;
   --c-meter-bar: #dfe3f5;
+  --c-trim-bg: rgba(0, 0, 0, 0.85);
+  --c-trim-bar: #1a1a2e;
+  --c-trim-canvas: #111111;
+  --c-trim-chip: rgba(0, 0, 0, 0.65);
+  --c-trim-line: rgba(255, 255, 255, 0.3);
+  --c-trim-text: rgba(255, 255, 255, 0.8);
+  --c-trim-faint: rgba(255, 255, 255, 0.5);
 }
