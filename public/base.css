@@ -364,6 +364,8 @@ textarea.tg-in { resize: vertical; line-height: 1.6; }
 .tg-mismatch b { display: block; font-size: 13px; margin-bottom: 2px; }
 #tg-img-mismatch { margin: 10px 16px; }
 #tg-photo-mismatch { margin-top: 10px; }
+.tg-restore { border-color: var(--c-ok-text); color: var(--c-ok-text); margin-bottom: 6px; }
+#tg-photo-restore { margin-top: 8px; }
 .tg-img-bar { display: flex; align-items: center; gap: 10px; background: var(--c-ok-bg); border-bottom: 1px solid var(--c-genre-border); padding: 8px 14px; }
 .tg-img-bar.tg-off { display: none; }
 .tg-img-bar-icon { font-size: 24px; }

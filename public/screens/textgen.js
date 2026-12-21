@@ -141,7 +141,8 @@
       '<div class="tg-photo-btns" id="tg-photo-btns"><button type="button" class="tg-photo-btn" id="tg-photo-pick">📁 フォルダから<wbr>選ぶ</button><button type="button" class="tg-photo-btn tg-photo-cam" id="tg-photo-shoot">📷 写真を<wbr>撮る</button></div>' +
       '<div class="tg-photo-sel tg-off" id="tg-photo-sel"><div class="tg-photo-row"><img class="tg-photo-thumb" id="tg-photo-thumb" alt="選んだ画像">' +
       '<div class="tg-photo-side"><button type="button" class="tg-check checked" id="tg-photo-use"><span class="tg-box17">✓</span>この<wbr>画像の<wbr>内容も<wbr>文に<wbr>使う</button><div class="tg-photo-status" id="tg-photo-status"></div></div></div>' +
-      '<div class="tg-photo-acts"><button type="button" class="tg-small-btn" id="tg-photo-again">画像を<wbr>選び直す</button><button type="button" class="tg-small-btn tg-cancel" id="tg-photo-cancel">キャンセル</button></div></div>' +
+      '<div class="tg-photo-acts"><button type="button" class="tg-small-btn" id="tg-photo-again">画像を<wbr>選び直す</button><button type="button" class="tg-small-btn tg-cancel" id="tg-photo-none">🚫 画像を<wbr>載せない</button></div></div>' +
+      '<button type="button" class="tg-small-btn tg-img-wide tg-restore tg-off" id="tg-photo-restore">↩️ 最初の<wbr>画像に戻す</button>' +
       '<div class="tg-caution tg-mismatch tg-off" id="tg-photo-mismatch">' + MISMATCH_HTML + '</div>' +
       '<div class="tg-head">🔑 文章に<wbr>含めたい<wbr>キーワード<span class="tg-tag">（任意）</span></div>' +
       '<div class="tg-kw"><input type="text" id="tg-kw-1" maxlength="10" placeholder="10文字以内"><input type="text" id="tg-kw-2" maxlength="10" placeholder="10文字以内"><input type="text" id="tg-kw-3" maxlength="10" placeholder="10文字以内"></div></div>' +
@@ -199,7 +200,8 @@
       '<div class="tg-off" id="tg-img-confirm"><div class="tg-img-done"><div class="tg-img-done-title">✅ SNSごとの画像を選びました</div><div id="tg-img-grid"></div>' +
       '<div class="tg-img-ig-none tg-off" id="tg-img-ig-none">※Instagramは画像なしのため投稿されません。</div></div>' +
       '<button type="button" class="tg-img-main-btn" id="tg-img-decide">✅ これで決定する</button><button type="button" class="tg-small-btn tg-cancel tg-img-wide" id="tg-img-retry">🔄 やり直す</button></div></div>' +
-      '<div class="tg-img-none-wrap" id="tg-img-none-wrap"><button type="button" class="tg-small-btn tg-img-wide" id="tg-img-none">🚫 画像なしで<wbr>投稿する</button></div></div>' +
+      '<div class="tg-img-none-wrap" id="tg-img-none-wrap"><button type="button" class="tg-small-btn tg-img-wide tg-restore tg-off" id="tg-img-restore">↩️ 最初の<wbr>画像に戻す</button>' +
+      '<button type="button" class="tg-small-btn tg-img-wide" id="tg-img-none">🚫 画像を<wbr>載せない</button></div></div>' +
       '<div class="card tg-later-card tg-off" id="tg-card-later"><b id="tg-later-title">⑩ 投稿日・<wbr>予約</b><br>準備中です。</div>' +
       // トリミングの画面（画面いっぱいに重ねる。デモと同じ）
       '<div class="trim-overlay" id="trim-overlay"><div class="trim-header"><div class="trim-header-title" id="trim-title"></div>' +
@@ -254,7 +256,10 @@
     $('tg-photo-pick').addEventListener('click', function () { $('tg-photo-file').click(); });
     $('tg-photo-shoot').addEventListener('click', function () { $('tg-photo-cam').click(); });
     $('tg-photo-again').addEventListener('click', function () { $('tg-photo-file').click(); });
-    $('tg-photo-cancel').addEventListener('click', cancelPhoto);
+    // ④と⑨で同じ操作（2026年12月22日 Kenさん指摘：選び直す・最初の画像に戻す・画像を載せない）
+    $('tg-photo-none').addEventListener('click', selectNoImage);
+    $('tg-photo-restore').addEventListener('click', restoreGenPhoto);
+    $('tg-img-restore').addEventListener('click', restoreGenPhoto);
     // ⑨ 画像（4-1）
     $('tg-img-pick').addEventListener('click', function () { $('tg-photo-file').click(); });
     $('tg-img-shoot').addEventListener('click', function () { $('tg-photo-cam').click(); });
@@ -525,11 +530,13 @@
     img.onerror = function () { URL.revokeObjectURL(url); MP.notice(PHOTO_MSG.bad); };
     img.src = url;
   }
-  // 投稿文を作った時の画像（④の「キャンセル」で戻すため。2026年12月22日 Kenさん指摘）
+  // 投稿文を作った時の画像（「↩️ 最初の画像に戻す」で戻すため。2026年12月22日 Kenさん指摘）
   var GEN_PHOTO = null; // { url, img, token, desc, state }
+  var SENDING_URL = null; // 作成中に送った画像（返事が来るまで消さない）
   var PHOTO_SEQ = 0;     // 画像の番号（増える一方。戻した時も新しい番号にする）
   function releaseUrl(u) {
-    if (u && u !== PHOTO.url && !(GEN_PHOTO && GEN_PHOTO.url === u)) URL.revokeObjectURL(u);
+    // 今の画像・作成時の画像・作成中に送った画像は消さない
+    if (u && u !== PHOTO.url && !(GEN_PHOTO && GEN_PHOTO.url === u) && u !== SENDING_URL) URL.revokeObjectURL(u);
   }
   function setPhoto(url, img) {
     var old = PHOTO.url;
@@ -537,8 +544,9 @@
     if (old !== url) releaseUrl(old);
     applyPhotoChange();
   }
-  // ④の「キャンセル」：投稿文を作った後に画像を選び直していた時は、作った時の画像に戻す（注意も消える）。それ以外は画像を外す
-  function cancelPhoto() {
+  // 「↩️ 最初の画像に戻す」：AIで投稿文を作った時の画像に戻す（④と⑨のどちらからでも。注意も消える）
+  function canRestore() { return !!GEN_PHOTO && PHOTO.token !== GEN_PHOTO.token && !isRecruit() && st.mode === 'ai'; }
+  function restoreGenPhoto() {
     if (GEN_PHOTO && PHOTO.token !== GEN_PHOTO.token) {
       var old = PHOTO.url;
       var tok = ++PHOTO_SEQ;
@@ -549,9 +557,7 @@
       setCheck($('tg-photo-use'), true);
       releaseUrl(old);
       applyPhotoChange();
-      return;
     }
-    setPhoto(null);
   }
   function applyPhotoChange() {
     var url = PHOTO.url;
@@ -901,6 +907,7 @@
     show('tg-img-bar', decided);
     show('tg-img-acts', decided);
     show('tg-img-none-wrap', true);
+    show('tg-img-none', IMG.state !== 'none'); // もう「載せない」に決めた時は出さない
     if (has && !decided) {
       $('tg-img-big').src = PHOTO.url;
       show('tg-img-src', !IMG.confirming);
@@ -920,7 +927,7 @@
       var name = $('tg-img-bar-name');
       name.textContent = '';
       name.className = 'tg-img-bar-name';
-      if (IMG.state === 'none') { icon.textContent = '🚫'; name.textContent = '画像なしで投稿'; name.classList.add('none'); }
+      if (IMG.state === 'none') { icon.textContent = '🚫'; name.textContent = '画像を載せない'; name.classList.add('none'); }
       else if (IMG.state === 'raw') { icon.textContent = '🖼️'; name.textContent = '元画像のまま'; }
       else {
         icon.textContent = '✂️';
@@ -948,9 +955,12 @@
   }
   // ⑨の画像が、最後に作成した時の画像と違う時だけ、案内を出す（デモの refreshPhotoMismatchNote）
   function refreshPhotoMismatch() {
-    var differs = !isRecruit() && st.mode === 'ai' && IMG.lastGenToken !== null && (!PHOTO.url || PHOTO.token !== IMG.lastGenToken);
+    // 画像を載せない時は、画像と投稿文が合うかを気にしなくてよいので出さない（Kenさん指摘）
+    var differs = !isRecruit() && st.mode === 'ai' && IMG.lastGenToken !== null && !!PHOTO.url && PHOTO.token !== IMG.lastGenToken;
     show('tg-img-mismatch', differs);
     show('tg-photo-mismatch', differs);
+    show('tg-photo-restore', canRestore());
+    show('tg-img-restore', canRestore());
   }
   // トリミングをやり直す（元の画像はそのまま）
   function imgRetrim() {
@@ -966,13 +976,13 @@
     if (c.indexOf('Threads') !== -1) names.push('Threads');
     return names.length ? '（' + names.join('・') + 'のみ投稿されます）' : '（他に投稿できるSNSが無いため、このままでは予約できません）';
   }
-  // 「画像なしで投稿する」（確かめの窓。デモの selectNoImage）
+  // 「🚫 画像を載せない」（④と⑨の両方。確かめの窓。デモの selectNoImage）
   function selectNoImage() {
     var ig = checkedSns().indexOf('Instagram') !== -1;
     var igNote = 'Instagramは画像が無いと投稿できないため、この予約はInstagramには反映されません' + otherSnsNoteForNoImage() + '。';
     var q = null;
-    if (PHOTO.url) q = { title: 'アップロードした画像を削除して「画像なし」で投稿しますか？', note: ig ? igNote : '', ok: '画像なしにする' };
-    else if (ig) q = { title: '画像なしで投稿しますか？', note: igNote, ok: '画像なしにする' };
+    if (PHOTO.url) q = { title: '選んだ画像を外して、画像を載せずに投稿しますか？', note: ig ? igNote : '', ok: '画像を載せない' };
+    else if (ig) q = { title: '画像を載せずに投稿しますか？', note: igNote, ok: '画像を載せない' };
     var apply = function () { setPhoto(null); IMG.state = 'none'; renderImage(); };
     if (!q) { apply(); return; }
     MP.ask(q).then(function (ok) { if (ok) apply(); });
@@ -1496,11 +1506,16 @@
       body.photoDescription = ph.text;
       // 作成に使う画像を、送る時に覚えておく（作っている間に画像が変わっても取り違えない）
       var snap = photoUse() ? { url: PHOTO.url, img: PHOTO.img, token: PHOTO.token, desc: PHOTO.desc, state: PHOTO.state } : null;
+      SENDING_URL = snap ? snap.url : null;
       sendGenerate(body, snap);
     }).catch(function () { setBusy(false); PHOTO.pending = null; PHOTO.state = ''; MP.notice(PHOTO_MSG.net); });
   }
   function sendGenerate(body, snap) {
     MPAPI.post('/textgen/generate', body).then(function (r) {
+      // 返事が来たら、送った画像の守りを外す（作成できなかった時は、もう使っていなければ消す）
+      var sent = SENDING_URL;
+      SENDING_URL = null;
+      if (!(r.status === 200 && r.json && r.json.ok)) releaseUrl(sent);
       setBusy(false);
       var j = r.json || {};
       if (typeof j.remaining === 'number' && typeof j.limit === 'number') setQuota(j.remaining, j.limit);
