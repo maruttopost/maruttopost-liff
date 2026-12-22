@@ -237,14 +237,8 @@
       '<div class="tg-reserving tg-off" id="tg-reserving"><div class="tg-reserving-box"><div class="tg-spin"></div><div id="tg-reserving-text"></div></div></div>' +
       '<div class="tg-modal" id="tg-done"><div class="tg-modal-box tg-modal-done"><div class="tg-modal-handle"></div><div class="tg-done-icon">✅</div>' +
       '<div class="tg-done-title">予約が<wbr>完了しました。</div><p class="tg-done-text" id="tg-done-msg"></p>' +
-      '<button type="button" class="tg-modal-btn tg-modal-cancel" id="tg-done-close">閉じる</button></div></div>' +
-      // トリミングの画面（画面いっぱいに重ねる。デモと同じ）
-      '<div class="trim-overlay" id="trim-overlay"><div class="trim-header"><div class="trim-header-title" id="trim-title"></div>' +
-      '<button type="button" class="trim-cancel" id="trim-cancel">キャンセル</button></div>' +
-      '<div class="trim-ratio-bar" id="trim-ratio-bar"></div>' +
-      '<div class="trim-canvas-wrap" id="trim-canvas-wrap"><canvas id="trim-canvas"></canvas><div class="trim-live-ratio" id="trim-live-ratio"></div></div>' +
-      '<div class="trim-hint">枠を移動・拡大・縮小して調整してください。</div>' +
-      '<div class="trim-actions"><button type="button" class="trim-btn-ok" id="trim-ok">✂️ トリミングする</button><button type="button" class="trim-btn-skip" id="trim-orig">🖼️ 元画像</button><button type="button" class="trim-btn-skip" id="trim-none">🚫 画像なし</button></div></div>';
+      '<button type="button" class="tg-modal-btn tg-modal-cancel" id="tg-done-close">閉じる</button></div></div>';
+      // トリミングの画面は共通の部品（trim.js）
     return f;
   }
 
@@ -306,7 +300,6 @@
     $('tg-img-none').addEventListener('click', selectNoImage);
     $('tg-img-decide').addEventListener('click', function () { IMG.state = 'trimmed'; IMG.confirming = false; renderImage(); });
     $('tg-img-retry').addEventListener('click', function () { IMG.confirming = false; renderImage(); startTrimFlow(); });
-    $('trim-cancel').addEventListener('click', cancelTrim);
     // ⑩ 投稿日と予約（4-2）
     buildTimeOptions();
     $('tg-cal-prev').addEventListener('click', function () { moveMonth(-1); });
@@ -318,9 +311,6 @@
     $('tg-cf-pv-toggle').addEventListener('click', function () { setPreviewOpen($('tg-cf-pv').classList.contains('tg-off')); });
     $('tg-done-close').addEventListener('click', function () { $('tg-done').classList.remove('open'); });
     $('tg-block-close').addEventListener('click', function () { $('tg-block').classList.remove('open'); });
-    $('trim-ok').addEventListener('click', confirmTrim);
-    $('trim-orig').addEventListener('click', function () { var k = IMG.queue[IMG.idx]; delete IMG.results[k]; IMG.choice[k] = 'original'; nextTrim(); });
-    $('trim-none').addEventListener('click', chooseNoImageForSns);
     $('tg-photo-file').addEventListener('change', onPhotoFile);
     $('tg-photo-cam').addEventListener('change', onPhotoFile);
     $('tg-photo-use').addEventListener('click', function () { toggleCheck($('tg-photo-use')); renderPhotoStatus(); });
@@ -905,15 +895,9 @@
   // ・元の画像は④の画像と同じ（PHOTO.url・PHOTO.img）。どちらで選んでも、もう一方にも出る。
   // ・SNSごとに「トリミング（比率を選んで切り抜く）・元画像のまま・画像なし」を選ぶ。決めた結果は IMG に持つ（保存は予約の時。4-2）。
   // ・IMG.state：null＝まだ決めていない／'raw'＝トリミングせずに元画像のまま／'trimmed'＝SNSごとに選んだ／'none'＝画像なし
-  var TRIM_CONFIG = {
-    X: { label: '🐦 X', ratios: [{ name: '16:9', w: 16, h: 9, recommend: true }, { name: '1:1', w: 1, h: 1 }, { name: '3:4', w: 3, h: 4 }, { name: '自由', free: true }] },
-    Instagram: { label: '📱 Instagram', ratios: [{ name: '4:5', w: 4, h: 5, recommend: true }, { name: '1:1', w: 1, h: 1 }, { name: '1.91:1', w: 191, h: 100 }, { name: '自由', free: true }] },
-    Threads: { label: '🧵 Threads', ratios: [{ name: '4:5', w: 4, h: 5, recommend: true }, { name: '1:1', w: 1, h: 1 }, { name: '16:9', w: 16, h: 9 }, { name: '自由', free: true }] },
-  };
-  var TRIM_OUT_W = { X: 1200, Instagram: 1080, Threads: 1080 }; // 切り抜いた画像の横の大きさ（デモと同じ）
+  var TRIM_CONFIG = MPTrim.CONFIG; // SNSごとの比率（共通の部品 trim.js）
   var CHOICE_LABEL = { trim: 'トリミング', original: '元画像のまま', none: '画像なし' };
   var IMG = { state: null, results: {}, choice: {}, queue: [], idx: 0, ratio: null, frame: {}, scale: 1, confirming: false, lastGenToken: null };
-  var trimDrag = { dragging: false, resizing: false, corner: null, start: null, frameStart: null, pinchDist: 0, pinchFrame: null };
 
   // SNSごとの選び方（trim／original／none）
   function snsImageKind(k) {
@@ -1046,255 +1030,21 @@
     MP.ask(q).then(function (ok) { if (ok) apply(); });
   }
 
-  // ── トリミングの画面 ──
+  // ── トリミングの画面（共通の部品 trim.js を使う）──
   function startTrimFlow() {
     if (!PHOTO.img) return;
     IMG.queue = checkedSns().filter(function (k) { return TRIM_CONFIG[k]; });
     if (!IMG.queue.length) { MP.notice('先に①で投稿先のSNSを選んでください。'); return; }
-    IMG.idx = 0; IMG.results = {}; IMG.choice = {}; IMG.confirming = false;
-    IMG.flowToken = PHOTO.token;
-    openTrimForCurrent();
-  }
-  function openTrimForCurrent() {
-    // 途中で画像が変わった・外れた時はやめる
-    if (!PHOTO.img || IMG.flowToken !== PHOTO.token) { closeTrim(); return; }
-    if (IMG.idx >= IMG.queue.length) { finishTrimFlow(); return; }
-    var k = IMG.queue[IMG.idx];
-    var cfg = TRIM_CONFIG[k];
-    $('trim-title').textContent = cfg.label + ' の画像（' + (IMG.idx + 1) + '/' + IMG.queue.length + '）';
-    var bar = $('trim-ratio-bar');
-    bar.textContent = '';
-    bar.appendChild(el('span', 'trim-ratio-label', '比率：'));
-    var def = Math.max(0, cfg.ratios.findIndex(function (r) { return r.recommend; }));
-    cfg.ratios.forEach(function (r, i) {
-      var b = el('button', 'trim-ratio-btn' + (i === def ? ' active' : ''), r.recommend ? '⭐ ' + r.name : r.name);
-      b.type = 'button';
-      b.addEventListener('click', function () {
-        Array.prototype.forEach.call(bar.querySelectorAll('.trim-ratio-btn'), function (x) { x.classList.remove('active'); });
-        b.classList.add('active');
-        IMG.ratio = r;
-        drawTrimCanvas();
-      });
-      bar.appendChild(b);
+    IMG.results = {}; IMG.choice = {}; IMG.confirming = false;
+    var token = PHOTO.token;
+    MPTrim.open({
+      img: PHOTO.img,
+      queue: IMG.queue,
+      isAlive: function () { return !!PHOTO.img && PHOTO.token === token; }, // 途中で画像が変わった・外れた時はやめる
+      onStep: function (results, choice) { IMG.results = results; IMG.choice = choice; renderTrimStatus(); },
+      onDone: function (results, choice) { IMG.results = results; IMG.choice = choice; IMG.confirming = true; renderImage(); },
+      onCancel: function () { IMG.results = {}; IMG.choice = {}; renderTrimStatus(); }, // 途中でやめた時は、それまでに選んだ物も消す
     });
-    IMG.ratio = cfg.ratios[def];
-    $('trim-overlay').classList.add('open');
-    document.body.style.overflow = 'hidden';
-    setTimeout(drawTrimCanvas, 50);
-  }
-  function drawTrimCanvas() {
-    var wrap = $('trim-canvas-wrap');
-    var canvas = $('trim-canvas');
-    var img = PHOTO.img;
-    var scale = Math.min(wrap.clientWidth / img.naturalWidth, wrap.clientHeight / img.naturalHeight);
-    canvas.width = Math.round(img.naturalWidth * scale);
-    canvas.height = Math.round(img.naturalHeight * scale);
-    IMG.scale = scale;
-    // 初めの枠は真ん中（自由の時は 4:5 で始める）
-    var rw = IMG.ratio.free ? 4 : IMG.ratio.w;
-    var rh = IMG.ratio.free ? 5 : IMG.ratio.h;
-    var maxW = canvas.width * 0.9, maxH = canvas.height * 0.9;
-    var fW = maxW, fH = fW * rh / rw;
-    if (fH > maxH) { fH = maxH; fW = fH * rw / rh; }
-    IMG.frame = { x: (canvas.width - fW) / 2, y: (canvas.height - fH) / 2, w: fW, h: fH };
-    renderTrimCanvas();
-    setupTrimEvents();
-  }
-  function formatRatio(w, h) {
-    var known = [[16, 9], [9, 16], [4, 5], [5, 4], [1, 1], [3, 4], [4, 3], [191, 100], [100, 191]];
-    var v = w / h;
-    for (var i = 0; i < known.length; i++) {
-      var r = known[i][0] / known[i][1];
-      if (Math.abs(v - r) / r < 0.02) return known[i][0] + ':' + known[i][1];
-    }
-    return v >= 1 ? v.toFixed(2) + ':1' : '1:' + (1 / v).toFixed(2);
-  }
-  function renderTrimCanvas() {
-    var canvas = $('trim-canvas');
-    var ctx = canvas.getContext('2d');
-    var img = PHOTO.img;
-    var f = IMG.frame, sc = IMG.scale;
-    if (f.w && f.h) $('trim-live-ratio').textContent = formatRatio(f.w, f.h);
-    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = 'rgba(0,0,0,0.55)';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.save();
-    ctx.globalCompositeOperation = 'destination-out';
-    ctx.fillStyle = 'rgba(0,0,0,1)';
-    ctx.fillRect(f.x, f.y, f.w, f.h);
-    ctx.restore();
-    ctx.drawImage(img, f.x / sc, f.y / sc, f.w / sc, f.h / sc, f.x, f.y, f.w, f.h);
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(f.x, f.y, f.w, f.h);
-    ctx.strokeStyle = 'rgba(255,255,255,0.35)';
-    ctx.lineWidth = 0.8;
-    for (var i = 1; i < 3; i++) {
-      ctx.beginPath(); ctx.moveTo(f.x + f.w * i / 3, f.y); ctx.lineTo(f.x + f.w * i / 3, f.y + f.h); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(f.x, f.y + f.h * i / 3); ctx.lineTo(f.x + f.w, f.y + f.h * i / 3); ctx.stroke();
-    }
-    ctx.strokeStyle = '#fff';
-    ctx.lineWidth = 3;
-    var hs = 14;
-    [[f.x, f.y], [f.x + f.w, f.y], [f.x, f.y + f.h], [f.x + f.w, f.y + f.h]].forEach(function (c, i) {
-      var dx = i % 2 === 0 ? 1 : -1, dy = i < 2 ? 1 : -1;
-      ctx.beginPath(); ctx.moveTo(c[0], c[1]); ctx.lineTo(c[0] + dx * hs, c[1]); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(c[0], c[1]); ctx.lineTo(c[0], c[1] + dy * hs); ctx.stroke();
-    });
-  }
-  var HANDLE_SIZE = 20;
-  function getCorner(x, y) {
-    var f = IMG.frame;
-    var cs = { tl: [f.x, f.y], tr: [f.x + f.w, f.y], bl: [f.x, f.y + f.h], br: [f.x + f.w, f.y + f.h] };
-    for (var key in cs) { if (Math.abs(x - cs[key][0]) <= HANDLE_SIZE && Math.abs(y - cs[key][1]) <= HANDLE_SIZE) return key; }
-    return null;
-  }
-  function inFrame(p) { var f = IMG.frame; return p.x >= f.x && p.x <= f.x + f.w && p.y >= f.y && p.y <= f.y + f.h; }
-  function beginAt(p) {
-    var c = getCorner(p.x, p.y);
-    if (c) { trimDrag.resizing = true; trimDrag.corner = c; trimDrag.start = p; trimDrag.frameStart = Object.assign({}, IMG.frame); }
-    else if (inFrame(p)) { trimDrag.dragging = true; trimDrag.start = p; trimDrag.frameStart = { x: IMG.frame.x, y: IMG.frame.y }; }
-  }
-  function moveTo(p, ratio) {
-    if (trimDrag.resizing) doResize(p.x, p.y, ratio);
-    else if (trimDrag.dragging) moveDrag(p.x, p.y);
-  }
-  function endDrag() { trimDrag.dragging = false; trimDrag.resizing = false; trimDrag.corner = null; trimDrag.pinchFrame = null; }
-  function setupTrimEvents() {
-    var canvas = $('trim-canvas');
-    var ratio = IMG.ratio.free ? null : IMG.ratio.w / IMG.ratio.h;
-    canvas.onmousedown = function (e) { beginAt({ x: e.offsetX, y: e.offsetY }); };
-    canvas.onmousemove = function (e) { moveTo({ x: e.offsetX, y: e.offsetY }, ratio); };
-    canvas.onmouseup = endDrag;
-    canvas.onmouseleave = endDrag;
-    canvas.ontouchstart = function (e) {
-      e.preventDefault();
-      if (e.touches.length === 2) { trimDrag.pinchDist = pinchDist(e); trimDrag.pinchFrame = Object.assign({}, IMG.frame); trimDrag.dragging = false; trimDrag.resizing = false; return; }
-      beginAt(touchPos(e));
-    };
-    canvas.ontouchmove = function (e) {
-      e.preventDefault();
-      if (e.touches.length === 2) { doPinch(e, ratio); return; }
-      moveTo(touchPos(e), ratio);
-    };
-    canvas.ontouchend = endDrag;
-  }
-  function pinchDist(e) {
-    var dx = e.touches[0].clientX - e.touches[1].clientX, dy = e.touches[0].clientY - e.touches[1].clientY;
-    return Math.sqrt(dx * dx + dy * dy);
-  }
-  function touchPos(e) {
-    var canvas = $('trim-canvas');
-    var r = canvas.getBoundingClientRect();
-    var t = e.touches[0];
-    return { x: (t.clientX - r.left) * canvas.width / r.width, y: (t.clientY - r.top) * canvas.height / r.height };
-  }
-  function doPinch(e, ratio) {
-    var pf = trimDrag.pinchFrame;
-    if (!pf) return;
-    var canvas = $('trim-canvas');
-    var sc = pinchDist(e) / trimDrag.pinchDist;
-    var er = ratio === null ? pf.w / pf.h : ratio;
-    var nw = Math.max(60, Math.min(canvas.width - pf.x, pf.w * sc));
-    var nh = nw / er;
-    if (pf.y + nh > canvas.height) { nh = canvas.height - pf.y; nw = nh * er; }
-    var f = IMG.frame;
-    f.w = nw; f.h = nh;
-    f.x = Math.max(0, Math.min(canvas.width - f.w, pf.x));
-    f.y = Math.max(0, Math.min(canvas.height - f.h, pf.y));
-    renderTrimCanvas();
-  }
-  function doResize(x, y, ratio) {
-    var canvas = $('trim-canvas');
-    var minW = 60, minH = 60;
-    var s0 = trimDrag.frameStart, fx = s0.x, fy = s0.y, fw = s0.w, fh = s0.h;
-    var dx = x - trimDrag.start.x, dy = y - trimDrag.start.y;
-    var f = IMG.frame, c = trimDrag.corner, nw, nh, nx, ny;
-    if (ratio === null) {
-      if (c === 'br') { f.w = Math.max(minW, Math.min(canvas.width - fx, fw + dx)); f.h = Math.max(minH, Math.min(canvas.height - fy, fh + dy)); }
-      else if (c === 'bl') { nw = Math.max(minW, Math.min(fx + fw, fw - dx)); nh = Math.max(minH, Math.min(canvas.height - fy, fh + dy)); f.x = fx + fw - nw; f.w = nw; f.h = nh; }
-      else if (c === 'tr') { nw = Math.max(minW, Math.min(canvas.width - fx, fw + dx)); nh = Math.max(minH, Math.min(fy + fh, fh - dy)); f.y = fy + fh - nh; f.w = nw; f.h = nh; }
-      else if (c === 'tl') { nw = Math.max(minW, Math.min(fx + fw, fw - dx)); nh = Math.max(minH, Math.min(fy + fh, fh - dy)); f.x = fx + fw - nw; f.y = fy + fh - nh; f.w = nw; f.h = nh; }
-      renderTrimCanvas();
-      return;
-    }
-    if (c === 'br') {
-      nw = Math.max(minW, fw + dx); nh = nw / ratio;
-      if (fx + nw > canvas.width) { nw = canvas.width - fx; nh = nw / ratio; }
-      if (fy + nh > canvas.height) { nh = canvas.height - fy; nw = nh * ratio; }
-      f.w = nw; f.h = nh;
-    } else if (c === 'bl') {
-      nw = Math.max(minW, fw - dx); nh = nw / ratio; nx = fx + fw - nw;
-      if (nx < 0) { nx = 0; nw = fx + fw; nh = nw / ratio; }
-      if (fy + nh > canvas.height) { nh = canvas.height - fy; nw = nh * ratio; nx = fx + fw - nw; }
-      f.x = nx; f.w = nw; f.h = nh;
-    } else if (c === 'tr') {
-      nw = Math.max(minW, fw + dx); nh = nw / ratio; ny = fy + fh - nh;
-      if (fx + nw > canvas.width) { nw = canvas.width - fx; nh = nw / ratio; ny = fy + fh - nh; }
-      if (ny < 0) { ny = 0; nh = fy + fh; nw = nh * ratio; }
-      f.y = ny; f.w = nw; f.h = nh;
-    } else if (c === 'tl') {
-      nw = Math.max(minW, fw - dx); nh = nw / ratio; nx = fx + fw - nw; ny = fy + fh - nh;
-      if (nx < 0) { nx = 0; nw = fx + fw; nh = nw / ratio; ny = fy + fh - nh; }
-      if (ny < 0) { ny = 0; nh = fy + fh; nw = nh * ratio; nx = fx + fw - nw; }
-      f.x = nx; f.y = ny; f.w = nw; f.h = nh;
-    }
-    renderTrimCanvas();
-  }
-  function moveDrag(x, y) {
-    var canvas = $('trim-canvas');
-    var f = IMG.frame;
-    f.x = Math.max(0, Math.min(canvas.width - f.w, trimDrag.frameStart.x + x - trimDrag.start.x));
-    f.y = Math.max(0, Math.min(canvas.height - f.h, trimDrag.frameStart.y + y - trimDrag.start.y));
-    renderTrimCanvas();
-  }
-  function closeTrim() {
-    $('trim-overlay').classList.remove('open');
-    document.body.style.overflow = '';
-  }
-  // 途中でやめた時は、それまでに選んだ物も消す
-  function cancelTrim() {
-    closeTrim();
-    IMG.results = {}; IMG.choice = {};
-    renderTrimStatus();
-  }
-  // 次のSNSへ（画面は閉じずに描き直す。閉じると、その間に下の画面が押せてしまうため）
-  function nextTrim() {
-    renderTrimStatus();
-    IMG.idx++;
-    openTrimForCurrent();
-  }
-  // このSNSは画像なし（Instagram は画像が無いと投稿できないので確かめる）
-  function chooseNoImageForSns() {
-    var k = IMG.queue[IMG.idx];
-    var go = function () { delete IMG.results[k]; IMG.choice[k] = 'none'; nextTrim(); };
-    if (k !== 'Instagram') { go(); return; }
-    MP.ask({ title: '画像なしにしますか？', note: 'Instagramは画像が無いと投稿できません。画像なしを選ぶと、この予約はInstagramには投稿されません。', ok: '画像なしにする' })
-      .then(function (ok) { if (ok) go(); });
-  }
-  // 枠のとおりに切り抜く（横の大きさはSNSごと。デモと同じ）
-  function confirmTrim() {
-    var k = IMG.queue[IMG.idx];
-    var f = IMG.frame, sc = IMG.scale;
-    var nw = PHOTO.img.naturalWidth, nh = PHOTO.img.naturalHeight;
-    // 丸めの誤差で元の画像の外へはみ出さないように収める
-    var sx = Math.max(0, f.x / sc), sy = Math.max(0, f.y / sc);
-    var sw = Math.min(nw - sx, f.w / sc), sh = Math.min(nh - sy, f.h / sc);
-    var outW = TRIM_OUT_W[k] || 1080;
-    var rw = IMG.ratio.free ? sw : IMG.ratio.w;
-    var rh = IMG.ratio.free ? sh : IMG.ratio.h;
-    var outH = Math.round(outW * rh / rw);
-    var c = document.createElement('canvas');
-    c.width = outW; c.height = outH;
-    c.getContext('2d').drawImage(PHOTO.img, sx, sy, sw, sh, 0, 0, outW, outH);
-    IMG.results[k] = c.toDataURL('image/jpeg', 0.9);
-    IMG.choice[k] = 'trim';
-    nextTrim();
-  }
-  function finishTrimFlow() {
-    closeTrim();
-    IMG.confirming = true;
-    renderImage();
   }
 
   // ── ⑩ 投稿日と予約（作る順番の4-2。デモの liff_textgen.html201 の⑩・確認の窓と同じ）──
