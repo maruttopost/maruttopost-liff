@@ -474,6 +474,22 @@ textarea.tg-in { resize: vertical; line-height: 1.6; }
 .tg-modal-ok { background: var(--c-ok-text); color: var(--c-on-primary); }
 .tg-modal-cancel { background: var(--c-bg); color: var(--c-text-sub); border: 1px solid var(--c-border); }
 .tg-modal-done { text-align: center; }
+.tg-modal-primary { background: var(--c-primary); color: var(--c-on-primary); }
+.tg-chk-box { background: var(--c-caution-bg); border: 1px solid var(--c-caution-border); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; }
+.tg-chk-title { font-size: 13px; font-weight: 700; color: var(--c-caution-text); margin-bottom: 2px; }
+.tg-chk-name { font-size: 12px; font-weight: 700; color: var(--c-caution-text); margin-top: 4px; }
+.tg-chk-line { font-size: 12px; line-height: 1.7; color: var(--c-text); padding-left: 1em; text-indent: -1em; }
+.tg-chk-line.sub { color: var(--c-text-sub); }
+.tg-chk-sug { color: var(--c-text-sub); font-size: 11px; text-indent: 0; }
+.tg-chk-note { font-size: 11px; color: var(--c-text-sub); line-height: 1.6; margin: 6px 0 12px; }
+.tg-blk-group { margin-bottom: 10px; }
+.tg-blk-name { font-size: 13px; font-weight: 700; margin-bottom: 2px; }
+.tg-blk-name.ng { color: var(--c-danger); }
+.tg-blk-name.ok { color: var(--c-ok-text); }
+.tg-blk-name.warn { color: var(--c-caution-text); }
+.tg-block-advice { font-size: 13px; font-weight: 700; line-height: 1.7; margin-bottom: 14px; white-space: pre-line; }
+.tg-jw-note { font-size: 13px; color: var(--c-text-sub); line-height: 1.8; margin-bottom: 10px; white-space: pre-line; }
+.tg-jw-text { font-size: 12px; background: var(--c-bg); border-radius: 8px; padding: 8px 10px; margin-bottom: 14px; white-space: pre-wrap; line-height: 1.7; max-height: 30vh; overflow-y: auto; }
 .tg-reserving { position: fixed; inset: 0; background: var(--c-overlay); z-index: 2500; display: flex; align-items: center; justify-content: center; }
 .tg-reserving.tg-off { display: none; }
 .tg-reserving-box { background: var(--c-surface); border-radius: 12px; padding: 20px 24px; font-size: 13px; font-weight: 700; text-align: center; max-width: 80%; line-height: 1.7; }

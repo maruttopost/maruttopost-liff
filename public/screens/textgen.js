@@ -81,7 +81,7 @@
       '<p class="tg-sns-note tg-off" id="tg-sns-plan-note"></p>' +
       '<p class="tg-sns-note tg-off" id="tg-sns-unconnected-note"></p></div>' +
 
-      '<div class="card"><div class="tg-title">② 目的を<wbr>選ぶ</div>' +
+      '<div class="card" id="tg-card-purpose"><div class="tg-title">② 目的を<wbr>選ぶ</div>' +
       '<div class="tg-radio" id="tg-purpose-list">' + purposeHtml + '</div>' +
       '<div class="rc-note tg-off" id="tg-rc-purpose-note">人材募集は<wbr>AIを<wbr>使わず、<wbr>入力した内容を<wbr>決まった形に<wbr>並べます。<wbr>ハッシュタグは<wbr>付きません。</div></div>' +
       // 人材募集（3-5。デモの liff_textgen.html195 と同じ形。AI を使わず、入力を決まった形に並べる）
@@ -215,6 +215,7 @@
       '<button type="button" class="tg-reserve-btn tg-off" id="tg-reserve-btn"><span>✅</span>内容を<wbr>確認する</button>' +
       // 予約内容の確認の窓・完了の窓（デモと同じ）
       '<div class="tg-modal" id="tg-confirm"><div class="tg-modal-box"><div class="tg-modal-handle"></div><div class="tg-modal-title">予約内容の<wbr>確認</div>' +
+      '<div class="tg-off" id="tg-cf-check"></div>' +
       '<div class="tg-confirm-tbl"><div class="tg-confirm-row"><span>投稿先</span><b id="tg-cf-sns"></b></div>' +
       '<div class="tg-cf-note tg-off" id="tg-cf-note"></div>' +
       '<div class="tg-confirm-row"><span>投稿日時</span><b id="tg-cf-date"></b></div>' +
@@ -224,6 +225,15 @@
       '<div class="tg-off" id="tg-cf-pv"></div>' +
       '<button type="button" class="tg-modal-btn tg-modal-ok" id="tg-cf-ok">予約を<wbr>確定する</button>' +
       '<button type="button" class="tg-modal-btn tg-modal-cancel" id="tg-cf-cancel">修正する</button></div></div>' +
+      // 止める時の窓（4-3。デモの block-modal と同じ）・求人らしい言葉の窓
+      '<div class="tg-modal" id="tg-block"><div class="tg-modal-box"><div class="tg-modal-handle"></div><div class="tg-modal-title">このままでは<wbr>予約できません</div>' +
+      '<div class="tg-confirm-tbl" id="tg-block-body"></div><div class="tg-block-advice" id="tg-block-advice"></div>' +
+      '<button type="button" class="tg-modal-btn tg-modal-cancel" id="tg-block-close">閉じる</button></div></div>' +
+      '<div class="tg-modal" id="tg-jobwarn"><div class="tg-modal-box"><div class="tg-modal-handle"></div><div class="tg-modal-title">⚠️ 求人の<wbr>内容が<wbr>含まれているようです</div>' +
+      '<div class="tg-jw-note" id="tg-jw-note"></div><div class="tg-jw-text" id="tg-jw-text"></div>' +
+      '<button type="button" class="tg-modal-btn tg-modal-primary" id="tg-jw-rec">人材募集で<wbr>作り直す</button>' +
+      '<button type="button" class="tg-modal-btn tg-modal-cancel" id="tg-jw-go">求人ではないので<wbr>進む</button>' +
+      '<button type="button" class="tg-modal-btn tg-modal-cancel" id="tg-jw-back">戻る</button></div></div>' +
       '<div class="tg-reserving tg-off" id="tg-reserving"><div class="tg-reserving-box"><div class="tg-spin"></div><div id="tg-reserving-text"></div></div></div>' +
       '<div class="tg-modal" id="tg-done"><div class="tg-modal-box tg-modal-done"><div class="tg-modal-handle"></div><div class="tg-done-icon">✅</div>' +
       '<div class="tg-done-title">予約が<wbr>完了しました。</div><p class="tg-done-text" id="tg-done-msg"></p>' +
@@ -307,6 +317,7 @@
     $('tg-cf-ok').addEventListener('click', executeReserve);
     $('tg-cf-pv-toggle').addEventListener('click', function () { setPreviewOpen($('tg-cf-pv').classList.contains('tg-off')); });
     $('tg-done-close').addEventListener('click', function () { $('tg-done').classList.remove('open'); });
+    $('tg-block-close').addEventListener('click', function () { $('tg-block').classList.remove('open'); });
     $('trim-ok').addEventListener('click', confirmTrim);
     $('trim-orig').addEventListener('click', function () { var k = IMG.queue[IMG.idx]; delete IMG.results[k]; IMG.choice[k] = 'original'; nextTrim(); });
     $('trim-none').addEventListener('click', chooseNoImageForSns);
@@ -1415,6 +1426,8 @@
     if (reserveBusy) return;
     if (st.planCode === 'TRIAL') { MP.notice('お試し中は予約できません。\nプランをお申し込みいただくと、予約できるようになります。'); return; }
     var ta = $('tg-post');
+    // 人材募集は、登録・必須の項目・字数を先に確かめる（4-3。デモの rcCheckBeforeReserve）
+    if (isRecruit() && !rcCheckBeforeReserve()) return;
     if (!ta.value.trim()) { MP.notice('投稿文を入力してください。'); return; }
     var bodyTags = String(ta.value).match(/[#＃][^\s#＃]+/g) || [];
     if (bodyTags.length) {
@@ -1480,25 +1493,182 @@
       return;
     }
     var steps = Promise.resolve(true);
+    // ほかの目的で、求人らしい言葉がある時（4-3。「進む」を選んだ同じ文では、もう聞かない）
+    if (!isRecruit()) {
+      var jw = RC_JOB_WORDS.filter(function (w) { return ta.value.indexOf(w) !== -1; });
+      if (jw.length && RC_WARN_PASSED !== ta.value) {
+        steps = steps.then(function () { return jobWarnAsk(jw, ta.value); }).then(function (ans) {
+          if (ans === 'recruit') { switchToRecruit(); return false; }
+          if (ans !== 'go') return false;
+          RC_WARN_PASSED = ta.value;
+          return true;
+        });
+      }
+    }
     // 画像を選んでいない時（デモと同じ確かめ）
-    if (IMG.state === null) {
+    if (IMG.state === null) steps = steps.then(function (ok0) {
+      if (!ok0) return false;
       var note = igOut ? 'Instagramは画像が無いと投稿できないため、この予約はInstagramには反映されません（' + targets.join('・') + 'のみ投稿されます）。' : '';
       if (PHOTO.url) note = '⑨で、SNSごとの画像の使い方（トリミング・そのまま使う）を決めていません。' + (note ? '\n' + note : '');
-      steps = steps.then(function () {
-        return MP.ask({ title: PHOTO.url ? '画像の使い方が決まっていません' : '画像が選択されていません', note: note, ok: '画像なしで進む', cancel: '画像を選ぶ' });
-      }).then(function (ok) { if (ok) { setPhoto(null); IMG.state = 'none'; renderImage(); } return ok; });
-    }
+      return MP.ask({ title: PHOTO.url ? '画像の使い方が決まっていません' : '画像が選択されていません', note: note, ok: '画像なしで進む', cancel: '画像を選ぶ' })
+        .then(function (ok) { if (ok) { setPhoto(null); IMG.state = 'none'; renderImage(); } return ok; });
+    });
     // 投稿文を作った後に画像が変わった時（2026年12月22日 Kenさん承認）
     steps = steps.then(function (ok) {
       if (!ok) return false;
       if ($('tg-img-mismatch').classList.contains('tg-off')) return true;
       return MP.ask({ title: '画像と投稿文が合っていない可能性があります', note: '投稿文は、前に選んだ画像をもとに作成しています。このまま予約しますか？', ok: 'このまま進む', cancel: '修正する' });
     });
-    steps.then(function (ok) {
-      if (!ok) return;
+    // 投稿の内容の確かめ（4-3。止める時は理由の窓を出して、確認の窓は開かない）
+    steps = steps.then(function (ok) {
+      if (!ok) return null;
+      // 確かめに失敗しても予約は止めない（確かめなかったものとして確認の窓を開く）
+      return postCheck(targets).catch(function () { show('tg-reserving', false); return null; }).then(function (check) {
+        if (check && check.blocked) {
+          try { showBlock(check); return null; } catch (e) { return { check: null }; }
+        }
+        return { check: check };
+      });
+    });
+    steps.then(function (r) {
+      if (!r) return;
+      try { renderCheckBox(r.check); } catch (e) { $('tg-cf-check').className = 'tg-off'; }
       openConfirm(targets, xOut, igWhy);
     });
   }
+  // ── 4-3 投稿前の確認（デモの投稿チェックgs・liff_textgen.html201 と同じ）──
+  var RC_JOB_WORDS = ['求人', 'スタッフ募集', '従業員募集', 'アルバイト', 'パート募集', 'パートさん', 'パートスタッフ', '正社員', '契約社員', '時給', '日給', '月給', '採用情報', '採用中', '応募資格', '未経験歓迎', '一緒に働'];
+  var RC_WARN_PASSED = '';
+  var CHECK_CACHE = { key: '', result: null };
+  function rcCheckBeforeReserve() {
+    if (st.profileOk === null || st.profileOk === undefined) { MP.notice('登録している情報を確認しています。\n少し待ってから、もう一度押してください。'); return false; }
+    if (st.profileOk === false) { MP.notice('登録している情報を確認できませんでした。\n画面を開き直してから、もう一度お試しください。'); return false; }
+    var missing = rcMissingReg() || [];
+    if (missing.length) { MP.notice(missing.join('・') + 'が未登録です。\n設定画面の「登録」タブで登録してください。'); return false; }
+    var need = [];
+    if (!rcVal('rc-job')) need.push('仕事の内容');
+    if (!rcEmploy().length) need.push('雇用形態');
+    if (!rcVal('rc-wage-min')) need.push('賃金');
+    if (!isOn('rc-place-same') && !rcVal('rc-place')) need.push('働く場所');
+    if (need.length) { MP.notice('「' + need.join('」「') + '」を入力してください。'); return false; }
+    var wmin = Number(rcVal('rc-wage-min')), wmax = rcVal('rc-wage-max') ? Number(rcVal('rc-wage-max')) : null;
+    if (!(wmin > 0) || (wmax !== null && !(wmax > wmin))) { MP.notice('賃金の金額を確認してください。\n「〜」の右に入れる時は、左より大きい金額にしてください。'); return false; }
+    if (!!rcVal('rc-time-from') !== !!rcVal('rc-time-to')) { MP.notice('勤務時間は、始まりと終わりの両方を選んでください。'); return false; }
+    rcUpdate();
+    var used = countChars($('tg-post').value);
+    if (used > st.charLimit) { MP.notice('投稿文が' + st.charLimit + '字を超えています（' + used + '字）。\n④の「仕事の内容」「勤務時間」「ひとこと」などを短くしてください。'); return false; }
+    return true;
+  }
+  function jobWarnAsk(words, text) {
+    return new Promise(function (resolve) {
+      $('tg-jw-note').textContent = '投稿文に「' + words.slice(0, 3).join('」「') + '」があります。\n求人の投稿には、店名・社名、所在地、連絡先、仕事の内容、働く場所、賃金を載せる必要があります。求人は、目的「人材募集」から作成してください。';
+      $('tg-jw-text').textContent = text;
+      var box = $('tg-jobwarn');
+      var done = function (v) { box.classList.remove('open'); $('tg-jw-rec').onclick = $('tg-jw-go').onclick = $('tg-jw-back').onclick = null; resolve(v); };
+      $('tg-jw-rec').onclick = function () { done('recruit'); };
+      $('tg-jw-go').onclick = function () { done('go'); };
+      $('tg-jw-back').onclick = function () { done(null); };
+      box.classList.add('open');
+    });
+  }
+  // 「人材募集で作り直す」：目的を人材募集にして、②へ移る（入力中の投稿文が消えることは、目的の切り替えの窓で確かめる）
+  function switchToRecruit() {
+    var radio = document.querySelector('input[name="tg-purpose"][value="recruit"]');
+    if (!radio) return;
+    radio.checked = true;
+    onPurposeChange('recruit');
+    var card = $('tg-card-purpose');
+    if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  // 画像の指紋（中身の SHA-256。同じ画像の確かめに使う）。作れない時は ''
+  function fingerprintOf(dataUrl) {
+    try {
+      var m = String(dataUrl || '').match(/^data:[^;]+;base64,(.+)$/);
+      if (!m || !window.crypto || !crypto.subtle) return Promise.resolve('');
+      var bin = atob(m[1]);
+      var bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return crypto.subtle.digest('SHA-256', bytes).then(function (d) {
+        return Array.prototype.map.call(new Uint8Array(d), function (b) { return (b < 16 ? '0' : '') + b.toString(16); }).join('');
+      }).catch(function () { return ''; });
+    } catch (e) { return Promise.resolve(''); }
+  }
+  // 処理に確かめてもらう（同じ内容なら前の答えを使う。AIに確かめてもらえなかった答えは覚えない）
+  function postCheck(targets) {
+    var text = $('tg-post').value;
+    var useImage = IMG.state !== 'none' && !!PHOTO.url;
+    return (useImage ? originalData().then(fingerprintOf).catch(function () { return ''; }) : Promise.resolve('')).then(function (fp) {
+      var key = JSON.stringify([text, targets, CAL.sel, $('tg-time').value, fp]);
+      if (CHECK_CACHE.key === key && CHECK_CACHE.result) return CHECK_CACHE.result;
+      var img = '';
+      if (useImage) { try { img = resizePhotoForAi(); } catch (e) { img = ''; } }
+      show('tg-reserving', true);
+      $('tg-reserving-text').textContent = '投稿の内容を確認しています…';
+      return MPAPI.post('/reserve/check', { text: text, sns: targets, date: CAL.sel, hour: Number($('tg-time').value), fingerprint: fp, image: img }).then(function (r) {
+        show('tg-reserving', false);
+        if (r.status === 200 && r.json && r.json.ok) {
+          if (r.json.aiChecked !== false) CHECK_CACHE = { key: key, result: r.json };
+          return r.json;
+        }
+        return null; // 確かめられなかった時は止めずに進む（デモと同じ）
+      });
+    });
+  }
+  function line(parent, text, sub) {
+    var d = el('div', 'tg-chk-line' + (sub ? ' sub' : ''), '・' + text);
+    parent.appendChild(d);
+    return d;
+  }
+  // 確認の窓の上に、気をつけたいことを出す（無い時は隠す）
+  function renderCheckBox(check) {
+    var box = $('tg-cf-check');
+    box.textContent = '';
+    box.className = '';
+    var groups = [];
+    if (check && Array.isArray(check.sns)) check.sns.forEach(function (s) { if (s.warnings && s.warnings.length) groups.push({ name: s.name, items: s.warnings.map(function (w) { return { message: w }; }) }); });
+    if (check && check.common && check.common.warnings && check.common.warnings.length) groups.push({ name: '共通（すべてのSNS）', items: check.common.warnings });
+    var note = !check ? '投稿の内容の確認は、今回できませんでした。' : (check.aiChecked === false ? 'AIによる内容の確認は、今回できませんでした。' : '');
+    if (!groups.length && !note) { box.className = 'tg-off'; return; }
+    if (!groups.length) { box.className = 'tg-chk-note'; box.textContent = note; return; }
+    box.className = 'tg-chk-box';
+    box.appendChild(el('div', 'tg-chk-title', '⚠️ 気をつけたいこと'));
+    groups.forEach(function (g) {
+      box.appendChild(el('div', 'tg-chk-name', g.name));
+      g.items.forEach(function (w) {
+        var d = line(box, w.message);
+        if (w.suggestion) d.appendChild(el('div', 'tg-chk-sug', '言い換えの例：' + w.suggestion));
+      });
+    });
+    if (note) box.appendChild(el('div', 'tg-chk-note', note));
+  }
+  // 止める時の窓：SNSごとに ⛔（理由）か ✅（このまま予約できます）、共通、どうすればよいか
+  function showBlock(check) {
+    var body = $('tg-block-body');
+    body.textContent = '';
+    var common = check.common || { blocks: [], warnings: [] };
+    var commonBlocked = !!(common.blocks && common.blocks.length);
+    (check.sns || []).forEach(function (s) {
+      var blocked = s.blocks && s.blocks.length > 0;
+      if (!blocked && commonBlocked) return;
+      var g = el('div', 'tg-blk-group');
+      g.appendChild(el('div', 'tg-blk-name ' + (blocked ? 'ng' : 'ok'), (blocked ? '⛔ ' : '✅ ') + s.name));
+      if (blocked) s.blocks.forEach(function (b) { line(g, b); }); else line(g, 'このまま予約できます。', true);
+      body.appendChild(g);
+    });
+    if (commonBlocked || (common.warnings && common.warnings.length)) {
+      var g2 = el('div', 'tg-blk-group');
+      g2.appendChild(el('div', 'tg-blk-name ' + (commonBlocked ? 'ng' : 'warn'), (commonBlocked ? '⛔ ' : '⚠️ ') + '共通（すべてのSNS）'));
+      (common.blocks || []).forEach(function (b) { line(g2, b); });
+      (common.warnings || []).forEach(function (w) { var d = line(g2, w.message); if (w.suggestion) d.appendChild(el('div', 'tg-chk-sug', '言い換えの例：' + w.suggestion)); });
+      body.appendChild(g2);
+    }
+    if ((check.sns || []).some(function (s) { return (s.blocks || []).some(function (b) { return b.indexOf('文と同じです') !== -1; }); })) {
+      body.appendChild(el('div', 'tg-chk-note', '同じ文をくり返し投稿すると、SNSの決まりに反するおそれがあります。'));
+    }
+    $('tg-block-advice').textContent = check.advice || '';
+    $('tg-block').classList.add('open');
+  }
+
   function openConfirm(targets, xOut, igWhy) {
     // 予約番号は、内容が同じ間は変えない（通信が切れて押し直しても、予約が二重にならない）
     var sig = JSON.stringify([CAL.sel, $('tg-time').value, $('tg-post').value, targets, targets.map(tagsFor), PHOTO.token, IMG.state, IMG.choice]);
@@ -1590,10 +1760,17 @@
     var hourLabel = $('tg-time').selectedOptions[0].textContent;
     var refs = targets.map(imageRefFor);
     var needOriginal = refs.indexOf('original') !== -1;
-    (needOriginal ? originalData() : Promise.resolve(null)).then(function (orig) {
+    var useImage = IMG.state !== 'none' && !!PHOTO.url && refs.some(Boolean);
+    var origP = needOriginal ? originalData() : Promise.resolve(null);
+    // 画像の指紋は、作れなくても予約は止めない
+    var fpP = (useImage ? (needOriginal ? origP : originalData()) : Promise.resolve(null))
+      .then(function (d) { return d ? fingerprintOf(d) : ''; }).catch(function () { return ''; });
+    Promise.all([origP, fpP]).then(function (res) {
+      var orig = res[0];
       var imgs = refs;
       var body = {
         original: orig || undefined,
+        fingerprint: res[1] || undefined, // 同じ画像の確かめ（4-3）に使う
         requestId: REQUEST_ID,
         date: dateKey,
         hour: Number($('tg-time').value),
@@ -1626,6 +1803,7 @@
   // 予約できたら、画面を最初の状態に戻して、完了の窓を出す（デモの resetAllForm と同じ）
   function resetAfterReserve(msg) {
     var box = form.parentNode;
+    CHECK_CACHE = { key: '', result: null }; // 予約した後は、同じ内容でも確かめ直す
     if (PHOTO.url) URL.revokeObjectURL(PHOTO.url);
     if (GEN_PHOTO && GEN_PHOTO.url && GEN_PHOTO.url !== PHOTO.url) URL.revokeObjectURL(GEN_PHOTO.url);
     PHOTO = { url: null, img: null, token: ++PHOTO_SEQ, desc: '', state: '', pending: null };
