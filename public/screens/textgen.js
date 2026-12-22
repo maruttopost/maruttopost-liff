@@ -895,7 +895,7 @@
   }
   // 字数の帯を、上の帯の下に止める
   function rcPlaceMeter() {
-    if (!form) return;
+    if (!form || !form.isConnected || !$('rc-meter')) return; // ほかの画面に移った後の画面の大きさの変化では何もしない
     var top = document.querySelector('.topbar');
     var h = (top ? top.offsetHeight : 0);
     $('rc-meter').style.top = (h + 4) + 'px';

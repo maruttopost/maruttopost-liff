@@ -15,7 +15,14 @@
         { id: 'guide', icon: '📖', label: 'ガイド' },
       ],
     },
-    reservation: { icon: '📅', title: '予約確認' },
+    reservation: {
+      icon: '📅', title: '予約確認',
+      tabs: [
+        { id: 'res', icon: '📋', label: '予約' },
+        { id: 'history', icon: '✅', label: '投稿\u200b履歴' },
+        { id: 'delete', icon: '🗑️', label: '投稿\u200b削除' },
+      ],
+    },
     analytics: { icon: '📊', title: '分析' },
     settings: {
       icon: '⚙️', title: '設定',
