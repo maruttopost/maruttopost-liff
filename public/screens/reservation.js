@@ -326,7 +326,41 @@
       '<textarea class="tg-in rs-e-text" id="rs-e-text" rows="7"></textarea>' +
       '<div class="rs-e-count" id="rs-e-count"></div><div class="rs-e-error" id="rs-e-error"></div>' +
       '<div class="rs-e-btns"><button type="button" class="tg-modal-btn tg-modal-cancel" id="rs-e-back">やめる</button>' +
-      '<button type="button" class="tg-modal-btn tg-modal-primary" id="rs-e-save">保存する</button></div></div></div></div>' +
+      '<button type="button" class="tg-modal-btn tg-modal-primary" id="rs-e-save">保存する</button></div></div>' +
+      // 人材募集の予約の修正（5-2 中。デモの detail-rcedit・投稿文作成の人材募集と同じ並べ方）
+      '<div id="rs-r-view" style="display:none"><div class="tg-modal-title">求人の内容の修正</div>' +
+      '<div class="rs-r-sec">登録している<wbr>情報</div>' +
+      '<div class="rc-row"><span class="rc-k">店名・社名</span><span class="rc-v" id="rre-shop">確認中…</span></div>' +
+      '<div class="rc-row"><span class="rc-k">所在地</span><span class="rc-v" id="rre-addr">確認中…</span></div>' +
+      '<div class="rc-row"><span class="rc-k">連絡先</span><span class="rc-v" id="rre-contact">確認中…</span></div>' +
+      '<div class="rc-note" id="rre-reg-ok">変更は、<wbr>設定画面で<wbr>行ってください。</div>' +
+      '<div class="rc-ng tg-off" id="rre-reg-ng"><b id="rre-reg-ng-title"></b><span id="rre-reg-ng-text"></span></div>' +
+      '<div class="rs-r-sec">求人の<wbr>内容</div>' +
+      '<div class="rc-meter rs-r-meter" id="rre-meter"><div class="rc-meter-t"><span>投稿文の文字数</span><span><b id="rre-used">0</b>／<span id="rre-lim">140</span>字<wbr>（<span id="rre-rest-label">残り</span><b id="rre-rest">140</b>字）</span></div><div class="rc-bar"><i id="rre-bar"></i></div></div>' +
+      '<div class="tg-lbl">仕事の内容<span class="tg-tag">（必須）</span></div>' +
+      '<input type="text" class="tg-in rc-free" id="rre-job">' +
+      '<div class="rc-left">あと<b class="rre-rest2">140</b>字まで<wbr>入力できます</div>' +
+      '<div class="rc-blk"><div class="tg-lbl">雇用形態<span class="tg-tag">（必須・<wbr>いくつでも）</span></div>' +
+      '<div class="rc-chips" id="rre-employ"><button type="button" class="rc-chip" data-v="正社員">正社員</button><button type="button" class="rc-chip" data-v="契約社員">契約社員</button><button type="button" class="rc-chip" data-v="パート・アルバイト">パート・<wbr>アルバイト</button></div></div>' +
+      '<div class="rc-blk"><div class="tg-lbl">賃金<span class="tg-tag">（必須）</span></div>' +
+      '<div class="rc-line"><select class="tg-in rc-sel" id="rre-wage-type"><option value="時給">時給</option><option value="日給">日給</option><option value="月給">月給</option><option value="年収">年収</option></select>' +
+      '<input type="text" class="tg-in rc-num" id="rre-wage-min" inputmode="decimal"><span id="rre-unit-1">円</span><span>〜</span><input type="text" class="tg-in rc-num" id="rre-wage-max" inputmode="decimal"><span id="rre-unit-2">円</span></div>' +
+      '<div class="rc-note" style="margin-top:3px;">時給・日給は<wbr>円、<wbr>月給・年収は<wbr>万円で<wbr>入力します。<wbr>数字だけを<wbr>入力してください。<wbr>「〜」の右は<wbr>空欄でもかまいません。</div></div>' +
+      '<div class="rc-blk"><div class="tg-lbl">働く場所<span class="tg-tag">（必須）</span></div>' +
+      '<button type="button" class="tg-check checked" id="rre-place-same"><span class="tg-box17">✓</span>所在地と<wbr>同じ</button>' +
+      '<div class="tg-off" id="rre-place-wrap" style="margin-top:6px;"><input type="text" class="tg-in rc-free" id="rre-place"><div class="rc-left">あと<b class="rre-rest2">140</b>字まで<wbr>入力できます</div></div></div>' +
+      '<div class="rc-blk"><div class="tg-lbl">勤務時間<span class="tg-tag">（任意）</span></div>' +
+      '<div class="rc-line"><select class="tg-in rc-sel" id="rre-time-from"></select><span>〜</span><select class="tg-in rc-sel" id="rre-time-to"></select></div>' +
+      '<button type="button" class="tg-check" id="rre-shift"><span class="tg-box17"></span>シフト制</button></div>' +
+      '<div class="rc-blk"><div class="tg-lbl">ひとこと<span class="tg-tag">（任意）</span></div>' +
+      '<input type="text" class="tg-in rc-free" id="rre-comment">' +
+      '<div class="rc-left">あと<b class="rre-rest2">140</b>字まで<wbr>入力できます</div>' +
+      '<div class="rc-ex" id="rre-ex"><button type="button">一緒に働ける仲間を募集しています。</button><button type="button">お気軽にご応募ください。</button><button type="button">ご応募をお待ちしています。</button></div></div>' +
+      '<div class="rs-r-sec">投稿文<span class="tg-tag">（この形で<wbr>投稿されます）</span></div>' +
+      '<div class="tg-pv-text rs-r-preview" id="rre-preview"></div>' +
+      '<div class="rs-e-error" id="rre-error"></div>' +
+      '<div class="rs-e-btns"><button type="button" class="tg-modal-btn tg-modal-cancel" id="rre-back">やめる</button>' +
+      '<button type="button" class="tg-modal-btn tg-modal-primary" id="rre-save">保存する</button></div></div></div></div>' +
       // 投稿前の確認の結果（デモの pc-modal と同じ文）
       '<div class="tg-modal" id="rs-pc"><div class="tg-modal-box"><div class="tg-modal-handle"></div><div class="tg-modal-title" id="rs-pc-title"></div>' +
       '<div id="rs-pc-body"></div><div class="tg-block-advice" id="rs-pc-advice"></div>' +
@@ -344,6 +378,7 @@
     $('rs-e-back').addEventListener('click', function () { if (!ST.saving) setEditMode(false); });
     $('rs-e-text').addEventListener('input', updateEdit);
     $('rs-e-save').addEventListener('click', saveEdit);
+    rreWire();
     $('rs-pc-back').addEventListener('click', function () { ST.pcGo = null; $('rs-pc').classList.remove('open'); });
     $('rs-pc-go').addEventListener('click', function () { var go = ST.pcGo; ST.pcGo = null; $('rs-pc').classList.remove('open'); if (go) go(); });
     $('rs-done-close').addEventListener('click', function () { $('rs-done').classList.remove('open'); });
@@ -383,7 +418,7 @@
     var ok = isEditable(r);
     setEditMode(false);
     show('rs-d-cancel', ok);
-    show('rs-d-edit', ok && r.purpose !== 'recruit'); // 人材募集の予約は、人材募集の入力欄で直す（5-2 の後半で作る）
+    show('rs-d-edit', ok); // 人材募集の予約は、人材募集の入力欄で直す
     $('rs-d-lock').textContent = ok ? '' : '投稿予定時刻の' + EDIT_CUTOFF_MINUTES + '分前を過ぎたため、キャンセル・修正はできません。';
     show('rs-d-lock', !ok);
     $('rs-detail').classList.add('open');
@@ -405,16 +440,21 @@
   }
   function withTags(text, tags) { return tags && tags.length ? text + '\n\n' + tags.map(function (t) { return '#' + t; }).join(' ') : text; }
   function maxChars() { return ST.maxChars || 140; }
+  // on：false＝詳細・true／'text'＝本文の修正・'recruit'＝求人の内容の修正
   function setEditMode(on) {
     if (!$('rs-d-view')) return;
-    $('rs-d-view').style.display = on ? 'none' : '';
-    $('rs-e-view').style.display = on ? '' : 'none';
+    var mode = on === true ? 'text' : on;
+    $('rs-d-view').style.display = mode ? 'none' : '';
+    $('rs-e-view').style.display = mode === 'text' ? '' : 'none';
+    $('rs-r-view').style.display = mode === 'recruit' ? '' : 'none';
     ST.editError = '';
+    if (mode) $('rs-detail').querySelector('.tg-modal-box').scrollTop = 0;
   }
   function startEdit() {
     var r = ST.detail;
     if (!r) return;
     if (!isEditable(r)) { MP.notice('投稿予定時刻の' + EDIT_CUTOFF_MINUTES + '分前を過ぎたため修正できません。'); show('rs-d-edit', false); return; }
+    if (r.purpose === 'recruit') { rreStart(r); return; }
     $('rs-e-max').textContent = String(maxChars());
     $('rs-e-text').value = r.text;
     setEditMode(true);
@@ -439,10 +479,10 @@
     $('rs-e-error').textContent = problem || ST.editError || '';
     $('rs-e-save').disabled = !!problem || over || text === r.text || !!ST.saving;
   }
-  function saveEdit() {
+  function saveEdit(override) {
     var r = ST.detail;
     if (!r || ST.saving) return;
-    var text = $('rs-e-text').value.trim();
+    var text = typeof override === 'string' ? override : $('rs-e-text').value.trim();
     var words = r.purpose === 'recruit' ? [] : JOB_WORDS.filter(function (w) { return text.indexOf(w) !== -1; });
     var asked = words.length ? MP.ask({
       title: '⚠️ 求人の内容が含まれているようです',
@@ -452,7 +492,7 @@
     ST.saving = true;
     asked.then(function (go) {
       if (!go) { ST.saving = false; return; }
-      var btn = $('rs-e-save');
+      var btn = r.purpose === 'recruit' ? $('rre-save') : $('rs-e-save');
       btn.disabled = true;
       btn.textContent = '確認中…';
       // 投稿前の確認（直している予約は比べる相手から外す）。確かめられなかった時はそのまま保存する
@@ -461,7 +501,8 @@
       }, function () { return null; }).then(function (check) {
         ST.saving = false;
         btn.textContent = '保存する';
-        updateEdit();
+        btn.disabled = false;
+        if (r.purpose !== 'recruit') updateEdit();
         if (showCheck(check, function () { doSave(r, text); })) return;
         doSave(r, text);
       });
@@ -529,10 +570,12 @@
   function doSave(r, text) {
     if (ST.saving) return;
     ST.saving = true;
-    var btn = $('rs-e-save');
+    var rec = r.purpose === 'recruit';
+    var btn = rec ? $('rre-save') : $('rs-e-save');
+    var back = rec ? $('rre-back') : $('rs-e-back');
     btn.disabled = true;
     btn.textContent = '保存中…';
-    $('rs-e-back').disabled = true;
+    back.disabled = true;
     MPAPI.post('/reservations/text', { id: r.id, text: text }).then(function (res) {
       if (res.status === 200 && res.json && res.json.ok) {
         r.text = res.json.text;
@@ -550,9 +593,229 @@
     }).then(function () {
       ST.saving = false;
       btn.textContent = '保存する';
-      $('rs-e-back').disabled = false;
+      btn.disabled = false;
+      back.disabled = false;
       if ($('rs-e-view').style.display !== 'none') updateEdit();
+      if ($('rs-r-view').style.display !== 'none') $('rre-error').textContent = ST.editError || '';
     });
+  }
+
+  // ── 人材募集の予約の修正（5-2 中。デモの rre*・投稿文作成の rc* と同じ決まり・同じ文） ──
+  var RRE_WAGE_UNIT = { '時給': '円', '日給': '円', '月給': '万円', '年収': '万円' };
+  var RRE_EMPLOY = ['正社員', '契約社員', 'パート・アルバイト'];
+  var RRE = { profile: null, seq: 0 };
+  function rv(id) { return String($(id).value || '').trim(); }
+  function isOn(id) { return $(id).classList.contains('checked'); }
+  function setCheck(b, on) { b.classList.toggle('checked', on); b.querySelector('.tg-box17').textContent = on ? '✓' : ''; }
+  function rreEmploy() { return Array.prototype.filter.call($('rre-employ').children, function (b) { return b.classList.contains('on'); }).map(function (b) { return b.getAttribute('data-v'); }); }
+  function rreCount(t) { return Math.ceil(weight(t) / 2); }
+  function rreMoney(v, unit) { if (!v) return ''; var n = Number(v); if (!isFinite(n)) return v; return unit === '円' ? n.toLocaleString('ja-JP') : String(n); }
+  function rreCleanMoney(v, unit) {
+    v = String(v || '').replace(/[０-９．]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); });
+    if (unit === '円') return v.replace(/[^0-9]/g, '').slice(0, 7);
+    v = v.replace(/[^0-9.]/g, '');
+    var i = v.indexOf('.');
+    if (i !== -1) v = v.slice(0, i + 1) + v.slice(i + 1).replace(/\./g, '').slice(0, 1);
+    return v.slice(0, 6);
+  }
+  // 予約の投稿文を読み取る（投稿文作成が作った形だけ）。読み取れない時は null
+  function rreParse(text) {
+    var lines = String(text || '').split('\n');
+    if (lines[0] !== '【スタッフ募集】') return null;
+    var f = { job: '', employ: [], wageType: '', wageMin: '', wageMax: '', timeFrom: '', timeTo: '', shift: false, placeSame: true, place: '', comment: '' };
+    var i = 1;
+    var take = function (prefix) { if (i < lines.length && lines[i].indexOf(prefix) === 0) { var v = lines[i].slice(prefix.length); i++; return v; } return null; };
+    var job = take('仕事：');
+    if (!job) return null;
+    f.job = job;
+    var emp = take('雇用形態：');
+    if (!emp) return null;
+    while (emp) {
+      var hit = RRE_EMPLOY.filter(function (o) { return emp.indexOf(o) === 0; })[0];
+      if (!hit || f.employ.indexOf(hit) !== -1) return null;
+      f.employ.push(hit);
+      emp = emp.slice(hit.length);
+      if (emp.indexOf('・') === 0) emp = emp.slice(1); else if (emp !== '') return null;
+    }
+    var wage = take('賃金：');
+    var wm = wage === null ? null : /^(時給|日給|月給|年収)([0-9][0-9,]*(?:\.[0-9])?)(円|万円)(?:〜([0-9][0-9,]*(?:\.[0-9])?)(円|万円))?$/.exec(wage);
+    if (!wm || wm[3] !== RRE_WAGE_UNIT[wm[1]] || (wm[5] && wm[5] !== wm[3])) return null;
+    f.wageType = wm[1]; f.wageMin = wm[2].replace(/,/g, ''); f.wageMax = wm[4] ? wm[4].replace(/,/g, '') : '';
+    var time = take('勤務時間：');
+    if (time !== null) {
+      var tm = /^(?:([0-9]{1,2}:[0-9]{2})〜([0-9]{1,2}:[0-9]{2}))?(（シフト制）|シフト制)?$/.exec(time);
+      if (!tm || (!tm[1] && tm[3] !== 'シフト制') || (tm[1] && tm[3] === 'シフト制')) return null;
+      f.timeFrom = tm[1] || ''; f.timeTo = tm[2] || ''; f.shift = !!tm[3];
+    }
+    if (take('所在地・勤務地：') !== null) {
+      f.placeSame = true;
+    } else {
+      var place = take('勤務地：');
+      if (!place) return null;
+      f.placeSame = false; f.place = place;
+      if (take('所在地：') === null) return null;
+    }
+    if (i >= lines.length) return null;
+    i++; // 店名・社名の行
+    if (take('連絡先：') === null) return null;
+    if (i < lines.length) { f.comment = lines[i]; i++; }
+    if (i < lines.length) return null;
+    return f;
+  }
+  function rreBuildText() {
+    var pf = RRE.profile && RRE.profile.ok ? RRE.profile : {};
+    var lines = ['【スタッフ募集】'];
+    var job = rv('rre-job');
+    if (job) lines.push('仕事：' + job);
+    var emp = rreEmploy();
+    if (emp.length) lines.push('雇用形態：' + emp.join('・'));
+    var wt = rv('rre-wage-type') || '時給';
+    var unit = RRE_WAGE_UNIT[wt] || '円';
+    var wmin = rv('rre-wage-min'), wmax = rv('rre-wage-max');
+    if (wmin) lines.push('賃金：' + wt + rreMoney(wmin, unit) + unit + (wmax ? '〜' + rreMoney(wmax, unit) + unit : ''));
+    var tf = rv('rre-time-from'), tt = rv('rre-time-to'), shift = isOn('rre-shift');
+    if (tf && tt) lines.push('勤務時間：' + tf + '〜' + tt + (shift ? '（シフト制）' : ''));
+    else if (shift) lines.push('勤務時間：シフト制');
+    if (isOn('rre-place-same')) {
+      if (pf.address) lines.push('所在地・勤務地：' + pf.address);
+    } else {
+      var pl = rv('rre-place');
+      if (pl) lines.push('勤務地：' + pl);
+      if (pf.address) lines.push('所在地：' + pf.address);
+    }
+    if (pf.shopName) lines.push(pf.shopName);
+    if (pf.contact) lines.push('連絡先：' + pf.contact);
+    var cm = rv('rre-comment');
+    if (cm) lines.push(cm);
+    return lines.join('\n');
+  }
+  function rreWire() {
+    ['rre-time-from', 'rre-time-to'].forEach(function (id) {
+      var sel = $(id);
+      sel.appendChild(new Option('－', ''));
+      for (var m = 0; m < 24 * 60; m += 30) { var t = Math.floor(m / 60) + ':' + (m % 60 === 0 ? '00' : '30'); sel.appendChild(new Option(t, t)); }
+      sel.addEventListener('change', function () { rreUpdate(); });
+    });
+    ['rre-job', 'rre-place', 'rre-comment'].forEach(function (id) { $(id).addEventListener('input', rreOnInput); $(id).addEventListener('compositionend', rreOnInput); });
+    Array.prototype.forEach.call($('rre-employ').children, function (b) { b.addEventListener('click', function () { b.classList.toggle('on'); rreUpdate(); }); });
+    $('rre-wage-type').addEventListener('change', function () {
+      var unit = RRE_WAGE_UNIT[rv('rre-wage-type')] || '円';
+      $('rre-unit-1').textContent = unit; $('rre-unit-2').textContent = unit;
+      ['rre-wage-min', 'rre-wage-max'].forEach(function (id) { $(id).value = rreCleanMoney($(id).value, unit); });
+      rreUpdate();
+    });
+    ['rre-wage-min', 'rre-wage-max'].forEach(function (id) {
+      $(id).addEventListener('input', function () { var c = rreCleanMoney($(id).value, RRE_WAGE_UNIT[rv('rre-wage-type')] || '円'); if (c !== $(id).value) $(id).value = c; rreUpdate(); });
+    });
+    $('rre-place-same').addEventListener('click', function () { setCheck($('rre-place-same'), !isOn('rre-place-same')); show('rre-place-wrap', !isOn('rre-place-same')); rreUpdate(); });
+    $('rre-shift').addEventListener('click', function () { setCheck($('rre-shift'), !isOn('rre-shift')); rreUpdate(); });
+    Array.prototype.forEach.call($('rre-ex').children, function (b) {
+      b.addEventListener('click', function () {
+        var c = $('rre-comment'); var old = c.value; c.value = b.textContent;
+        if (rreCount(rreBuildText()) > maxChars()) { c.value = old; MP.notice('残りの字数が足りないため、入れられません。\nほかの項目を短くしてください。'); return; }
+        rreUpdate();
+      });
+    });
+    $('rre-back').addEventListener('click', function () { if (!ST.saving) setEditMode(false); });
+    $('rre-save').addEventListener('click', rreSave);
+  }
+  function rreStart(r) {
+    var f = rreParse(r.text);
+    if (!f) { MP.notice('この予約は直せません。\nキャンセルして、投稿文作成で作り直してください。'); return; }
+    $('rre-job').value = f.job;
+    Array.prototype.forEach.call($('rre-employ').children, function (b) { b.classList.toggle('on', f.employ.indexOf(b.getAttribute('data-v')) !== -1); });
+    $('rre-wage-type').value = f.wageType;
+    var unit = RRE_WAGE_UNIT[f.wageType] || '円';
+    $('rre-unit-1').textContent = unit; $('rre-unit-2').textContent = unit;
+    $('rre-wage-min').value = f.wageMin; $('rre-wage-max').value = f.wageMax;
+    setCheck($('rre-place-same'), f.placeSame);
+    $('rre-place').value = f.place;
+    show('rre-place-wrap', !f.placeSame);
+    $('rre-time-from').value = f.timeFrom; $('rre-time-to').value = f.timeTo;
+    setCheck($('rre-shift'), f.shift);
+    $('rre-comment').value = f.comment;
+    $('rre-lim').textContent = String(maxChars());
+    $('rre-error').textContent = '';
+    setEditMode('recruit');
+    // 登録している情報（店名・所在地・連絡先）を読み直す
+    var seq = ++RRE.seq;
+    RRE.profile = null;
+    rreRenderReg();
+    rreUpdate();
+    MPAPI.get('/textgen/status').then(function (res) {
+      if (seq !== RRE.seq) return;
+      var j = res.status === 200 && res.json ? res.json : null;
+      RRE.profile = j && !j.recruitContactError ? { ok: true, shopName: j.shopName || '', address: j.address || '', contact: j.recruitContact || '' } : { ok: false };
+      rreRenderReg();
+      rreUpdate();
+    }, function () { if (seq === RRE.seq) { RRE.profile = { ok: false }; rreRenderReg(); rreUpdate(); } });
+  }
+  function rreMissing() {
+    if (!RRE.profile || !RRE.profile.ok) return null;
+    var m = [];
+    if (!RRE.profile.shopName) m.push('店名・社名');
+    if (!RRE.profile.address) m.push('所在地');
+    if (!RRE.profile.contact) m.push('連絡先');
+    return m;
+  }
+  function rreRenderReg() {
+    var pf = RRE.profile;
+    var set = function (id, v) { var e = $(id); e.textContent = v === null ? '確認中…' : (v || '未登録'); e.classList.toggle('rc-none', v === ''); };
+    set('rre-shop', !pf || !pf.ok ? null : pf.shopName);
+    set('rre-addr', !pf || !pf.ok ? null : pf.address);
+    set('rre-contact', !pf || !pf.ok ? null : pf.contact);
+    var missing = rreMissing();
+    var failed = !!pf && !pf.ok;
+    var ng = failed || !!(missing && missing.length);
+    show('rre-reg-ng', ng); show('rre-reg-ok', !ng);
+    $('rre-reg-ng').className = ng ? 'rc-ng' : 'rc-ng tg-off';
+    $('rre-reg-ng-title').textContent = failed ? '⚠️ 登録している情報を確認できませんでした' : '⚠️ 登録が必要です';
+    $('rre-reg-ng-text').textContent = failed ? '画面を開き直してから、もう一度お試しください。' : '求人の投稿には、店名・社名、所在地、連絡先を載せる必要があります。設定画面で登録してください。';
+  }
+  function rreOnInput(e) {
+    var t = e && e.target;
+    if (t && !(e && e.isComposing) && /[#＃]/.test(t.value)) t.value = t.value.replace(/[#＃]/g, '');
+    rreUpdate(e && e.isComposing ? null : t);
+  }
+  function rreUpdate(trimEl) {
+    var limit = maxChars();
+    var text = rreBuildText();
+    if (trimEl && trimEl.value) {
+      var chars = Array.from(trimEl.value);
+      while (chars.length && rreCount(text) > limit) { chars.pop(); trimEl.value = chars.join(''); text = rreBuildText(); }
+    }
+    $('rre-preview').textContent = text;
+    var used = rreCount(text);
+    var rest = limit - used;
+    $('rre-meter').classList.toggle('over', rest < 0);
+    $('rre-used').textContent = used;
+    $('rre-rest-label').textContent = rest < 0 ? 'オーバー' : '残り';
+    $('rre-rest').textContent = Math.abs(rest);
+    $('rre-bar').style.width = Math.min(100, used / limit * 100) + '%';
+    Array.prototype.forEach.call(document.querySelectorAll('.rre-rest2'), function (b) { b.textContent = Math.max(0, rest); });
+    $('rre-error').textContent = '';
+  }
+  function rreSave() {
+    var r = ST.detail;
+    if (!r || ST.saving) return;
+    if (!RRE.profile) { MP.notice('登録している情報を確認しています。\n少し待ってから、もう一度押してください。'); return; }
+    if (!RRE.profile.ok) { MP.notice('登録している情報を確認できませんでした。\n画面を開き直してから、もう一度お試しください。'); return; }
+    var missing = rreMissing();
+    if (missing.length) { MP.notice(missing.join('・') + 'が未登録です。\n設定画面の「登録」タブで登録してください。'); return; }
+    var need = [];
+    if (!rv('rre-job')) need.push('仕事の内容');
+    if (!rreEmploy().length) need.push('雇用形態');
+    if (!rv('rre-wage-min')) need.push('賃金');
+    if (!isOn('rre-place-same') && !rv('rre-place')) need.push('働く場所');
+    if (need.length) { MP.notice('「' + need.join('」「') + '」を入力してください。'); return; }
+    var wmin = Number(rv('rre-wage-min')), wmax = rv('rre-wage-max') ? Number(rv('rre-wage-max')) : null;
+    if (!(wmin > 0) || (wmax !== null && !(wmax > wmin))) { MP.notice('賃金の金額を確認してください。\n「〜」の右に入れる時は、左より大きい金額にしてください。'); return; }
+    if (!!rv('rre-time-from') !== !!rv('rre-time-to')) { MP.notice('勤務時間は、始まりと終わりの両方を選んでください。'); return; }
+    var text = rreBuildText();
+    var used = rreCount(text);
+    if (used > maxChars()) { MP.notice('投稿文が' + maxChars() + '字を超えています（' + used + '字）。\n「仕事の内容」「勤務時間」「ひとこと」などを短くしてください。'); return; }
+    if (text === r.text) { MP.notice('求人の内容が変わっていません。'); return; }
+    saveEdit(text);
   }
 
   // ── キャンセル（デモの executeCancel・executeBulkCancel と同じ文） ──

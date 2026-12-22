@@ -635,3 +635,7 @@ body.rs-bar-open .content { padding-bottom: 130px; }
 .rs-e-btns .tg-modal-btn { flex: 1; }
 .tg-modal-btn:disabled { opacity: 0.45; cursor: default; }
 .rs-pc-ng { background: var(--c-bg); border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+/* 人材募集の予約の修正（5-2 中） */
+.rs-r-sec { font-size: 13px; font-weight: 700; margin: 14px 0 6px; }
+.rs-r-meter { top: -20px; }
+.rs-r-preview { background: var(--c-bg); border: 1px solid var(--c-border); margin-bottom: 6px; }
