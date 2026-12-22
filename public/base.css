@@ -422,6 +422,66 @@ textarea.tg-in { resize: vertical; line-height: 1.6; }
 .trim-actions { background: var(--c-trim-bar); padding: 6px 12px 10px; display: flex; gap: 6px; flex-shrink: 0; }
 .trim-btn-skip { flex: 1; padding: 9px 4px; white-space: nowrap; border: 1.5px solid var(--c-trim-line); background: transparent; color: var(--c-trim-text); border-radius: 10px; font-size: 12px; font-family: inherit; cursor: pointer; }
 .trim-btn-ok { flex: 1; padding: 9px 4px; white-space: nowrap; background: var(--c-primary); color: var(--c-on-primary); border: none; border-radius: 10px; font-size: 13px; font-weight: 700; font-family: inherit; cursor: pointer; }
+/* ⑩ 投稿日と予約（4-2。デモの liff_textgen.html201 と同じ形） */
+.tg-cal-hint { font-size: 11px; color: var(--c-text-sub); margin: 6px 0 0; line-height: 1.6; }
+.tg-cal-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--c-border); }
+.tg-cal-title { font-size: 15px; font-weight: 700; }
+.tg-cal-nav { background: none; border: none; font-size: 18px; color: var(--c-primary); cursor: pointer; padding: 4px 8px; font-family: inherit; }
+.tg-cal-nav:disabled { opacity: 0.25; cursor: default; }
+.tg-cal-grid { padding: 8px; }
+.tg-cal-days { display: grid; grid-template-columns: repeat(7, 1fr); margin-bottom: 4px; }
+.tg-cal-days div { font-size: 11px; color: var(--c-text-sub); padding: 4px 0; text-align: center; }
+.tg-cal-days div:first-child { color: var(--c-danger); }
+.tg-cal-days div:last-child { color: var(--c-sat); }
+.tg-cal-dates { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.tg-cal-date { aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border-radius: 8px; font-size: 12px; cursor: pointer; padding: 2px; }
+.tg-cal-date.blank { cursor: default; }
+.tg-cal-date.sun { color: var(--c-danger); }
+.tg-cal-date.sat { color: var(--c-sat); }
+.tg-cal-date.today { background: var(--c-primary); color: var(--c-on-primary); font-weight: 700; }
+.tg-cal-date.sel { background: var(--c-primary-light); color: var(--c-on-primary); font-weight: 700; }
+.tg-cal-date.past, .tg-cal-date.past.sun, .tg-cal-date.past.sat { color: var(--c-cal-past); cursor: not-allowed; }
+.tg-cal-count { font-size: 9px; font-weight: 700; color: var(--c-on-primary); background: var(--c-sat); border-radius: 8px; padding: 0 4px; line-height: 1.6; }
+.tg-cal-date.today .tg-cal-count, .tg-cal-date.sel .tg-cal-count { background: var(--c-surface); color: var(--c-primary); }
+.tg-cal-sel { display: flex; background: var(--c-cal-sel-bg); padding: 8px 14px; font-size: 13px; font-weight: 700; color: var(--c-primary); border-top: 1px solid var(--c-cal-sel-border); align-items: center; gap: 8px; }
+.tg-time-row { padding: 12px 14px; border-top: 1px solid var(--c-border); }
+.tg-time-label { font-size: 12px; color: var(--c-text-sub); margin-bottom: 8px; }
+.tg-time-past { font-size: 11px; color: var(--c-danger); margin: 6px 0 0; }
+.tg-time-note { font-size: 11px; color: var(--c-text-sub); margin: 6px 0 0; }
+.tg-reserve-hint { font-size: 11px; color: var(--c-text-sub); margin: 4px 2px 8px; line-height: 1.6; }
+.tg-reserve-btn { width: 100%; padding: 16px; background: var(--c-ok-text); color: var(--c-on-primary); border: none; border-radius: 10px; font-size: 16px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; font-family: inherit; margin-bottom: 12px; }
+.tg-modal { display: none; position: fixed; inset: 0; background: var(--c-overlay); z-index: 2000; align-items: flex-end; }
+.tg-modal.open { display: flex; }
+.tg-modal-box { background: var(--c-surface); border-radius: 16px 16px 0 0; padding: 20px 16px 32px; width: 100%; max-height: 88vh; overflow-y: auto; box-sizing: border-box; }
+.tg-modal-handle { width: 36px; height: 4px; background: var(--c-border); border-radius: 2px; margin: 0 auto 16px; }
+.tg-modal-title { font-size: 16px; font-weight: 700; margin-bottom: 8px; }
+.tg-confirm-tbl { background: var(--c-bg); border-radius: 10px; padding: 12px; margin-bottom: 16px; }
+.tg-confirm-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--c-border); font-size: 13px; }
+.tg-confirm-row:last-child { border-bottom: none; }
+.tg-confirm-row span { color: var(--c-text-sub); white-space: nowrap; flex-shrink: 0; margin-right: 12px; }
+.tg-confirm-row b { color: var(--c-text); text-align: right; }
+.tg-cf-note { font-size: 11px; color: var(--c-danger); background: var(--c-ng-bg); border-radius: 6px; padding: 6px 8px; margin: 4px 0; line-height: 1.6; white-space: pre-line; }
+.tg-pv-toggle { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; padding: 11px 12px; margin-bottom: 10px; border: 1.5px solid var(--c-primary); border-radius: 10px; background: var(--c-surface); color: var(--c-primary); font-size: 13px; font-weight: 700; font-family: inherit; cursor: pointer; }
+.tg-pv-card { background: var(--c-bg); border-radius: 10px; padding: 10px; margin-bottom: 8px; }
+.tg-pv-head { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; margin-bottom: 6px; }
+.tg-pv-count { font-size: 11px; font-weight: 600; color: var(--c-text-sub); }
+.tg-pv-img { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: 8px; display: flex; justify-content: center; overflow: hidden; margin-bottom: 8px; }
+.tg-pv-img img { max-width: 100%; max-height: 260px; display: block; }
+.tg-pv-noimg { font-size: 11px; color: var(--c-text-light); background: var(--c-surface); border: 1px dashed var(--c-later-border); border-radius: 8px; padding: 8px; text-align: center; margin-bottom: 8px; }
+.tg-pv-text { font-size: 12px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: break-word; background: var(--c-surface); border-radius: 8px; padding: 8px 10px; }
+.tg-pv-tags { color: var(--c-tag); }
+.tg-modal-btn { width: 100%; padding: 13px; border-radius: 8px; border: none; font-size: 14px; font-weight: 700; cursor: pointer; margin-bottom: 8px; font-family: inherit; }
+.tg-modal-ok { background: var(--c-ok-text); color: var(--c-on-primary); }
+.tg-modal-cancel { background: var(--c-bg); color: var(--c-text-sub); border: 1px solid var(--c-border); }
+.tg-modal-done { text-align: center; }
+.tg-reserving { position: fixed; inset: 0; background: var(--c-overlay); z-index: 2500; display: flex; align-items: center; justify-content: center; }
+.tg-reserving.tg-off { display: none; }
+.tg-reserving-box { background: var(--c-surface); border-radius: 12px; padding: 20px 24px; font-size: 13px; font-weight: 700; text-align: center; max-width: 80%; line-height: 1.7; }
+.tg-spin { width: 32px; height: 32px; margin: 0 auto 10px; border: 3px solid var(--c-border); border-top-color: var(--c-primary); border-radius: 50%; animation: tg-spin 0.9s linear infinite; }
+@keyframes tg-spin { to { transform: rotate(360deg); } }
+.tg-done-icon { font-size: 48px; margin-bottom: 12px; }
+.tg-done-title { font-size: 17px; font-weight: 700; margin-bottom: 8px; }
+.tg-done-text { font-size: 13px; color: var(--c-text-sub); line-height: 1.9; margin-bottom: 16px; }
 /* 作成ボタン・残りの回数・作っている間 */
 .tg-gen {
   width: 100%; padding: 14px; background: var(--c-primary); color: var(--c-on-primary); border: none; border-radius: 10px;

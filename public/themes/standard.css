@@ -80,6 +80,12 @@
   --c-meter-bg: #eef1ff;
   --c-meter-border: #c5cae9;
   --c-meter-bar: #dfe3f5;
+  --c-sat: #1565c0;
+  --c-cal-past: #cccccc;
+  --c-cal-sel-bg: #e3f2fd;
+  --c-cal-sel-border: #bbdefb;
+  --c-overlay: rgba(0, 0, 0, 0.5);
+  --c-tag: #1565c0;
   --c-trim-bg: rgba(0, 0, 0, 0.85);
   --c-trim-bar: #1a1a2e;
   --c-trim-canvas: #111111;

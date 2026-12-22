@@ -46,7 +46,7 @@
     var plan = (me && me.plan) || {};
     $('plan-chip').textContent = plan.name || '確認中';
     var paid = plan.code && plan.code !== 'TRIAL';
-    $('plan-price').textContent = paid && typeof plan.priceYen === 'number' ? yen(plan.priceYen) : '';
+    $('plan-price').textContent = paid && typeof plan.priceYenTaxIncluded === 'number' ? yen(plan.priceYenTaxIncluded) : ''; // 税込（設計書 第12章）
     $('plan-quota').textContent = paid && typeof me.remainingSlots === 'number'
       ? '残り予約枠 ' + Math.max(0, me.remainingSlots) + '件' : '';
     var sns = $('plan-sns');

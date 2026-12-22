@@ -202,7 +202,32 @@
       '<button type="button" class="tg-img-main-btn" id="tg-img-decide">✅ これで決定する</button><button type="button" class="tg-small-btn tg-cancel tg-img-wide" id="tg-img-retry">🔄 やり直す</button></div></div>' +
       '<div class="tg-img-none-wrap" id="tg-img-none-wrap"><button type="button" class="tg-small-btn tg-img-wide tg-restore tg-off" id="tg-img-restore">↩️ 最初の<wbr>画像に戻す</button>' +
       '<button type="button" class="tg-small-btn tg-img-wide" id="tg-img-none">🚫 画像を<wbr>載せない</button></div></div>' +
-      '<div class="card tg-later-card tg-off" id="tg-card-later"><b id="tg-later-title">⑩ 投稿日・<wbr>予約</b><br>準備中です。</div>' +
+      // ⑩ 投稿日を選ぶ（作る順番の4-2。デモの liff_textgen.html201 の⑩と同じ形）
+      '<div class="card tg-img-card tg-off" id="tg-card-later"><div class="tg-img-head"><span class="tg-title" style="margin:0;"><span id="tg-date-no">⑩</span> 投稿日を<wbr>選ぶ</span>' +
+      '<p class="tg-cal-hint" id="tg-cal-range">予約できるのは、<wbr>次の<wbr>ご利用期間の<wbr>終了日までです。</p></div>' +
+      '<div class="tg-cal-head"><button type="button" class="tg-cal-nav" id="tg-cal-prev">‹</button><div class="tg-cal-title" id="tg-cal-title"></div><button type="button" class="tg-cal-nav" id="tg-cal-next">›</button></div>' +
+      '<div class="tg-cal-grid"><div class="tg-cal-days"><div>日</div><div>月</div><div>火</div><div>水</div><div>木</div><div>金</div><div>土</div></div><div class="tg-cal-dates" id="tg-cal-dates"></div></div>' +
+      '<div class="tg-cal-sel tg-off" id="tg-cal-sel">📌 <span id="tg-cal-sel-label"></span></div>' +
+      '<div class="tg-time-row"><div class="tg-time-label">投稿時間を<wbr>選ぶ</div><select class="tg-in" id="tg-time"></select>' +
+      '<p class="tg-time-past tg-off" id="tg-time-past">⚠️ 本日は、<wbr>現在時刻より前の<wbr>時間帯は<wbr>選べません。</p>' +
+      '<p class="tg-time-note">💡 指定した<wbr>時間帯に<wbr>自動で<wbr>投稿されます。</p></div></div>' +
+      '<p class="tg-reserve-hint tg-off" id="tg-reserve-hint">次の<wbr>確認画面で<wbr>「予約を<wbr>確定する」を<wbr>押すと、<wbr>予約が<wbr>完了します。</p>' +
+      '<button type="button" class="tg-reserve-btn tg-off" id="tg-reserve-btn"><span>✅</span>内容を<wbr>確認する</button>' +
+      // 予約内容の確認の窓・完了の窓（デモと同じ）
+      '<div class="tg-modal" id="tg-confirm"><div class="tg-modal-box"><div class="tg-modal-handle"></div><div class="tg-modal-title">予約内容の<wbr>確認</div>' +
+      '<div class="tg-confirm-tbl"><div class="tg-confirm-row"><span>投稿先</span><b id="tg-cf-sns"></b></div>' +
+      '<div class="tg-cf-note tg-off" id="tg-cf-note"></div>' +
+      '<div class="tg-confirm-row"><span>投稿日時</span><b id="tg-cf-date"></b></div>' +
+      '<div class="tg-confirm-row"><span>画像</span><b id="tg-cf-image"></b></div>' +
+      '<div class="tg-confirm-row"><span>予約枠の<wbr>残り</span><b id="tg-cf-remain"></b></div></div>' +
+      '<button type="button" class="tg-pv-toggle" id="tg-cf-pv-toggle"><span id="tg-cf-pv-label">📄 SNSごとの投稿を見る</span><span id="tg-cf-pv-arrow">▼</span></button>' +
+      '<div class="tg-off" id="tg-cf-pv"></div>' +
+      '<button type="button" class="tg-modal-btn tg-modal-ok" id="tg-cf-ok">予約を<wbr>確定する</button>' +
+      '<button type="button" class="tg-modal-btn tg-modal-cancel" id="tg-cf-cancel">修正する</button></div></div>' +
+      '<div class="tg-reserving tg-off" id="tg-reserving"><div class="tg-reserving-box"><div class="tg-spin"></div><div id="tg-reserving-text"></div></div></div>' +
+      '<div class="tg-modal" id="tg-done"><div class="tg-modal-box tg-modal-done"><div class="tg-modal-handle"></div><div class="tg-done-icon">✅</div>' +
+      '<div class="tg-done-title">予約が<wbr>完了しました。</div><p class="tg-done-text" id="tg-done-msg"></p>' +
+      '<button type="button" class="tg-modal-btn tg-modal-cancel" id="tg-done-close">閉じる</button></div></div>' +
       // トリミングの画面（画面いっぱいに重ねる。デモと同じ）
       '<div class="trim-overlay" id="trim-overlay"><div class="trim-header"><div class="trim-header-title" id="trim-title"></div>' +
       '<button type="button" class="trim-cancel" id="trim-cancel">キャンセル</button></div>' +
@@ -243,7 +268,7 @@
     ['rc-time-from', 'rc-time-to'].forEach(function (id) { $(id).addEventListener('change', function () { rcUpdate(); }); });
     Array.prototype.forEach.call($('rc-ex').children, function (b) { b.addEventListener('click', function () { rcSetComment(b.textContent); }); });
     $('rc-set-btn').addEventListener('click', function () { MP.go('settings', 'account'); });
-    window.addEventListener('resize', rcPlaceMeter);
+    if (!resizeWired) { window.addEventListener('resize', rcPlaceMeter); resizeWired = true; } // 部品を作り直しても1つだけ
     $('tg-mode-ai').addEventListener('click', function () { setMode('ai'); });
     $('tg-mode-mine').addEventListener('click', function () { setMode('mine'); });
     $('tg-appeal-list').addEventListener('change', renderArea);
@@ -272,6 +297,16 @@
     $('tg-img-decide').addEventListener('click', function () { IMG.state = 'trimmed'; IMG.confirming = false; renderImage(); });
     $('tg-img-retry').addEventListener('click', function () { IMG.confirming = false; renderImage(); startTrimFlow(); });
     $('trim-cancel').addEventListener('click', cancelTrim);
+    // ⑩ 投稿日と予約（4-2）
+    buildTimeOptions();
+    $('tg-cal-prev').addEventListener('click', function () { moveMonth(-1); });
+    $('tg-cal-next').addEventListener('click', function () { moveMonth(1); });
+    $('tg-time').addEventListener('change', updateTimeOptions);
+    $('tg-reserve-btn').addEventListener('click', showConfirm);
+    $('tg-cf-cancel').addEventListener('click', function () { $('tg-confirm').classList.remove('open'); });
+    $('tg-cf-ok').addEventListener('click', executeReserve);
+    $('tg-cf-pv-toggle').addEventListener('click', function () { setPreviewOpen($('tg-cf-pv').classList.contains('tg-off')); });
+    $('tg-done-close').addEventListener('click', function () { $('tg-done').classList.remove('open'); });
     $('trim-ok').addEventListener('click', confirmTrim);
     $('trim-orig').addEventListener('click', function () { var k = IMG.queue[IMG.idx]; delete IMG.results[k]; IMG.choice[k] = 'original'; nextTrim(); });
     $('trim-none').addEventListener('click', chooseNoImageForSns);
@@ -314,6 +349,14 @@
   // 本人の情報（プラン・連携）と、作成の状態（残りの回数・店名・所在地）を読み直す
   function refresh() {
     var here = MP.current();
+    MPAPI.get('/reserve/info').then(function (r) {
+      if (r && r.status === 200 && r.json && r.json.ok) {
+        RINFO = r.json;
+        if (typeof r.json.now === 'number') CLOCK_OFFSET = r.json.now - Date.now();
+        if (CAL.sel && !isSelectable(CAL.sel)) { CAL.sel = null; show('tg-cal-sel', false); } // 開いたまま日が変わった時
+        buildCalendar(); updateRangeHint();
+      }
+    });
     Promise.all([MPAPI.me(), MPAPI.get('/textgen/status')]).then(function (res) {
       var now = MP.current();
       if (now.screen !== here.screen || now.tab !== here.tab) return;
@@ -360,6 +403,7 @@
   function applyMe(me) {
     var plan = me.plan || {};
     st.planName = plan.name || '';
+    st.planCode = plan.code || '';
     st.maxSns = typeof plan.maxSns === 'number' ? plan.maxSns : 0;
     var list = Array.isArray(me.sns) ? me.sns : [];
     var unconnected = [];
@@ -455,7 +499,9 @@
     ['tg-card-end', 'tg-card-hashtag'].forEach(function (id) { show(id, below && !rec); });
     $('tg-post-title').innerHTML = rec ? '⑤ 投稿文を<wbr>確認する' : '⑥ 投稿文を<wbr>確認・編集する';
     $('tg-img-no').textContent = rec ? '⑥' : '⑨';
-    $('tg-later-title').innerHTML = rec ? '⑦ 投稿日・<wbr>予約' : '⑩ 投稿日・<wbr>予約';
+    $('tg-date-no').textContent = rec ? '⑦' : '⑩';
+    show('tg-reserve-hint', below);
+    show('tg-reserve-btn', below);
     var ta = $('tg-post');
     ta.readOnly = rec;
     ta.placeholder = rec ? '④を入れると、投稿文がここに表示されます。' : 'AIで作成した投稿文がここに表示されます。直接入力することもできます。';
@@ -540,6 +586,7 @@
   }
   function setPhoto(url, img) {
     var old = PHOTO.url;
+    ORIGINAL_DATA = null;
     PHOTO.url = url; PHOTO.img = img || null; PHOTO.token = ++PHOTO_SEQ; PHOTO.desc = ''; PHOTO.state = ''; PHOTO.pending = null;
     if (old !== url) releaseUrl(old);
     applyPhotoChange();
@@ -833,7 +880,7 @@
     }
     $('rc-set-btn').textContent = (missing && missing.length) ? '⚙️ 設定画面で登録する' : '⚙️ 設定画面で変更する';
     var ready = !loading && !ng;
-    ['tg-rc-card', 'tg-card-post', 'tg-card-image', 'tg-card-later'].forEach(function (id) { $(id).classList.toggle('rc-dim', isRecruit() && !ready); });
+    ['tg-rc-card', 'tg-card-post', 'tg-card-image', 'tg-card-later', 'tg-reserve-btn'].forEach(function (id) { $(id).classList.toggle('rc-dim', isRecruit() && !ready); });
   }
   // 字数の帯を、上の帯の下に止める
   function rcPlaceMeter() {
@@ -1237,6 +1284,363 @@
     closeTrim();
     IMG.confirming = true;
     renderImage();
+  }
+
+  // ── ⑩ 投稿日と予約（作る順番の4-2。デモの liff_textgen.html201 の⑩・確認の窓と同じ）──
+  // ・ご利用期間・予約枠・日ごとの予約の数は /reserve/info（処理）から受け取る（画面には書かない）。最後の判定は処理が予約の時にする。
+  // ・RINFO：{ today, period:{start,end,total,used}, nextPeriod:{start,end,total,used,plan}, withdrawing, counts:{'YYYY-MM-DD':n} }
+  var RINFO = null;
+  var CLOCK_OFFSET = 0;   // 処理の時計との差（スマホの時計がずれていても、日本の今日をそろえる）
+  var resizeWired = false;
+  var CAL = { y: 0, m: 0, sel: null }; // sel：'YYYY-MM-DD'
+  var HASHTAG_OK = /^[\u00C0-\u024F\u3041-\u3096\u30A1-\u30FA\u30FC\u4E00-\u9FFF\u3400-\u4DBF\uF900-\uFAFF\u3005\u3006A-Za-z0-9\uFF21-\uFF3A\uFF41-\uFF5A\uFF10-\uFF19_]+$/; // 処理（reserve/service.js）と同じ
+  var HOURS = [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]; // 6時〜23時（0時〜5時台はメンテナンスなどのため空ける。デモと同じ）
+  var reserveBusy = false;
+  var confirmedTargets = null;
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function ymd(y, m, d) { return y + '-' + pad2(m) + '-' + pad2(d); }
+  function mdOf(s) { var p = String(s || '').split('-'); return p.length === 3 ? Number(p[1]) + '月' + Number(p[2]) + '日' : ''; }
+  // 日本の今日・今の時（スマホの時計が日本でなくても、日本の時間で決める）
+  function japanNow() {
+    var t = new Date(Date.now() + CLOCK_OFFSET + 9 * 3600 * 1000);
+    return { y: t.getUTCFullYear(), m: t.getUTCMonth() + 1, d: t.getUTCDate(), h: t.getUTCHours() };
+  }
+  function todayYmd() { var n = japanNow(); return ymd(n.y, n.m, n.d); }
+  function lastReservable() {
+    if (!RINFO) return null;
+    return RINFO.withdrawing ? RINFO.period.end : RINFO.nextPeriod.end;
+  }
+  function isSelectable(key) {
+    var last = lastReservable();
+    return key >= todayYmd() && (!last || key <= last);
+  }
+  function quotaFor(key) {
+    if (!RINFO) return null;
+    var p = key <= RINFO.period.end ? RINFO.period : (key <= RINFO.nextPeriod.end ? RINFO.nextPeriod : null);
+    if (!p) return null;
+    return { total: p.total, used: p.used, remaining: Math.max(0, p.total - p.used), start: p.start, end: p.end };
+  }
+  function updateRangeHint() {
+    if (!RINFO) return;
+    $('tg-cal-range').innerHTML = RINFO.withdrawing
+      ? '退会の<wbr>お申し込み中の<wbr>ため、<wbr>予約できるのは、<wbr>ご利用期間の<wbr>終了日<wbr>（' + mdOf(RINFO.period.end) + '）までです。'
+      : '予約できるのは、<wbr>' + mdOf(RINFO.nextPeriod.end) + 'までです。';
+  }
+  function monthRange() {
+    var n = japanNow();
+    var min = n.y * 12 + n.m - 1;
+    var last = lastReservable();
+    var max = min + 1;
+    if (last) { var p = last.split('-'); max = Math.max(min, Number(p[0]) * 12 + Number(p[1]) - 1); }
+    return { min: min, max: max };
+  }
+  function moveMonth(dir) {
+    var r = monthRange();
+    var idx = CAL.y * 12 + CAL.m - 1 + dir;
+    if (idx < r.min || idx > r.max) return;
+    CAL.y = Math.floor(idx / 12); CAL.m = idx % 12 + 1;
+    buildCalendar();
+  }
+  function buildCalendar() {
+    if (!form) return;
+    var n = japanNow();
+    if (!CAL.y) { CAL.y = n.y; CAL.m = n.m; }
+    var r = monthRange();
+    var idx = Math.min(Math.max(CAL.y * 12 + CAL.m - 1, r.min), r.max);
+    CAL.y = Math.floor(idx / 12); CAL.m = idx % 12 + 1;
+    $('tg-cal-prev').disabled = idx <= r.min;
+    $('tg-cal-next').disabled = idx >= r.max;
+    $('tg-cal-title').textContent = CAL.y + '年' + CAL.m + '月';
+    var grid = $('tg-cal-dates');
+    grid.textContent = '';
+    var first = new Date(Date.UTC(CAL.y, CAL.m - 1, 1)).getUTCDay();
+    var days = new Date(Date.UTC(CAL.y, CAL.m, 0)).getUTCDate();
+    for (var i = 0; i < first; i++) grid.appendChild(el('div', 'tg-cal-date blank'));
+    var today = todayYmd();
+    for (var d = 1; d <= days; d++) {
+      var key = ymd(CAL.y, CAL.m, d);
+      var dow = (first + d - 1) % 7;
+      var cls = 'tg-cal-date';
+      var ok = isSelectable(key);
+      if (!ok) cls += ' past';
+      if (dow === 0) cls += ' sun';
+      if (dow === 6) cls += ' sat';
+      if (key === today) cls += ' today';
+      if (key === CAL.sel) cls += ' sel';
+      var count = RINFO && RINFO.counts ? RINFO.counts[key] || 0 : 0;
+      var cell = el('div', cls);
+      cell.appendChild(el('span', '', String(d)));
+      if (count) cell.appendChild(el('span', 'tg-cal-count', count + '件'));
+      if (ok) cell.addEventListener('click', selectDay.bind(null, key));
+      grid.appendChild(cell);
+    }
+  }
+  function selectDay(key) {
+    if (!isSelectable(key)) return;
+    CAL.sel = key;
+    buildCalendar();
+    var count = RINFO && RINFO.counts ? RINFO.counts[key] || 0 : 0;
+    $('tg-cal-sel-label').textContent = mdOf(key) + 'を選択中' + (count > 0 ? '（既に' + count + '件予約あり）' : '');
+    show('tg-cal-sel', true);
+    updateTimeOptions();
+  }
+  function buildTimeOptions() {
+    var sel = $('tg-time');
+    HOURS.forEach(function (h) { var o = new Option(h + '時ごろ', String(h)); if (h === 13) o.selected = true; sel.appendChild(o); });
+  }
+  // 今日を選んだ時は、今の時刻より前の時間帯を選べなくする
+  function updateTimeOptions() {
+    var n = japanNow();
+    var isToday = CAL.sel === todayYmd();
+    var sel = $('tg-time');
+    var any = false;
+    Array.prototype.forEach.call(sel.options, function (o) {
+      var past = isToday && Number(o.value) <= n.h;
+      o.disabled = past;
+      if (past) any = true;
+    });
+    if (sel.selectedOptions[0] && sel.selectedOptions[0].disabled) {
+      var first = Array.prototype.find.call(sel.options, function (o) { return !o.disabled; });
+      if (first) sel.value = first.value;
+    }
+    show('tg-time-past', isToday && any);
+  }
+  function setPreviewOpen(open) {
+    show('tg-cf-pv', open);
+    $('tg-cf-pv-arrow').textContent = open ? '▲' : '▼';
+    $('tg-cf-pv-label').textContent = open ? '📄 SNSごとの投稿を閉じる' : '📄 SNSごとの投稿を見る';
+  }
+  // 「✅ 内容を確認する」：予約の前の確かめ（デモの showConfirm と同じ順番。投稿前の確認〔同じ文など〕と人材募集の確かめは 4-3 で足す）
+  function showConfirm() {
+    if (reserveBusy) return;
+    if (st.planCode === 'TRIAL') { MP.notice('お試し中は予約できません。\nプランをお申し込みいただくと、予約できるようになります。'); return; }
+    var ta = $('tg-post');
+    if (!ta.value.trim()) { MP.notice('投稿文を入力してください。'); return; }
+    var bodyTags = String(ta.value).match(/[#＃][^\s#＃]+/g) || [];
+    if (bodyTags.length) {
+      MP.notice('投稿文の中にハッシュタグ（' + bodyTags.slice(0, 3).join('、') + (bodyTags.length > 3 ? ' など' : '') + '）があります。\nハッシュタグは投稿文から消して、下の「ハッシュタグ」の欄に入力してください。');
+      return;
+    }
+    var c = checkedSns();
+    if (!c.length) { MP.notice('①で投稿先のSNSを選んでください。'); return; }
+    // ハッシュタグ：SNSごとの数と、使える文字（処理と同じ決まり）
+    for (var hi = 0; hi < c.length; hi++) {
+      var hk = c[hi];
+      var htags = tagsFor(hk);
+      var hmax = HT_SNS.filter(function (h) { return h.key === hk; })[0].max;
+      if (htags.length > hmax) {
+        MP.notice(hk + 'のハッシュタグは' + hmax + 'つまでです（今は' + htags.length + '個です）。\n⑧で' + hk + '用のチェックを外すか、タグを減らしてください（1つの欄に空白で区切って入れると、別のタグとして数えます）。');
+        return;
+      }
+      var hbad = htags.filter(function (t) { return !HASHTAG_OK.test(t) || Array.from(t).length > 30; })[0];
+      if (hbad !== undefined) {
+        MP.notice('ハッシュタグ「' + hbad + '」に、ハッシュタグに使えない文字（記号・絵文字など）があります。\n⑧で直してください。');
+        return;
+      }
+    }
+    if (!CAL.sel) { MP.notice('投稿日を選んでください。'); return; }
+    var hour = Number($('tg-time').value);
+    if (CAL.sel === todayYmd() && hour <= japanNow().h) {
+      MP.notice('選択した時間帯は既に過ぎています。\n投稿時間を選び直してください。');
+      updateTimeOptions();
+      return;
+    }
+    if (!isSelectable(CAL.sel)) {
+      MP.notice((RINFO && RINFO.withdrawing ? '退会のお申し込み中のため、予約できるのは' : '予約できるのは') + mdOf(lastReservable()) + 'までです。\n投稿日を選び直してください。');
+      return;
+    }
+    var q = quotaFor(CAL.sel);
+    if (q && q.remaining <= 0) {
+      MP.notice(mdOf(q.start) + '〜' + mdOf(q.end) + 'の予約枠（' + q.total + '件）を使い切っているため、この期間には予約できません。\n予約中の投稿をキャンセルすると、予約できるようになります。');
+      return;
+    }
+    // URL がある時は X に投稿できない（X だけの時は止める）。画像の無い Instagram は外す
+    var hasUrl = /https?:\/\//.test(ta.value);
+    var xOn = c.indexOf('X') !== -1, igOn = c.indexOf('Instagram') !== -1, thOn = c.indexOf('Threads') !== -1;
+    if (hasUrl && xOn && c.length === 1) {
+      MP.notice('投稿文にURLが含まれているため、Xへは投稿できません。\nXのみが選択されているため、このままでは予約できません。\nURLを削除するか、他のSNSも選択してください。');
+      return;
+    }
+    var xOut = hasUrl && xOn;
+    var igOut = igOn && snsImageKind('Instagram') === 'none';
+    var igWhy = igOut ? (IMG.state === 'trimmed' ? 'skip' : 'noimage') : '';
+    var targets = [];
+    if (xOn && !xOut) targets.push('X');
+    if (igOn && !igOut) targets.push('Instagram');
+    if (thOn) targets.push('Threads');
+    if (targets.some(function (k) { return totalFor(k) > st.charLimit; })) {
+      MP.notice(overText(Math.max.apply(null, targets.map(totalFor))));
+      return;
+    }
+    if (!targets.length) {
+      var why = [];
+      if (xOut) why.push('・Xは、投稿文にURLが含まれているため投稿できません。');
+      if (igOut) why.push(igWhy === 'skip' ? '・Instagramは、「画像なし」を選んだため投稿できません。' : '・Instagramは、画像が無いと投稿できません。');
+      MP.notice('投稿できるSNSがないため、このままでは予約できません。\n' + why.join('\n') + '\n内容を修正するか、他のSNSも選択してください。');
+      return;
+    }
+    var steps = Promise.resolve(true);
+    // 画像を選んでいない時（デモと同じ確かめ）
+    if (IMG.state === null) {
+      var note = igOut ? 'Instagramは画像が無いと投稿できないため、この予約はInstagramには反映されません（' + targets.join('・') + 'のみ投稿されます）。' : '';
+      if (PHOTO.url) note = '⑨で、SNSごとの画像の使い方（トリミング・そのまま使う）を決めていません。' + (note ? '\n' + note : '');
+      steps = steps.then(function () {
+        return MP.ask({ title: PHOTO.url ? '画像の使い方が決まっていません' : '画像が選択されていません', note: note, ok: '画像なしで進む', cancel: '画像を選ぶ' });
+      }).then(function (ok) { if (ok) { setPhoto(null); IMG.state = 'none'; renderImage(); } return ok; });
+    }
+    // 投稿文を作った後に画像が変わった時（2026年12月22日 Kenさん承認）
+    steps = steps.then(function (ok) {
+      if (!ok) return false;
+      if ($('tg-img-mismatch').classList.contains('tg-off')) return true;
+      return MP.ask({ title: '画像と投稿文が合っていない可能性があります', note: '投稿文は、前に選んだ画像をもとに作成しています。このまま予約しますか？', ok: 'このまま進む', cancel: '修正する' });
+    });
+    steps.then(function (ok) {
+      if (!ok) return;
+      openConfirm(targets, xOut, igWhy);
+    });
+  }
+  function openConfirm(targets, xOut, igWhy) {
+    // 予約番号は、内容が同じ間は変えない（通信が切れて押し直しても、予約が二重にならない）
+    var sig = JSON.stringify([CAL.sel, $('tg-time').value, $('tg-post').value, targets, targets.map(tagsFor), PHOTO.token, IMG.state, IMG.choice]);
+    if (sig !== REQUEST_SIG) { REQUEST_ID = null; REQUEST_SIG = sig; }
+    confirmedTargets = targets.slice();
+    $('tg-cf-sns').textContent = targets.join('・');
+    var notes = [];
+    if (xOut) notes.push('🐦 投稿文にURLが含まれているため、Xは自動的に除外されました。');
+    if (igWhy === 'noimage') notes.push('📱 画像が選択されていないため、Instagramは自動的に除外されました。');
+    if (igWhy === 'skip') notes.push('📱 Instagramは「画像なし」を選んだため、自動的に除外されました（Instagramは画像が無いと投稿できません）。');
+    $('tg-cf-note').textContent = notes.join('\n');
+    show('tg-cf-note', notes.length > 0);
+    var sel = $('tg-time');
+    $('tg-cf-date').textContent = mdOf(CAL.sel) + ' ' + sel.selectedOptions[0].textContent;
+    $('tg-cf-image').textContent = IMG.state === 'none' ? '画像なし' : IMG.state === 'raw' ? '元画像のまま'
+      : targets.map(function (k) { return k + '：' + CHOICE_LABEL[snsImageKind(k)]; }).join('／');
+    var q = quotaFor(CAL.sel);
+    $('tg-cf-remain').textContent = q ? q.remaining + '件／' + q.total + '件（' + mdOf(q.end) + 'まで）' : '確認中';
+    // SNSごとの見え方（画像・投稿文・ハッシュタグ・字数）。文字は textContent で入れる
+    var pv = $('tg-cf-pv');
+    pv.textContent = '';
+    var text = $('tg-post').value;
+    targets.forEach(function (k) {
+      var card = el('div', 'tg-pv-card');
+      var head = el('div', 'tg-pv-head');
+      head.appendChild(el('span', '', TRIM_CONFIG[k].label));
+      head.appendChild(el('span', 'tg-pv-count', totalFor(k) + '字'));
+      card.appendChild(head);
+      var src = snsImageSrc(k, snsImageKind(k));
+      if (src) { var box = el('div', 'tg-pv-img'); var im = el('img'); im.src = src; im.alt = ''; box.appendChild(im); card.appendChild(box); }
+      else card.appendChild(el('div', 'tg-pv-noimg', '画像なし'));
+      var body = el('div', 'tg-pv-text', text);
+      var tags = tagsFor(k);
+      if (tags.length) { body.appendChild(document.createTextNode('\n\n')); body.appendChild(el('span', 'tg-pv-tags', tags.map(function (t) { return '#' + t; }).join(' '))); }
+      card.appendChild(body);
+      pv.appendChild(card);
+    });
+    setPreviewOpen(false);
+    $('tg-confirm').classList.add('open');
+  }
+  // 画像を送る形（data:image/…;base64,…）にする。トリミングした画像はそのまま。元画像は1回だけ送り（original）、SNSごとに 'original' と書く
+  function imageRefFor(k) {
+    var kind = snsImageKind(k);
+    if (kind === 'trim') return IMG.results[k];
+    if (kind === 'original' && PHOTO.url) return 'original';
+    return null;
+  }
+  // 元画像：選んだファイルの中身をそのまま送る（JPEG・PNG で5MBまで）。それ以外の形や大きすぎる時は、長い辺4096pxまでの JPEG に描き直す
+  function originalData() {
+    if (ORIGINAL_DATA) return Promise.resolve(ORIGINAL_DATA);
+    return fetch(PHOTO.url).then(function (r) { return r.blob(); }).then(function (blob) {
+      if ((blob.type === 'image/jpeg' || blob.type === 'image/png') && blob.size <= IMAGE_SIZE_LIMIT_BYTES) {
+        return new Promise(function (ok, ng) { var fr = new FileReader(); fr.onload = function () { ok(String(fr.result)); }; fr.onerror = ng; fr.readAsDataURL(blob); });
+      }
+      var img = PHOTO.img;
+      var sc = Math.min(1, 4096 / Math.max(img.naturalWidth, img.naturalHeight));
+      var c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * sc); c.height = Math.round(img.naturalHeight * sc);
+      var ctx = c.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      var d = c.toDataURL('image/jpeg', 0.9);
+      if (d.length > IMAGE_SIZE_LIMIT_BYTES * 4 / 3) d = c.toDataURL('image/jpeg', 0.75);
+      return d;
+    }).then(function (d) { ORIGINAL_DATA = d; return d; });
+  }
+  var ORIGINAL_DATA = null;
+  var REQUEST_ID = null;
+  var REQUEST_SIG = null;
+  function newRequestId() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    var b = new Uint8Array(16); crypto.getRandomValues(b);
+    b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80;
+    var h = Array.prototype.map.call(b, function (x) { return (x + 256).toString(16).slice(1); }).join('');
+    return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
+  }
+  // 「予約を確定する」：画像を用意して送る。二重に押しても、同じ予約番号（requestId）なので予約は1つだけ
+  function executeReserve() {
+    if (reserveBusy) return;
+    reserveBusy = true;
+    $('tg-confirm').classList.remove('open');
+    var targets = confirmedTargets.slice();
+    var hasImage = targets.some(function (k) { return snsImageKind(k) !== 'none'; });
+    show('tg-reserving', true);
+    $('tg-reserving-text').textContent = hasImage ? '予約しています…（画像を保存するため、少し時間がかかります）' : '予約しています…';
+    if (!REQUEST_ID) REQUEST_ID = newRequestId();
+    var dateKey = CAL.sel;
+    var hourLabel = $('tg-time').selectedOptions[0].textContent;
+    var refs = targets.map(imageRefFor);
+    var needOriginal = refs.indexOf('original') !== -1;
+    (needOriginal ? originalData() : Promise.resolve(null)).then(function (orig) {
+      var imgs = refs;
+      var body = {
+        original: orig || undefined,
+        requestId: REQUEST_ID,
+        date: dateKey,
+        hour: Number($('tg-time').value),
+        text: $('tg-post').value,
+        purpose: purpose(),
+        imageMode: IMG.state === 'raw' ? 'raw' : (IMG.state === 'trimmed' && imgs.some(Boolean) ? 'trimmed' : (imgs.some(Boolean) ? 'raw' : 'none')),
+        posts: targets.map(function (k, i) { return { sns: k, hashtags: tagsFor(k), image: imgs[i] || null }; }),
+      };
+      return MPAPI.post('/reserve', body);
+    }).then(function (r) {
+      reserveBusy = false;
+      show('tg-reserving', false);
+      if (r.status === 200 && r.json && r.json.ok) {
+        REQUEST_ID = null; REQUEST_SIG = null;
+        resetAfterReserve(mdOf(dateKey) + ' ' + hourLabel + 'に、' + targets.join('・') + 'へ自動で投稿されます。');
+        return;
+      }
+      if (r.status === 503 && r.json && r.json.maintenance) { MP.showCover('maintenance', r.json.message); return; }
+      // 決まりに当たった時は、内容を直すので次は新しい予約番号にする
+      if (r.status === 400 || r.status === 409) REQUEST_ID = null;
+      MP.notice(r.status === 0 ? '通信がうまくいきませんでした。もう一度「予約を確定する」を押してください（予約が二重になることはありません）。'
+        : (r.json && r.json.message ? r.json.message : '予約できませんでした。時間をおいて、もう一度お試しください。'));
+      if (r.status === 409) refresh();
+    }).catch(function () {
+      reserveBusy = false;
+      show('tg-reserving', false);
+      MP.notice('予約できませんでした。もう一度お試しください。');
+    });
+  }
+  // 予約できたら、画面を最初の状態に戻して、完了の窓を出す（デモの resetAllForm と同じ）
+  function resetAfterReserve(msg) {
+    var box = form.parentNode;
+    if (PHOTO.url) URL.revokeObjectURL(PHOTO.url);
+    if (GEN_PHOTO && GEN_PHOTO.url && GEN_PHOTO.url !== PHOTO.url) URL.revokeObjectURL(GEN_PHOTO.url);
+    PHOTO = { url: null, img: null, token: ++PHOTO_SEQ, desc: '', state: '', pending: null };
+    GEN_PHOTO = null;
+    IMG = { state: null, results: {}, choice: {}, queue: [], idx: 0, ratio: null, frame: {}, scale: 1, confirming: false, lastGenToken: null };
+    ORIGINAL_DATA = null;
+    htOrder = { X: [], Instagram: [], Threads: [] };
+    CAL = { y: 0, m: 0, sel: null };
+    st.mode = ''; st.purpose = ''; st.snsInit = false;
+    form.remove();
+    form = null;
+    renderForm(box);
+    window.scrollTo(0, 0);
+    $('tg-done-msg').textContent = msg;
+    $('tg-done').classList.add('open');
   }
 
   function toggleCheck(b) {
