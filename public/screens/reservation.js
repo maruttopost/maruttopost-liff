@@ -404,7 +404,11 @@
     $('rs-pc-back').addEventListener('click', function () { ST.pcGo = null; $('rs-pc').classList.remove('open'); });
     $('rs-pc-go').addEventListener('click', function () { var go = ST.pcGo; ST.pcGo = null; $('rs-pc').classList.remove('open'); if (go) go(); });
     $('rs-done-close').addEventListener('click', function () { $('rs-done').classList.remove('open'); });
-    $('rs-detail').addEventListener('click', function (ev) { if (ev.target === $('rs-detail') && !ST.busy && !ST.saving) closeDetail(); });
+    $('rs-detail').addEventListener('click', function (ev) {
+      // 直している途中（本文・求人・画像）は、外側を押しても閉じない（入れた物が消えないように）
+      if (ev.target !== $('rs-detail') || ST.busy || ST.saving || RI.saving || $('rs-d-view').style.display === 'none') return;
+      closeDetail();
+    });
   }
   function openDetail(id) {
     var r = ST.items.filter(function (x) { return x.id === id; })[0];
@@ -515,7 +519,9 @@
       ok: '求人ではないので保存する', cancel: 'やめる',
     }) : Promise.resolve(true);
     ST.saving = true;
+    lockEdit(true);
     asked.then(function (go) {
+      if (!go) lockEdit(false);
       if (!go) { ST.saving = false; return; }
       var btn = r.purpose === 'recruit' ? $('rre-save') : $('rs-e-save');
       btn.disabled = true;
@@ -525,6 +531,7 @@
         return res.status === 200 && res.json && res.json.ok ? res.json : null;
       }, function () { return null; }).then(function (check) {
         ST.saving = false;
+        lockEdit(false);
         btn.textContent = '保存する';
         btn.disabled = false;
         if (r.purpose !== 'recruit') updateEdit();
@@ -592,9 +599,15 @@
     $('rs-pc').classList.add('open');
     return true;
   }
+  // 確かめ・保存の間は、入力欄を触れないようにする（送った文と画面の文がずれないように）
+  function lockEdit(on) {
+    if ($('rs-e-text')) $('rs-e-text').disabled = on;
+    if ($('rs-r-view')) $('rs-r-view').classList.toggle('rs-locked', on);
+  }
   function doSave(r, text) {
     if (ST.saving) return;
     ST.saving = true;
+    lockEdit(true);
     var rec = r.purpose === 'recruit';
     var btn = rec ? $('rre-save') : $('rs-e-save');
     var back = rec ? $('rre-back') : $('rs-e-back');
@@ -617,6 +630,7 @@
       ST.editError = '通信エラーが発生しました。もう一度お試しください。';
     }).then(function () {
       ST.saving = false;
+      lockEdit(false);
       btn.textContent = '保存する';
       btn.disabled = false;
       back.disabled = false;
@@ -760,7 +774,8 @@
   function riOriginalData() {
     if (RI.fromCurrent) return Promise.resolve(RI.currentData);
     var f = RI.file;
-    if (f && (f.type === 'image/jpeg' || f.type === 'image/png') && f.size <= IMAGE_MAX) {
+    // 3MBまでの JPG・PNG はそのまま。ほかは小さくする（投稿文作成と同じ）
+    if (f && (f.type === 'image/jpeg' || f.type === 'image/png') && f.size <= 3 * 1024 * 1024) {
       return new Promise(function (ok, ng) { var fr = new FileReader(); fr.onload = function () { ok(String(fr.result)); }; fr.onerror = ng; fr.readAsDataURL(f); });
     }
     var img = RI.img;
@@ -771,8 +786,8 @@
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, c.width, c.height);
     ctx.drawImage(img, 0, 0, c.width, c.height);
-    var d = c.toDataURL('image/jpeg', 0.9);
-    if (d.length > IMAGE_MAX * 4 / 3) d = c.toDataURL('image/jpeg', 0.75);
+    var d = c.toDataURL('image/jpeg', 0.85);
+    if (d.length > 3 * 1024 * 1024 * 4 / 3) d = c.toDataURL('image/jpeg', 0.7);
     return Promise.resolve(d);
   }
   function fingerprintOf(dataUrl) {

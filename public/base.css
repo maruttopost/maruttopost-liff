@@ -645,3 +645,5 @@ body.rs-bar-open .content { padding-bottom: 130px; }
 .ri-summary.warn { background: var(--c-caution-bg); color: var(--c-caution-text); border: 1px solid var(--c-caution-border); }
 #ri-preview .tg-img-src img { max-height: 220px; }
 .ri-or { font-size: 12px; color: var(--c-text-sub); text-align: center; margin: 8px 0 10px; }
+.rs-locked { pointer-events: none; opacity: 0.7; }
+.rs-locked .rs-e-btns { pointer-events: auto; opacity: 1; }

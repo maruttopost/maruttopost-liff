@@ -276,6 +276,9 @@
     var rw = T.ratio.free ? sw : T.ratio.w;
     var rh = T.ratio.free ? sh : T.ratio.h;
     var outH = Math.round(outW * rh / rw);
+    // 「自由」で縦に細長く切った時も大きくなりすぎないように、縦は横の基準の2倍までにする（形は変えない）
+    var maxH = outW * 2;
+    if (outH > maxH) { outW = Math.max(1, Math.round(outW * maxH / outH)); outH = maxH; }
     var c = document.createElement('canvas');
     c.width = outW; c.height = outH;
     c.getContext('2d').drawImage(T.img, sx, sy, sw, sh, 0, 0, outW, outH);

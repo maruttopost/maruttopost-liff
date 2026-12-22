@@ -1470,7 +1470,8 @@
   function originalData() {
     if (ORIGINAL_DATA) return Promise.resolve(ORIGINAL_DATA);
     return fetch(PHOTO.url).then(function (r) { return r.blob(); }).then(function (blob) {
-      if ((blob.type === 'image/jpeg' || blob.type === 'image/png') && blob.size <= IMAGE_SIZE_LIMIT_BYTES) {
+      // 3MBまでの JPG・PNG はそのまま。ほかは小さくする（予約の送り物が大きくなりすぎないように。元の画像はいつも送るため）
+      if ((blob.type === 'image/jpeg' || blob.type === 'image/png') && blob.size <= ORIGINAL_KEEP_BYTES) {
         return new Promise(function (ok, ng) { var fr = new FileReader(); fr.onload = function () { ok(String(fr.result)); }; fr.onerror = ng; fr.readAsDataURL(blob); });
       }
       var img = PHOTO.img;
@@ -1481,11 +1482,12 @@
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, c.width, c.height);
       ctx.drawImage(img, 0, 0, c.width, c.height);
-      var d = c.toDataURL('image/jpeg', 0.9);
-      if (d.length > IMAGE_SIZE_LIMIT_BYTES * 4 / 3) d = c.toDataURL('image/jpeg', 0.75);
+      var d = c.toDataURL('image/jpeg', 0.85);
+      if (d.length > ORIGINAL_KEEP_BYTES * 4 / 3) d = c.toDataURL('image/jpeg', 0.7);
       return d;
     }).then(function (d) { ORIGINAL_DATA = d; return d; });
   }
+  var ORIGINAL_KEEP_BYTES = 3 * 1024 * 1024;
   var ORIGINAL_DATA = null;
   var REQUEST_ID = null;
   var REQUEST_SIG = null;
