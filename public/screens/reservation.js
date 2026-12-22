@@ -318,6 +318,7 @@
       '<div class="rs-d-label">本文とハッシュタグ</div><div id="rs-d-posts"></div>' +
       '<div class="rs-d-lock" id="rs-d-lock"></div>' +
       '<button type="button" class="tg-modal-btn tg-modal-primary" id="rs-d-edit">投稿文を<wbr>修正する</button>' +
+      '<button type="button" class="tg-modal-btn tg-modal-primary" id="rs-d-image"></button>' +
       '<button type="button" class="tg-modal-btn rs-danger-btn" id="rs-d-cancel">予約を<wbr>キャンセルする</button>' +
       '<button type="button" class="tg-modal-btn tg-modal-cancel" id="rs-d-close">閉じる</button></div>' +
       // 投稿文の修正（5-2。デモの detail-edit と同じ文）
@@ -327,6 +328,22 @@
       '<div class="rs-e-count" id="rs-e-count"></div><div class="rs-e-error" id="rs-e-error"></div>' +
       '<div class="rs-e-btns"><button type="button" class="tg-modal-btn tg-modal-cancel" id="rs-e-back">やめる</button>' +
       '<button type="button" class="tg-modal-btn tg-modal-primary" id="rs-e-save">保存する</button></div></div>' +
+      // 画像の変更（5-2 後半。デモの detail-imgedit と同じ文。トリミングの画面は投稿文作成と同じ物を使う）
+      '<div id="rs-i-view" style="display:none"><div class="tg-modal-title" id="ri-title"></div>' +
+      '<div class="rs-e-note" id="ri-note"></div>' +
+      '<div class="tg-img-upload" id="ri-upload"><div class="tg-img-upload-icon">🖼️</div>' +
+      '<div class="tg-img-upload-text" id="ri-upload-text"></div>' +
+      '<div class="tg-photo-btns"><button type="button" class="tg-photo-btn" id="ri-pick">📁 フォルダから<wbr>選ぶ</button><button type="button" class="tg-photo-btn tg-photo-cam" id="ri-shoot">📷 写真を<wbr>撮る</button></div>' +
+      '<p class="tg-img-limit">JPG・PNG対応　5MBまで</p>' +
+      '<input type="file" id="ri-file" accept="image/jpeg,image/png" hidden><input type="file" id="ri-cam" accept="image/*" capture="environment" hidden></div>' +
+      '<div class="tg-img-preview tg-off" id="ri-preview"><div class="tg-img-src"><img id="ri-big" alt="選んだ画像"></div>' +
+      '<button type="button" class="tg-img-main-btn" id="ri-trim">✂️ SNSごとに<wbr>トリミングする</button>' +
+      '<button type="button" class="tg-small-btn tg-img-wide" id="ri-raw">トリミングせずに<wbr>そのまま<wbr>使う</button>' +
+      '<button type="button" class="tg-small-btn tg-img-wide" id="ri-reselect">📁 別の画像を<wbr>選び直す</button></div>' +
+      '<button type="button" class="tg-small-btn tg-img-wide tg-off" id="ri-remove">🚫 画像なしで<wbr>投稿する</button>' +
+      '<div class="ri-summary tg-off" id="ri-summary"></div><div class="rs-e-error" id="ri-error"></div>' +
+      '<div class="rs-e-btns"><button type="button" class="tg-modal-btn tg-modal-cancel" id="ri-back">やめる</button>' +
+      '<button type="button" class="tg-modal-btn tg-modal-primary" id="ri-save">保存する</button></div></div>' +
       // 人材募集の予約の修正（5-2 中。デモの detail-rcedit・投稿文作成の人材募集と同じ並べ方）
       '<div id="rs-r-view" style="display:none"><div class="tg-modal-title">求人の内容の修正</div>' +
       '<div class="rs-r-sec">登録している<wbr>情報</div>' +
@@ -379,6 +396,7 @@
     $('rs-e-text').addEventListener('input', updateEdit);
     $('rs-e-save').addEventListener('click', saveEdit);
     rreWire();
+    riWire();
     $('rs-pc-back').addEventListener('click', function () { ST.pcGo = null; $('rs-pc').classList.remove('open'); });
     $('rs-pc-go').addEventListener('click', function () { var go = ST.pcGo; ST.pcGo = null; $('rs-pc').classList.remove('open'); if (go) go(); });
     $('rs-done-close').addEventListener('click', function () { $('rs-done').classList.remove('open'); });
@@ -419,6 +437,8 @@
     setEditMode(false);
     show('rs-d-cancel', ok);
     show('rs-d-edit', ok); // 人材募集の予約は、人材募集の入力欄で直す
+    $('rs-d-image').textContent = r.hasImage ? '画像を変更する' : '画像を掲載する';
+    show('rs-d-image', ok);
     $('rs-d-lock').textContent = ok ? '' : '投稿予定時刻の' + EDIT_CUTOFF_MINUTES + '分前を過ぎたため、キャンセル・修正はできません。';
     show('rs-d-lock', !ok);
     $('rs-detail').classList.add('open');
@@ -447,6 +467,7 @@
     $('rs-d-view').style.display = mode ? 'none' : '';
     $('rs-e-view').style.display = mode === 'text' ? '' : 'none';
     $('rs-r-view').style.display = mode === 'recruit' ? '' : 'none';
+    $('rs-i-view').style.display = mode === 'image' ? '' : 'none';
     ST.editError = '';
     if (mode) $('rs-detail').querySelector('.tg-modal-box').scrollTop = 0;
   }
@@ -598,6 +619,67 @@
       if ($('rs-e-view').style.display !== 'none') updateEdit();
       if ($('rs-r-view').style.display !== 'none') $('rre-error').textContent = ST.editError || '';
     });
+  }
+
+  // ── 画像の変更（5-2 後半。デモの startImageReplace・updateReplaceSummary と同じ決まり・同じ文） ──
+  var IMAGE_MAX = 5 * 1024 * 1024;
+  var RI = { url: '', state: null, saving: false };
+  function riWire() {
+    $('rs-d-image').addEventListener('click', riStart);
+    $('ri-pick').addEventListener('click', function () { $('ri-file').click(); });
+    $('ri-shoot').addEventListener('click', function () { $('ri-cam').click(); });
+    $('ri-reselect').addEventListener('click', function () { $('ri-file').click(); });
+    ['ri-file', 'ri-cam'].forEach(function (id) { $(id).addEventListener('change', riOnFile); });
+    $('ri-raw').addEventListener('click', function () { if (!RI.url) return; RI.state = 'raw'; riSummary(); });
+    $('ri-trim').addEventListener('click', function () { if (!RI.url) return; MP.notice('トリミングの画面は、投稿文作成と同じ物を使います（作る時に入れます）。'); });
+    $('ri-remove').addEventListener('click', function () { riRelease(); RI.state = 'none'; show('ri-preview', false); show('ri-upload', true); riSummary(); });
+    $('ri-back').addEventListener('click', function () { if (!RI.saving) { riRelease(); setEditMode(false); } });
+    $('ri-save').addEventListener('click', function () { MP.notice('（画面見本）保存の後は「画像を変更しました。」と出します。'); });
+  }
+  function riRelease() { if (RI.url) { try { URL.revokeObjectURL(RI.url); } catch (e) { /* 無くてよい */ } } RI.url = ''; }
+  function riStart() {
+    var r = ST.detail;
+    if (!r) return;
+    if (!isEditable(r)) { MP.notice('投稿予定時刻の' + EDIT_CUTOFF_MINUTES + '分前を過ぎたため変更できません。'); show('rs-d-image', false); return; }
+    var hasIg = r.sns.indexOf('Instagram') !== -1;
+    riRelease();
+    RI.state = null;
+    $('ri-title').textContent = r.hasImage ? '画像の変更' : '画像の掲載';
+    $('ri-note').textContent = 'この予約の投稿先：' + r.sns.join('・') + '。' + (r.hasImage ? '新しい画像' : '掲載する画像') +
+      'を選んでください（投稿先ごとにトリミング・元画像・画像なしを選べます）。' + (hasIg && r.hasImage ? 'Instagramは画像が必須のため、画像を外すことはできません。' : '');
+    $('ri-upload-text').textContent = '画像を1枚選ぶと、SNSごとに合う形にトリミングできます。';
+    show('ri-upload', true);
+    show('ri-preview', false);
+    $('ri-remove').className = 'tg-small-btn tg-img-wide' + (hasIg || !r.hasImage ? ' tg-off' : '');
+    $('ri-error').textContent = '';
+    ['ri-file', 'ri-cam'].forEach(function (id) { $(id).value = ''; });
+    riSummary();
+    setEditMode('image');
+  }
+  function riOnFile(ev) {
+    var f = ev.target.files && ev.target.files[0];
+    ev.target.value = '';
+    if (!f) return;
+    if (f.size > IMAGE_MAX) { MP.notice('この写真は大きすぎるため、使えません。\n選んだ写真：' + (f.size / 1024 / 1024).toFixed(1) + 'MB（5MBまで使えます）\n別の写真を選んでください。'); return; }
+    riRelease();
+    RI.url = URL.createObjectURL(f);
+    RI.state = null;
+    $('ri-big').src = RI.url;
+    show('ri-upload', false);
+    $('ri-preview').className = 'tg-img-preview';
+    show('ri-preview', true);
+    riSummary();
+  }
+  function riSummary() {
+    var r = ST.detail;
+    var box = $('ri-summary');
+    var text = '';
+    if (RI.state === 'none') text = '🚫 画像を外して、画像なしで投稿します。';
+    else if (RI.state === 'raw') text = '🖼️ ' + (r && !r.hasImage ? '選んだ画像' : '新しい画像') + 'をトリミングせずに使います。';
+    box.textContent = text;
+    box.className = 'ri-summary ok' + (text ? '' : ' tg-off');
+    show('ri-raw', RI.state !== 'raw');
+    $('ri-save').disabled = !RI.state || RI.saving || !r;
   }
 
   // ── 人材募集の予約の修正（5-2 中。デモの rre*・投稿文作成の rc* と同じ決まり・同じ文） ──

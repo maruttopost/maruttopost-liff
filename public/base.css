@@ -639,3 +639,8 @@ body.rs-bar-open .content { padding-bottom: 130px; }
 .rs-r-sec { font-size: 13px; font-weight: 700; margin: 14px 0 6px; }
 .rs-r-meter { top: -20px; }
 .rs-r-preview { background: var(--c-bg); border: 1px solid var(--c-border); margin-bottom: 6px; }
+/* 画像の変更（5-2 後半） */
+.ri-summary { font-size: 12px; line-height: 1.7; border-radius: 8px; padding: 8px 10px; margin: 8px 0 4px; white-space: pre-line; }
+.ri-summary.ok { background: var(--c-checked-bg); color: var(--c-text); border: 1px solid var(--c-border); }
+.ri-summary.warn { background: var(--c-caution-bg); color: var(--c-caution-text); border: 1px solid var(--c-caution-border); }
+#ri-preview .tg-img-src img { max-height: 220px; }
