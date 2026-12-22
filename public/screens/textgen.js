@@ -1511,9 +1511,11 @@
     var refs = targets.map(imageRefFor);
     var needOriginal = refs.indexOf('original') !== -1;
     var useImage = IMG.state !== 'none' && !!PHOTO.url && refs.some(Boolean);
-    var origP = needOriginal ? originalData() : Promise.resolve(null);
+    // 元の画像は、画像を使う時はいつも送る（予約確認の「今の画像でトリミングし直す」に使う。5-2 後半・2026-12-23 Kenさん決定 A）。
+    // 「元画像のまま」のSNSが無い時は、用意できなくても予約は止めない
+    var origP = needOriginal ? originalData() : (useImage ? originalData().catch(function () { return null; }) : Promise.resolve(null));
     // 画像の指紋は、作れなくても予約は止めない
-    var fpP = (useImage ? (needOriginal ? origP : originalData()) : Promise.resolve(null))
+    var fpP = (useImage ? origP : Promise.resolve(null))
       .then(function (d) { return d ? fingerprintOf(d) : ''; }).catch(function () { return ''; });
     Promise.all([origP, fpP]).then(function (res) {
       var orig = res[0];

@@ -331,6 +331,8 @@
       // 画像の変更（5-2 後半。デモの detail-imgedit と同じ文。トリミングの画面は投稿文作成と同じ物を使う）
       '<div id="rs-i-view" style="display:none"><div class="tg-modal-title" id="ri-title"></div>' +
       '<div class="rs-e-note" id="ri-note"></div>' +
+      '<div class="tg-off" id="ri-retrim-area"><button type="button" class="tg-img-main-btn" id="ri-retrim">✂️ 今の画像で<wbr>トリミングし直す</button>' +
+      '<div class="ri-or">または、<wbr>新しい画像を<wbr>選んでください。</div></div>' +
       '<div class="tg-img-upload" id="ri-upload"><div class="tg-img-upload-icon">🖼️</div>' +
       '<div class="tg-img-upload-text" id="ri-upload-text"></div>' +
       '<div class="tg-photo-btns"><button type="button" class="tg-photo-btn" id="ri-pick">📁 フォルダから<wbr>選ぶ</button><button type="button" class="tg-photo-btn tg-photo-cam" id="ri-shoot">📷 写真を<wbr>撮る</button></div>' +
@@ -338,12 +340,14 @@
       '<input type="file" id="ri-file" accept="image/jpeg,image/png" hidden><input type="file" id="ri-cam" accept="image/*" capture="environment" hidden></div>' +
       '<div class="tg-img-preview tg-off" id="ri-preview"><div class="tg-img-src"><img id="ri-big" alt="選んだ画像"></div>' +
       '<button type="button" class="tg-img-main-btn" id="ri-trim">✂️ SNSごとに<wbr>トリミングする</button>' +
+      '<button type="button" class="tg-small-btn tg-img-wide tg-off" id="ri-redo">✂️ トリミングを<wbr>やり直す</button>' +
       '<button type="button" class="tg-small-btn tg-img-wide" id="ri-raw">トリミングせずに<wbr>そのまま<wbr>使う</button>' +
       '<button type="button" class="tg-small-btn tg-img-wide" id="ri-reselect">📁 別の画像を<wbr>選び直す</button></div>' +
       '<button type="button" class="tg-small-btn tg-img-wide tg-off" id="ri-remove">🚫 画像なしで<wbr>投稿する</button>' +
       '<div class="ri-summary tg-off" id="ri-summary"></div><div class="rs-e-error" id="ri-error"></div>' +
       '<div class="rs-e-btns"><button type="button" class="tg-modal-btn tg-modal-cancel" id="ri-back">やめる</button>' +
       '<button type="button" class="tg-modal-btn tg-modal-primary" id="ri-save">保存する</button></div></div>' +
+      '<div class="tg-reserving tg-off" id="ri-busy"><div class="tg-reserving-box"><div class="tg-spin"></div><div class="rs-pre" id="ri-busy-text"></div></div></div>' +
       // 人材募集の予約の修正（5-2 中。デモの detail-rcedit・投稿文作成の人材募集と同じ並べ方）
       '<div id="rs-r-view" style="display:none"><div class="tg-modal-title">求人の内容の修正</div>' +
       '<div class="rs-r-sec">登録している<wbr>情報</div>' +
@@ -443,7 +447,7 @@
     show('rs-d-lock', !ok);
     $('rs-detail').classList.add('open');
   }
-  function closeDetail() { if (ST.busy || ST.saving) return; $('rs-detail').classList.remove('open'); ST.detail = null; }
+  function closeDetail() { if (ST.busy || ST.saving || RI.saving) return; riReset(); $('rs-detail').classList.remove('open'); ST.detail = null; }
 
   // ── 投稿文の修正（5-2。デモの startEditReservation・updateEditCounts・saveEditReservation と同じ決まり・同じ文） ──
   var JOB_WORDS = ['求人', 'スタッフ募集', '従業員募集', 'アルバイト', 'パート募集', 'パートさん', 'パートスタッフ', '正社員', '契約社員', '時給', '日給', '月給', '採用情報', '採用中', '応募資格', '未経験歓迎', '一緒に働'];
@@ -621,65 +625,253 @@
     });
   }
 
-  // ── 画像の変更（5-2 後半。デモの startImageReplace・updateReplaceSummary と同じ決まり・同じ文） ──
+  // ── 画像の変更（5-2 後半。デモの startImageReplace・updateReplaceSummary・saveImageReplace と同じ決まり・同じ文） ──
+  // ・トリミングの画面は投稿文作成と同じ共通の部品（trim.js）。元の画像は予約の時に残している（2026-12-23 Kenさん決定 A）。
   var IMAGE_MAX = 5 * 1024 * 1024;
-  var RI = { url: '', state: null, saving: false };
+  var CHOICE_LABEL = { trim: 'トリミング', original: '元画像のまま', none: '画像なし' };
+  var RI = { file: null, url: '', img: null, fromCurrent: false, currentData: '', state: null, results: {}, choice: {}, token: 0, saving: false };
   function riWire() {
     $('rs-d-image').addEventListener('click', riStart);
     $('ri-pick').addEventListener('click', function () { $('ri-file').click(); });
     $('ri-shoot').addEventListener('click', function () { $('ri-cam').click(); });
     $('ri-reselect').addEventListener('click', function () { $('ri-file').click(); });
     ['ri-file', 'ri-cam'].forEach(function (id) { $(id).addEventListener('change', riOnFile); });
-    $('ri-raw').addEventListener('click', function () { if (!RI.url) return; RI.state = 'raw'; riSummary(); });
-    $('ri-trim').addEventListener('click', function () { if (!RI.url) return; MP.notice('トリミングの画面は、投稿文作成と同じ物を使います（作る時に入れます）。'); });
-    $('ri-remove').addEventListener('click', function () { riRelease(); RI.state = 'none'; show('ri-preview', false); show('ri-upload', true); riSummary(); });
-    $('ri-back').addEventListener('click', function () { if (!RI.saving) { riRelease(); setEditMode(false); } });
-    $('ri-save').addEventListener('click', function () { MP.notice('（画面見本）保存の後は「画像を変更しました。」と出します。'); });
+    $('ri-raw').addEventListener('click', function () { if (!RI.img) return; RI.results = {}; RI.choice = {}; RI.state = 'raw'; riSummary(); });
+    $('ri-trim').addEventListener('click', riTrim);
+    $('ri-redo').addEventListener('click', riTrim);
+    $('ri-retrim').addEventListener('click', riFromCurrent);
+    $('ri-remove').addEventListener('click', function () { riReset(); RI.state = 'none'; riSummary(); });
+    $('ri-back').addEventListener('click', function () { if (!RI.saving) { riReset(); setEditMode(false); } });
+    $('ri-save').addEventListener('click', riSave);
   }
-  function riRelease() { if (RI.url) { try { URL.revokeObjectURL(RI.url); } catch (e) { /* 無くてよい */ } } RI.url = ''; }
+  function riReset() {
+    if (RI.url) { try { URL.revokeObjectURL(RI.url); } catch (e) { /* 無くてよい */ } }
+    RI.file = null; RI.url = ''; RI.img = null; RI.fromCurrent = false; RI.currentData = ''; RI.state = null; RI.results = {}; RI.choice = {};
+    RI.token++;
+    if (window.MPTrim && MPTrim.isOpen()) MPTrim.cancel();
+    show('ri-preview', false);
+    show('ri-upload', true);
+    $('ri-error').textContent = '';
+  }
   function riStart() {
     var r = ST.detail;
     if (!r) return;
     if (!isEditable(r)) { MP.notice('投稿予定時刻の' + EDIT_CUTOFF_MINUTES + '分前を過ぎたため変更できません。'); show('rs-d-image', false); return; }
     var hasIg = r.sns.indexOf('Instagram') !== -1;
-    riRelease();
-    RI.state = null;
+    riReset();
     $('ri-title').textContent = r.hasImage ? '画像の変更' : '画像の掲載';
-    $('ri-note').textContent = 'この予約の投稿先：' + r.sns.join('・') + '。' + (r.hasImage ? '新しい画像' : '掲載する画像') +
+    $('ri-note').textContent = 'この予約の投稿先：' + r.sns.join('・') + '。' + (r.hasImage ? '今の画像でトリミングし直すか、新しい画像' : '掲載する画像') +
       'を選んでください（投稿先ごとにトリミング・元画像・画像なしを選べます）。' + (hasIg && r.hasImage ? 'Instagramは画像が必須のため、画像を外すことはできません。' : '');
     $('ri-upload-text').textContent = '画像を1枚選ぶと、SNSごとに合う形にトリミングできます。';
-    show('ri-upload', true);
-    show('ri-preview', false);
+    $('ri-retrim-area').className = r.hasOriginal ? '' : 'tg-off';
     $('ri-remove').className = 'tg-small-btn tg-img-wide' + (hasIg || !r.hasImage ? ' tg-off' : '');
-    $('ri-error').textContent = '';
     ['ri-file', 'ri-cam'].forEach(function (id) { $(id).value = ''; });
     riSummary();
     setEditMode('image');
   }
-  function riOnFile(ev) {
-    var f = ev.target.files && ev.target.files[0];
-    ev.target.value = '';
-    if (!f) return;
-    if (f.size > IMAGE_MAX) { MP.notice('この写真は大きすぎるため、使えません。\n選んだ写真：' + (f.size / 1024 / 1024).toFixed(1) + 'MB（5MBまで使えます）\n別の写真を選んでください。'); return; }
-    riRelease();
-    RI.url = URL.createObjectURL(f);
-    RI.state = null;
-    $('ri-big').src = RI.url;
+  function riLoaded(img, url) {
+    RI.img = img;
+    $('ri-big').src = url;
     show('ri-upload', false);
     $('ri-preview').className = 'tg-img-preview';
     show('ri-preview', true);
     riSummary();
   }
+  function riOnFile(ev) {
+    var f = ev.target.files && ev.target.files[0];
+    ev.target.value = ''; // 同じ写真をもう一度選んでも、ここを通るようにする
+    if (!f) return;
+    if (f.size > IMAGE_MAX) { MP.notice('この写真は大きすぎるため、使えません。\n選んだ写真：' + (f.size / 1024 / 1024).toFixed(1) + 'MB（5MBまで使えます）\n別の写真を選んでください。'); return; }
+    riReset();
+    var token = RI.token;
+    RI.file = f;
+    RI.url = URL.createObjectURL(f);
+    var img = new Image();
+    img.onload = function () { if (token === RI.token) riLoaded(img, RI.url); };
+    img.onerror = function () { if (token === RI.token) { riReset(); MP.notice('画像を開けませんでした。別の画像を選んでください。'); } };
+    img.src = RI.url;
+  }
+  // 今の画像（予約の時に残した元の画像）を受け取って、SNSごとのトリミングをやり直す
+  function riFromCurrent() {
+    var r = ST.detail;
+    if (!r || RI.saving) return;
+    riReset();
+    var token = RI.token;
+    riBusy('今の画像を読み込んでいます…');
+    MPAPI.get('/reservations/original?id=' + encodeURIComponent(r.id)).then(function (res) {
+      if (token !== RI.token) return;
+      var d = res.status === 200 && res.json && typeof res.json.dataUrl === 'string' ? res.json.dataUrl : '';
+      if (!/^data:image\/(jpeg|png);base64,/.test(d)) { riBusy(''); $('ri-error').textContent = (res.json && res.json.message) || '今の画像を読み込めませんでした。もう一度お試しください。'; return; }
+      var img = new Image();
+      img.onload = function () {
+        if (token !== RI.token) return;
+        riBusy('');
+        RI.fromCurrent = true;
+        RI.currentData = d;
+        riLoaded(img, d);
+        riTrim();
+      };
+      img.onerror = function () { if (token === RI.token) { riBusy(''); $('ri-error').textContent = '今の画像を読み込めませんでした。もう一度お試しください。'; } };
+      img.src = d;
+    }, function () { if (token === RI.token) { riBusy(''); $('ri-error').textContent = '今の画像を読み込めませんでした。通信の状態を確認して、もう一度お試しください。'; } });
+  }
+  function riTrim() {
+    var r = ST.detail;
+    if (!r || !RI.img || RI.saving) return;
+    var token = RI.token;
+    MPTrim.open({
+      img: RI.img,
+      queue: r.sns,
+      isAlive: function () { return token === RI.token && !!RI.img; },
+      onDone: function (results, choice) { RI.results = results; RI.choice = choice; RI.state = 'trimmed'; riSummary(); },
+      onCancel: function () { RI.results = {}; RI.choice = {}; if (RI.state === 'trimmed') RI.state = null; riSummary(); },
+    });
+  }
+  function kindFor(sns) { return RI.state === 'raw' ? 'original' : RI.state === 'trimmed' ? (RI.choice[sns] || 'none') : 'none'; }
+  function riAllNone() { var r = ST.detail; return RI.state === 'trimmed' && !!r && r.sns.every(function (k) { return kindFor(k) === 'none'; }); }
   function riSummary() {
     var r = ST.detail;
     var box = $('ri-summary');
     var text = '';
-    if (RI.state === 'none') text = '🚫 画像を外して、画像なしで投稿します。';
-    else if (RI.state === 'raw') text = '🖼️ ' + (r && !r.hasImage ? '選んだ画像' : '新しい画像') + 'をトリミングせずに使います。';
+    var ok = false;
+    var warn = false;
+    if (RI.state === 'none') { text = '🚫 画像を外して、画像なしで投稿します。'; ok = true; }
+    else if (RI.state === 'raw') { text = '🖼️ ' + (r && !r.hasImage ? '選んだ画像' : '新しい画像') + 'をトリミングせずに使います。'; ok = true; }
+    else if (RI.state === 'trimmed' && r) {
+      text = r.sns.map(function (k) { return MPTrim.CONFIG[k].label + '：' + CHOICE_LABEL[kindFor(k)]; }).join('\n');
+      ok = true;
+      var none = r.sns.filter(function (k) { return kindFor(k) === 'none'; });
+      if (none.indexOf('Instagram') !== -1) { text += '\nInstagram宛ての予約は画像が必要です。Instagramは「トリミングする」か「元画像」を選んでください。'; ok = false; warn = true; }
+      else if (none.length) { text += '\n' + none.map(function (k) { return MPTrim.CONFIG[k].label; }).join('・') + ' は画像なしで投稿されます。'; warn = true; }
+    }
     box.textContent = text;
-    box.className = 'ri-summary ok' + (text ? '' : ' tg-off');
+    box.className = 'ri-summary ' + (warn ? 'warn' : 'ok') + (text ? '' : ' tg-off');
+    // 選び終わった後は、同じことをもう一度するボタンを出さない
+    show('ri-trim', RI.state !== 'trimmed');
+    $('ri-redo').className = 'tg-small-btn tg-img-wide' + (RI.state === 'trimmed' ? '' : ' tg-off');
     show('ri-raw', RI.state !== 'raw');
-    $('ri-save').disabled = !RI.state || RI.saving || !r;
+    $('ri-save').disabled = !ok || RI.saving || !r;
+  }
+  function riBusy(text) {
+    $('ri-busy-text').textContent = text;
+    $('ri-busy').className = 'tg-reserving' + (text ? '' : ' tg-off');
+  }
+  // 元の画像のデータ（JPG・PNG で5MBまでなら、そのまま。ほかは長い辺4096pxまでの JPEG にする。投稿文作成の originalData と同じ）
+  function riOriginalData() {
+    if (RI.fromCurrent) return Promise.resolve(RI.currentData);
+    var f = RI.file;
+    if (f && (f.type === 'image/jpeg' || f.type === 'image/png') && f.size <= IMAGE_MAX) {
+      return new Promise(function (ok, ng) { var fr = new FileReader(); fr.onload = function () { ok(String(fr.result)); }; fr.onerror = ng; fr.readAsDataURL(f); });
+    }
+    var img = RI.img;
+    var sc = Math.min(1, 4096 / Math.max(img.naturalWidth, img.naturalHeight));
+    var c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * sc); c.height = Math.round(img.naturalHeight * sc);
+    var ctx = c.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(img, 0, 0, c.width, c.height);
+    var d = c.toDataURL('image/jpeg', 0.9);
+    if (d.length > IMAGE_MAX * 4 / 3) d = c.toDataURL('image/jpeg', 0.75);
+    return Promise.resolve(d);
+  }
+  function fingerprintOf(dataUrl) {
+    try {
+      var m = String(dataUrl || '').match(/^data:[^;]+;base64,(.+)$/);
+      if (!m || !window.crypto || !crypto.subtle) return Promise.resolve('');
+      var bin = atob(m[1]);
+      var bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return crypto.subtle.digest('SHA-256', bytes).then(function (d) {
+        return Array.prototype.map.call(new Uint8Array(d), function (b) { return (b < 16 ? '0' : '') + b.toString(16); }).join('');
+      }).catch(function () { return ''; });
+    } catch (e) { return Promise.resolve(''); }
+  }
+  // AIに見せる画像（長い辺1024pxの JPEG。投稿文作成の resizePhotoForAi と同じ）
+  function riSmall() {
+    var img = RI.img;
+    var sc = Math.min(1, 1024 / Math.max(img.naturalWidth, img.naturalHeight));
+    var c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(img.naturalWidth * sc)); c.height = Math.max(1, Math.round(img.naturalHeight * sc));
+    var ctx = c.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.85);
+  }
+  // 「保存する」：新しい画像の時は、先に投稿の内容を確かめる（同じ画像のくり返しなど。直している予約は比べる相手から外す）
+  function riSave() {
+    var r = ST.detail;
+    if (!r || RI.saving || !RI.state) return;
+    var newImage = RI.state !== 'none' && !riAllNone() && !RI.fromCurrent && !!RI.img;
+    if (!newImage) { riDoSave(); return; }
+    RI.saving = true;
+    var btn = $('ri-save');
+    btn.disabled = true;
+    btn.textContent = '確認中…';
+    riOriginalData().then(fingerprintOf).catch(function () { return ''; }).then(function (fp) {
+      var small = '';
+      try { small = riSmall(); } catch (e) { small = ''; }
+      return MPAPI.post('/reserve/check', { text: r.text, sns: r.sns, date: r.date, hour: r.hour, fingerprint: fp, image: small, excludeId: r.id }).then(function (res) {
+        return res.status === 200 && res.json && res.json.ok ? res.json : null;
+      }, function () { return null; });
+    }).then(function (check) {
+      RI.saving = false;
+      btn.textContent = '保存する';
+      riSummary();
+      if (showCheck(check, riDoSave)) return;
+      riDoSave();
+    });
+  }
+  function riDoSave() {
+    var r = ST.detail;
+    if (!r || RI.saving || !RI.state) return;
+    RI.saving = true;
+    riSummary();
+    $('ri-back').disabled = true;
+    riBusy('画像を保存しています…\n画面を閉じずにお待ちください。');
+    var allNone = RI.state === 'none' || riAllNone();
+    var kinds = r.sns.map(kindFor);
+    var needOriginal = !allNone && !RI.fromCurrent;
+    var origP = needOriginal ? riOriginalData() : Promise.resolve(null);
+    var fpP = needOriginal ? origP.then(fingerprintOf).catch(function () { return ''; }) : Promise.resolve('');
+    Promise.all([origP, fpP]).then(function (res) {
+      var body = {
+        id: r.id,
+        mode: allNone ? 'none' : (RI.state === 'raw' ? 'raw' : 'trimmed'),
+        keepOriginal: !allNone && RI.fromCurrent,
+        original: needOriginal ? res[0] : undefined,
+        fingerprint: res[1] || undefined,
+        posts: r.sns.map(function (k, i) {
+          var kind = allNone ? 'none' : kinds[i];
+          return { sns: k, image: kind === 'none' ? null : kind === 'original' ? 'original' : RI.results[k] };
+        }),
+      };
+      return MPAPI.post('/reservations/image', body);
+    }).then(function (res) {
+      if (res && res.status === 200 && res.json && res.json.ok) {
+        var had = r.hasImage;
+        var has = !!res.json.hasImage;
+        RI.saving = false;
+        riBusy('');
+        $('ri-back').disabled = false;
+        riReset();
+        $('rs-detail').classList.remove('open');
+        ST.detail = null;
+        MP.notice(has ? (had ? '画像を変更しました。' : '画像を掲載しました。') : (had ? '画像を外しました。' : '画像なしのまま保存しました。'));
+        reload();
+        return;
+      }
+      $('ri-error').textContent = (res && res.json && res.json.message) || '画像を変更できませんでした。もう一度お試しください。';
+    }, function () {
+      $('ri-error').textContent = '通信エラーが発生しました。もう一度お試しください。';
+    }).then(function () {
+      if (!RI.saving) return;
+      RI.saving = false;
+      riBusy('');
+      $('ri-back').disabled = false;
+      riSummary();
+    });
   }
 
   // ── 人材募集の予約の修正（5-2 中。デモの rre*・投稿文作成の rc* と同じ決まり・同じ文） ──
