@@ -11,7 +11,8 @@
   var SNS_TAG = { X: { cls: 'rs-tag-x', label: 'X' }, Instagram: { cls: 'rs-tag-ig', label: 'IG' }, Threads: { cls: 'rs-tag-th', label: 'TH' } };
   var DAY_NAMES = ['日', '月', '火', '水', '木', '金', '土'];
 
-  var ST = { view: 'list', items: null, now: 0, clockOffset: 0, sel: {}, cal: { y: 0, m: 0, sel: null }, detail: null, busy: false };
+  var ST = { view: 'list', items: null, clockOffset: 0, sel: {}, cal: { y: 0, m: 0, sel: null }, detail: null, busy: false, asking: false, gen: 0 };
+  var BULK_CHUNK = 50; // デモの BULK_CANCEL_CHUNK と同じ（50件ずつ順に送る）
   var root = null;
 
   function $(id) { return document.getElementById(id); }
@@ -85,27 +86,33 @@
   }
 
   // ── 画面 ──
+  // 読み込みの途中でほかの画面・タブに移った時は、届いた答えを使わない
+  function stale(gen) { var c = MP.current(); return gen !== ST.gen || c.screen !== 'reservation' || c.tab !== 'res'; }
   function render(box) {
     root = box;
+    var gen = ++ST.gen;
     ST.sel = {};
-    var me = null;
+    ST.items = null;
+    updateBar();
     box.appendChild(el('div', 'loading', '読み込んでいます。'));
+    var sent = Date.now();
     Promise.all([MPAPI.me(), MPAPI.get('/reservations')]).then(function (res) {
-      if (root !== box) return;
-      me = res[0];
+      if (stale(gen)) return;
+      var me = res[0];
       var r = res[1];
       box.textContent = '';
       var code = me && me.plan ? me.plan.code : '';
-      if (r.status === 403 || code === 'TRIAL') { gate(box); return; }
+      if ((r.status === 403 && r.json && r.json.error === 'plan_required') || code === 'TRIAL') { gate(box); return; }
       if (r.status !== 200 || !r.json || !Array.isArray(r.json.items)) {
         box.appendChild(el('div', 'card error-card', '予約一覧を取得できませんでした。「🔄 更新」を押して、もう一度お試しください。'));
         return;
       }
-      if (typeof r.json.now === 'number') ST.clockOffset = r.json.now - Date.now();
+      // 端末の時計のずれ（行きと帰りの真ん中で比べる）
+      if (typeof r.json.now === 'number') ST.clockOffset = r.json.now - Math.round((sent + Date.now()) / 2);
       ST.items = r.json.items;
       build(box);
     }, function () {
-      if (root !== box) return;
+      if (stale(gen)) return;
       box.textContent = '';
       box.appendChild(el('div', 'card error-card', '予約一覧を取得できませんでした。「🔄 更新」を押して、もう一度お試しください。'));
     });
@@ -275,12 +282,12 @@
     }
     updateBar();
   }
-  function selectedIds() { return ST.items ? ST.items.filter(function (r) { return ST.sel[r.id]; }).map(function (r) { return r.id; }) : []; }
+  function selectedIds() { return ST.items ? ST.items.filter(function (r) { return ST.sel[r.id] && isEditable(r); }).map(function (r) { return r.id; }) : []; }
   function updateBar() {
     var bar = $('rs-bar');
     if (!bar) return;
     var here = MP.current();
-    var on = !!root && root.isConnected && here.screen === 'reservation' && here.tab === 'res' && ST.view === 'list' && ST.items && ST.items.length > 0;
+    var on = !!$('rs-main') && here.screen === 'reservation' && here.tab === 'res' && ST.view === 'list' && !!ST.items && ST.items.length > 0;
     bar.classList.toggle('show', on);
     document.body.classList.toggle('rs-bar-open', on);
     var n = selectedIds().length;
@@ -361,45 +368,52 @@
   }
   function closeDetail() { if (ST.busy) return; $('rs-detail').classList.remove('open'); ST.detail = null; }
 
-  // ── キャンセル ──
+  // ── キャンセル（デモの executeCancel・executeBulkCancel と同じ文） ──
+  function askCancel(o) {
+    if (ST.busy || ST.asking) return Promise.resolve(false);
+    ST.asking = true;
+    return MP.ask(o).then(function (yes) { ST.asking = false; return yes && !ST.busy; });
+  }
   function cancelOne() {
     var r = ST.detail;
-    if (!r || ST.busy) return;
+    if (!r || ST.busy || ST.asking) return;
     if (!isEditable(r)) { MP.notice('投稿予定時刻の' + EDIT_CUTOFF_MINUTES + '分前を過ぎたため変更できません。'); return; }
-    MP.ask({ title: '予約をキャンセルしますか？', note: whenLabel(r) + 'の予約をキャンセルします。\n予約枠が1件戻ります。', ok: '予約をキャンセルする', danger: true }).then(function (yes) {
+    askCancel({ title: '予約をキャンセルしますか？', note: whenLabel(r) + 'の予約をキャンセルします。\n予約枠が1件戻ります。', ok: '予約をキャンセルする', danger: true }).then(function (yes) {
       if (!yes) return;
       send([r.id]).then(function (res) {
-        if (!res) return;
         if (res.cancelled.length === 1) {
           $('rs-detail').classList.remove('open'); ST.detail = null;
           done('予約をキャンセルしました。', '予約枠が1件戻りました。');
+        } else if (res.stopped) {
+          MP.notice('通信エラーが発生しました。もう一度お試しください。');
         } else {
-          MP.notice(res.failed[0] ? res.failed[0].message : 'キャンセルに失敗しました。もう一度お試しください。');
+          MP.notice(res.messages[0] || 'キャンセルに失敗しました。もう一度お試しください。');
         }
       });
     });
   }
   function bulkCancel() {
     var ids = selectedIds();
-    if (!ids.length || ST.busy) return;
-    MP.ask({ title: '予約をキャンセルしますか？', note: '選んだ' + ids.length + '件の予約をキャンセルします。\n予約枠が' + ids.length + '件戻ります。', ok: '予約をキャンセルする', danger: true }).then(function (yes) {
+    if (!ids.length || ST.busy || ST.asking) return;
+    askCancel({ title: '予約をキャンセルしますか？', note: '選んだ' + ids.length + '件の予約をキャンセルします。\n予約枠が' + ids.length + '件戻ります。', ok: '予約をキャンセルする', danger: true }).then(function (yes) {
       if (!yes) return;
       send(ids).then(function (res) {
-        if (!res) return;
         var n = res.cancelled.length;
-        if (n === ids.length) { done(n + '件の予約をキャンセルしました。', '予約枠が' + n + '件戻りました。'); return; }
+        if (n === ids.length) { done('予約をキャンセルしました。', n + '件の予約をキャンセルしました。\n予約枠が' + n + '件戻りました。'); return; }
         var lines = [];
-        if (n) lines.push(n + '件の予約をキャンセルしました。\n予約枠が' + n + '件戻りました。');
-        if (res.failed.length) {
-          lines.push(res.failed.length + '件はキャンセルできませんでした。');
-          res.failed.forEach(function (f) { lines.push('・' + f.message); });
+        if (res.stopped) lines.push('通信エラーが発生しました。');
+        if (n) lines.push(n + '件の予約をキャンセルしました。');
+        if (res.stopped) lines.push('残りの予約は、キャンセルできていない可能性があります。一覧を確認してから、もう一度お試しください。');
+        if (res.failedCount) {
+          lines.push(res.failedCount + '件はキャンセルできませんでした。');
+          res.messages.forEach(function (m) { lines.push(m); });
         }
-        if (res.unknown) lines.push('残りの予約は、キャンセルできていない可能性があります。一覧を確認してから、もう一度お試しください。');
         MP.notice(lines.join('\n'));
       });
     });
   }
-  // 送る（答え：{ cancelled:[id], failed:[{id,message}], unknown } か、送れなかった時 null）
+  // 50件ずつ順に送る（自動の再試行はしない。送れなかった時はそこで止める）。
+  // 答え：{ cancelled:[id], failedCount, messages:[重ならない理由], stopped }
   function send(ids) {
     ST.busy = true;
     updateBar();
@@ -409,23 +423,30 @@
     cb.appendChild(el('div', 'rs-pre', 'キャンセルしています…\n画面を閉じずにお待ちください。'));
     cover.appendChild(cb);
     document.body.appendChild(cover);
-    return MPAPI.post('/reservations/cancel', { ids: ids }).then(function (r) {
-      return r;
-    }, function () { return null; }).then(function (r) {
+    var out = { cancelled: [], failedCount: 0, messages: [], stopped: false };
+    var chunks = [];
+    for (var i = 0; i < ids.length; i += BULK_CHUNK) chunks.push(ids.slice(i, i + BULK_CHUNK));
+    var chain = Promise.resolve();
+    chunks.forEach(function (part) {
+      chain = chain.then(function () {
+        if (out.stopped) return;
+        return MPAPI.post('/reservations/cancel', { ids: part }).then(function (r) {
+          if (!r || r.status !== 200 || !r.json || !Array.isArray(r.json.cancelled)) { out.stopped = true; return; }
+          out.cancelled = out.cancelled.concat(r.json.cancelled);
+          (Array.isArray(r.json.failed) ? r.json.failed : []).forEach(function (f) {
+            out.failedCount++;
+            if (f && f.message && out.messages.indexOf(f.message) === -1) out.messages.push(f.message);
+          });
+        });
+      });
+    });
+    return chain.then(function () {
       ST.busy = false;
       cover.remove();
-      if (!r || r.status !== 200 || !r.json || !Array.isArray(r.json.cancelled)) {
-        MP.notice(ids.length > 1
-          ? '残りの予約は、キャンセルできていない可能性があります。一覧を確認してから、もう一度お試しください。'
-          : '通信エラーが発生しました。もう一度お試しください。');
-        reload();
-        return null;
-      }
-      var res = { cancelled: r.json.cancelled, failed: Array.isArray(r.json.failed) ? r.json.failed : [], unknown: false };
       ST.sel = {};
-      if (res.cancelled.length) reload();
-      else updateBar();
-      return res;
+      // キャンセルできた時・断られた時・途中で止まった時は、一覧と残り予約枠を取り直す（投稿済みなどの予約を外すため）
+      reload();
+      return out;
     });
   }
   function done(title, text) {
@@ -437,13 +458,13 @@
   // 一覧と上の帯（残り予約枠）を取り直す
   function reload() {
     var here = MP.current();
-    if (here.screen === 'reservation' && here.tab === 'res') MP.go('reservation', 'res');
-    MPAPI.me().then(function (me) { if (me) MP.setSubbar(me); }, function () {});
+    if (here.screen === 'reservation' && here.tab === 'res') MP.go('reservation', 'res'); // 画面を作り直す時に上の帯も読み直す
+    else MPAPI.me();
   }
 
-  // ほかの画面・タブに移ったら帯を隠す
-  window.addEventListener('hashchange', updateBar);
-  document.addEventListener('click', function () { setTimeout(updateBar, 0); }, true);
+  // ほかの画面・タブに移ったら（中身が入れ替わったら）帯を隠す
+  var contentBox = document.getElementById('content');
+  if (contentBox && window.MutationObserver) new MutationObserver(function () { updateBar(); }).observe(contentBox, { childList: true });
 
   MP.register('reservation/res', render);
 })();
