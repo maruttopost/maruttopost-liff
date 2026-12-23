@@ -615,7 +615,7 @@ textarea.tg-in { resize: vertical; line-height: 1.6; }
 .rs-bar.show { display: flex; }
 .rs-bar-btn { flex: 1; padding: 10px 0; border-radius: 8px; border: 1px solid var(--c-border); background: var(--c-surface); color: var(--c-text); font-size: 13px; font-weight: 700; font-family: inherit; cursor: pointer; }
 .rs-bar-btn:disabled { opacity: 0.4; cursor: default; }
-.rs-bar-danger { flex: 1.6; background: var(--c-danger); border-color: var(--c-danger); color: var(--c-on-primary); }
+.rs-bar-danger { flex: 2.2; padding: 6px 4px; line-height: 1.35; white-space: pre-line; background: var(--c-danger); border-color: var(--c-danger); color: var(--c-on-primary); }
 body.rs-bar-open .content { padding-bottom: 130px; }
 .rs-d-label { font-size: 12px; font-weight: 700; color: var(--c-text-sub); margin: 0 0 6px; }
 .rs-d-lock { font-size: 12px; color: var(--c-danger); background: var(--c-ng-bg); border-radius: 8px; padding: 8px 10px; margin: 4px 0 10px; line-height: 1.6; }
@@ -647,3 +647,6 @@ body.rs-bar-open .content { padding-bottom: 130px; }
 .ri-or { font-size: 12px; color: var(--c-text-sub); text-align: center; margin: 8px 0 10px; }
 .rs-locked { pointer-events: none; opacity: 0.7; }
 .rs-locked .rs-e-btns { pointer-events: auto; opacity: 1; }
+/* 予約の画像の変更：トリミングした後の画像（5-2 後半の直し） */
+.ri-result { margin: 4px 0 8px; }
+.ri-result-t { font-size: 12px; font-weight: 700; color: var(--c-text); margin-bottom: 6px; }

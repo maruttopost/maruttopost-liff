@@ -274,7 +274,7 @@
       bar.id = 'rs-bar';
       var all = el('button', 'rs-bar-btn', '全選択'); all.type = 'button'; all.id = 'rs-bar-all';
       var clr = el('button', 'rs-bar-btn', '全解除'); clr.type = 'button'; clr.id = 'rs-bar-clear';
-      var go = el('button', 'rs-bar-btn rs-bar-danger', 'キャンセル'); go.type = 'button'; go.id = 'rs-bar-go';
+      var go = el('button', 'rs-bar-btn rs-bar-danger', '選んだ予約を取り消す'); go.type = 'button'; go.id = 'rs-bar-go';
       all.addEventListener('click', function () { if (ST.busy) return; ST.items.forEach(function (r) { if (isEditable(r)) ST.sel[r.id] = true; }); syncChecks(); });
       clr.addEventListener('click', function () { if (ST.busy) return; ST.sel = {}; syncChecks(); });
       go.addEventListener('click', bulkCancel);
@@ -294,7 +294,7 @@
     var n = selectedIds().length;
     $('rs-bar-all').disabled = !ST.items || n === ST.items.filter(isEditable).length || ST.busy;
     $('rs-bar-clear').disabled = n === 0 || ST.busy;
-    $('rs-bar-go').textContent = n ? 'キャンセル（' + n + '件）' : 'キャンセル';
+    $('rs-bar-go').textContent = n ? '選んだ予約を取り消す\n（' + n + '件）' : '選んだ予約を取り消す';
     $('rs-bar-go').disabled = n === 0 || ST.busy;
   }
   function syncChecks() {
@@ -319,7 +319,7 @@
       '<div class="rs-d-lock" id="rs-d-lock"></div>' +
       '<button type="button" class="tg-modal-btn tg-modal-primary" id="rs-d-edit">投稿文を<wbr>修正する</button>' +
       '<button type="button" class="tg-modal-btn tg-modal-primary" id="rs-d-image"></button>' +
-      '<button type="button" class="tg-modal-btn rs-danger-btn" id="rs-d-cancel">予約を<wbr>キャンセルする</button>' +
+      '<button type="button" class="tg-modal-btn rs-danger-btn" id="rs-d-cancel">この予約を<wbr>取り消す</button>' +
       '<button type="button" class="tg-modal-btn tg-modal-cancel" id="rs-d-close">閉じる</button></div>' +
       // 投稿文の修正（5-2。デモの detail-edit と同じ文）
       '<div id="rs-e-view" style="display:none"><div class="tg-modal-title">投稿文の修正</div>' +
@@ -338,7 +338,8 @@
       '<div class="tg-photo-btns"><button type="button" class="tg-photo-btn" id="ri-pick">📁 フォルダから<wbr>選ぶ</button><button type="button" class="tg-photo-btn tg-photo-cam" id="ri-shoot">📷 写真を<wbr>撮る</button></div>' +
       '<p class="tg-img-limit">JPG・PNG対応　5MBまで</p>' +
       '<input type="file" id="ri-file" accept="image/jpeg,image/png" hidden><input type="file" id="ri-cam" accept="image/*" capture="environment" hidden></div>' +
-      '<div class="tg-img-preview tg-off" id="ri-preview"><div class="tg-img-src"><img id="ri-big" alt="選んだ画像"></div>' +
+      '<div class="tg-img-preview tg-off" id="ri-preview"><div class="tg-img-src" id="ri-src"><img id="ri-big" alt="選んだ画像"></div>' +
+      '<div class="ri-result" id="ri-result" style="display:none"><div class="ri-result-t">トリミングした画像<span class="tg-tag">（この形で<wbr>投稿されます）</span></div><div id="ri-grid"></div></div>' +
       '<button type="button" class="tg-img-main-btn" id="ri-trim">✂️ SNSごとに<wbr>トリミングする</button>' +
       '<button type="button" class="tg-small-btn tg-img-wide tg-off" id="ri-redo">✂️ トリミングを<wbr>やり直す</button>' +
       '<button type="button" class="tg-small-btn tg-img-wide" id="ri-raw">トリミングせずに<wbr>そのまま<wbr>使う</button>' +
@@ -447,7 +448,7 @@
     show('rs-d-edit', ok); // 人材募集の予約は、人材募集の入力欄で直す
     $('rs-d-image').textContent = r.hasImage ? '画像を変更する' : '画像を掲載する';
     show('rs-d-image', ok);
-    $('rs-d-lock').textContent = ok ? '' : '投稿予定時刻の' + EDIT_CUTOFF_MINUTES + '分前を過ぎたため、キャンセル・修正はできません。';
+    $('rs-d-lock').textContent = ok ? '' : '投稿予定時刻の' + EDIT_CUTOFF_MINUTES + '分前を過ぎたため、取り消し・修正はできません。';
     show('rs-d-lock', !ok);
     $('rs-detail').classList.add('open');
   }
@@ -515,7 +516,7 @@
     var words = r.purpose === 'recruit' ? [] : JOB_WORDS.filter(function (w) { return text.indexOf(w) !== -1; });
     var asked = words.length ? MP.ask({
       title: '⚠️ 求人の内容が含まれているようです',
-      note: '投稿文に「' + words.slice(0, 3).join('」「') + '」があります。\n求人の投稿には、店名・社名、所在地、連絡先、仕事の内容、働く場所、賃金を載せる必要があります。求人は、予約をキャンセルして、投稿文作成の目的「人材募集」から作成してください。',
+      note: '投稿文に「' + words.slice(0, 3).join('」「') + '」があります。\n求人の投稿には、店名・社名、所在地、連絡先、仕事の内容、働く場所、賃金を載せる必要があります。求人は、この予約を取り消して、投稿文作成の目的「人材募集」から作成してください。',
       ok: '求人ではないので保存する', cancel: 'やめる',
     }) : Promise.resolve(true);
     ST.saving = true;
@@ -758,6 +759,13 @@
       if (none.indexOf('Instagram') !== -1) { text += '\nInstagram宛ての予約は画像が必要です。Instagramは「トリミングする」か「元画像」を選んでください。'; ok = false; warn = true; }
       else if (none.length) { text += '\n' + none.map(function (k) { return MPTrim.CONFIG[k].label; }).join('・') + ' は画像なしで投稿されます。'; warn = true; }
     }
+    // トリミングし終わった後は、元の画像の代わりに、SNSごとに切り取った画像を見せる（投稿文作成の⑨と同じ並べ方）
+    var trimmed = RI.state === 'trimmed' && !!r;
+    show('ri-src', !trimmed);
+    show('ri-result', trimmed);
+    var g = $('ri-grid');
+    g.textContent = '';
+    if (trimmed) g.appendChild(riGrid(r.sns));
     box.textContent = text;
     box.className = 'ri-summary ' + (warn ? 'warn' : 'ok') + (text ? '' : ' tg-off');
     // 選び終わった後は、同じことをもう一度するボタンを出さない
@@ -765,6 +773,21 @@
     $('ri-redo').className = 'tg-small-btn tg-img-wide' + (RI.state === 'trimmed' ? '' : ' tg-off');
     show('ri-raw', RI.state !== 'raw');
     $('ri-save').disabled = !ok || RI.saving || !r;
+  }
+  function riGrid(list) {
+    var grid = el('div', 'tg-img-grid');
+    list.forEach(function (k) {
+      var kind = kindFor(k);
+      var src = kind === 'trim' ? (RI.results[k] || '') : kind === 'original' ? $('ri-big').src : '';
+      var cell = el('div', 'tg-img-cell');
+      cell.appendChild(el('div', 'tg-img-cell-name', k));
+      var box = el('div', 'tg-img-box' + (src ? '' : ' none'));
+      if (src) { var img = el('img'); img.src = src; img.alt = ''; box.appendChild(img); } else box.textContent = '画像なし';
+      cell.appendChild(box);
+      cell.appendChild(el('div', 'tg-img-cell-kind', CHOICE_LABEL[kind]));
+      grid.appendChild(cell);
+    });
+    return grid;
   }
   function riBusy(text) {
     $('ri-busy-text').textContent = text;
@@ -1010,7 +1033,7 @@
   }
   function rreStart(r) {
     var f = rreParse(r.text);
-    if (!f) { MP.notice('この予約は直せません。\nキャンセルして、投稿文作成で作り直してください。'); return; }
+    if (!f) { MP.notice('この予約は直せません。\n予約を取り消して、投稿文作成で作り直してください。'); return; }
     $('rre-job').value = f.job;
     Array.prototype.forEach.call($('rre-employ').children, function (b) { b.classList.toggle('on', f.employ.indexOf(b.getAttribute('data-v')) !== -1); });
     $('rre-wage-type').value = f.wageType;
@@ -1117,34 +1140,46 @@
     var r = ST.detail;
     if (!r || ST.busy || ST.asking) return;
     if (!isEditable(r)) { MP.notice('投稿予定時刻の' + EDIT_CUTOFF_MINUTES + '分前を過ぎたため変更できません。'); return; }
-    askCancel({ title: '予約をキャンセルしますか？', note: whenLabel(r) + 'の予約をキャンセルします。\n予約枠が1件戻ります。', ok: '予約をキャンセルする', danger: true }).then(function (yes) {
+    askCancel({ title: 'この予約を取り消しますか？', note: whenLabel(r) + 'の予約を取り消します。\n取り消した予約は元に戻せません（予約枠は1件戻ります）。', ok: '予約を取り消す', cancel: 'やめる（予約は残す）', danger: true }).then(function (yes) {
       if (!yes) return;
       send([r.id]).then(function (res) {
         if (res.cancelled.length === 1) {
           $('rs-detail').classList.remove('open'); ST.detail = null;
-          done('予約をキャンセルしました。', '予約枠が1件戻りました。');
+          done('予約を取り消しました。', '予約枠が1件戻りました。');
         } else if (res.stopped) {
           MP.notice('通信エラーが発生しました。もう一度お試しください。');
         } else {
-          MP.notice(res.messages[0] || 'キャンセルに失敗しました。もう一度お試しください。');
+          MP.notice(res.messages[0] || '予約を取り消せませんでした。もう一度お試しください。');
         }
       });
     });
   }
+  // まとめて取り消す時の確かめ：取り消す予約の日時を並べる。予約中の全部を選んでいる時は、そのことをはっきり書く
+  function bulkAsk(ids) {
+    var list = ST.items.filter(function (r) { return ids.indexOf(r.id) !== -1; });
+    var all = ids.length === ST.items.filter(isEditable).length && ids.length > 1;
+    var lines = list.slice(0, 5).map(function (r) { return '・' + whenLabel(r); });
+    if (list.length > 5) lines.push('ほか' + (list.length - 5) + '件');
+    return {
+      title: all ? '予約中のすべての予約（' + ids.length + '件）を取り消しますか？' : '選んだ' + ids.length + '件の予約を取り消しますか？',
+      note: lines.join('\n') + '\n\n取り消した予約は元に戻せません（予約枠は' + ids.length + '件戻ります）。',
+      ok: ids.length + '件の予約を取り消す', cancel: 'やめる（予約は残す）', danger: true,
+    };
+  }
   function bulkCancel() {
     var ids = selectedIds();
     if (!ids.length || ST.busy || ST.asking) return;
-    askCancel({ title: '予約をキャンセルしますか？', note: '選んだ' + ids.length + '件の予約をキャンセルします。\n予約枠が' + ids.length + '件戻ります。', ok: '予約をキャンセルする', danger: true }).then(function (yes) {
+    askCancel(bulkAsk(ids)).then(function (yes) {
       if (!yes) return;
       send(ids).then(function (res) {
         var n = res.cancelled.length;
-        if (n === ids.length) { done('予約をキャンセルしました。', n + '件の予約をキャンセルしました。\n予約枠が' + n + '件戻りました。'); return; }
+        if (n === ids.length) { done('予約を取り消しました。', n + '件の予約を取り消しました。\n予約枠が' + n + '件戻りました。'); return; }
         var lines = [];
         if (res.stopped) lines.push('通信エラーが発生しました。');
-        if (n) lines.push(n + '件の予約をキャンセルしました。');
-        if (res.stopped) lines.push('残りの予約は、キャンセルできていない可能性があります。一覧を確認してから、もう一度お試しください。');
+        if (n) lines.push(n + '件の予約を取り消しました。');
+        if (res.stopped) lines.push('残りの予約は、取り消せていない可能性があります。一覧を確認してから、もう一度お試しください。');
         if (res.failedCount) {
-          lines.push(res.failedCount + '件はキャンセルできませんでした。');
+          lines.push(res.failedCount + '件は取り消せませんでした。');
           res.messages.forEach(function (m) { lines.push(m); });
         }
         MP.notice(lines.join('\n'));
@@ -1159,7 +1194,7 @@
     var cover = el('div', 'tg-reserving');
     var cb = el('div', 'tg-reserving-box');
     cb.appendChild(el('div', 'tg-spin'));
-    cb.appendChild(el('div', 'rs-pre', 'キャンセルしています…\n画面を閉じずにお待ちください。'));
+    cb.appendChild(el('div', 'rs-pre', '予約を取り消しています…\n画面を閉じずにお待ちください。'));
     cover.appendChild(cb);
     document.body.appendChild(cover);
     var out = { cancelled: [], failedCount: 0, messages: [], stopped: false };
