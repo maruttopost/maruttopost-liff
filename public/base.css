@@ -650,3 +650,21 @@ body.rs-bar-open .content { padding-bottom: 130px; }
 /* 予約の画像の変更：トリミングした後の画像（5-2 後半の直し） */
 .ri-result { margin: 4px 0 8px; }
 .ri-result-t { font-size: 12px; font-weight: 700; color: var(--c-text); margin-bottom: 6px; }
+/* 投稿履歴タブ（作る順番の5-3） */
+.hs-card { cursor: default; }
+.hs-card.hs-can { cursor: pointer; }
+.hs-dot-ok { background: var(--c-success); }
+.hs-dot-ng { background: var(--c-danger); }
+.hs-results { margin: 0 0 8px; padding: 6px 8px; background: var(--c-bg); border-radius: 8px; }
+.hs-row { display: flex; align-items: flex-start; gap: 8px; font-size: 12px; line-height: 1.6; padding: 2px 0; }
+.hs-row .rs-tag { flex-shrink: 0; margin-top: 2px; }
+.hs-ok { color: var(--c-success); font-weight: 700; }
+.hs-ng { color: var(--c-danger); font-weight: 700; flex: 1; min-width: 0; }
+.hs-none { color: var(--c-text-sub); }
+.hs-col { flex: 1; min-width: 0; }
+.hs-card.hs-open .rs-card-text { -webkit-line-clamp: unset; display: block; }
+.hs-more { display: none; font-size: 11px; color: var(--c-primary); margin-top: 4px; }
+.hs-card.hs-can:not(.hs-open) .hs-more { display: block; }
+.hs-thumb { width: 72px; height: 72px; }
+.hs-cal-dot { width: 7px; height: 7px; border-radius: 50%; margin-top: 2px; }
+.tg-done-hint { font-size: 12px; color: var(--c-text-sub); line-height: 1.7; margin: -6px 0 14px; }

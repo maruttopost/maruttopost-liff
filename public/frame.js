@@ -19,8 +19,8 @@
       icon: '📅', title: '予約確認',
       tabs: [
         { id: 'res', icon: '📋', label: '予約' },
-        { id: 'history', icon: '✅', label: '投稿\u200b履歴' },
-        { id: 'delete', icon: '🗑️', label: '投稿\u200b削除' },
+        { id: 'history', icon: '✅', label: '投稿\u200b履歴', lite: true }, // LITE プラン以上だけ（FREE・お試しでは出さない）
+        { id: 'delete', icon: '🗑️', label: '投稿\u200b削除', lite: true },
       ],
     },
     analytics: { icon: '📊', title: '分析' },
@@ -44,6 +44,7 @@
   var onRefresh = null;
   var leaveGuard = null; // 保存していない入力がある時に確かめる関数（画面の中身が決める）
   var coverShown = false;
+  var planCode = ''; // 上の帯に出したプラン（タブを出すかどうかに使う）
 
   function $(id) { return document.getElementById(id); }
 
@@ -53,6 +54,14 @@
     var plan = (me && me.plan) || {};
     $('plan-chip').textContent = plan.name || '確認中';
     var paid = plan.code && plan.code !== 'TRIAL';
+    if ((plan.code || '') !== planCode) {
+      planCode = plan.code || '';
+      var d = SCREENS[current.screen];
+      if (d && d.tabs && d.tabs.some(function (t) { return t.lite; })) {
+        if (!tabShown(d.tabs.filter(function (t) { return t.id === current.tab; })[0])) go(current.screen);
+        else drawTabs(current.screen, d);
+      }
+    }
     $('plan-price').textContent = paid && typeof plan.priceYenTaxIncluded === 'number' ? yen(plan.priceYenTaxIncluded) : ''; // 税込（設計書 第12章）
     $('plan-quota').textContent = paid && typeof me.remainingSlots === 'number'
       ? '残り予約枠 ' + Math.max(0, me.remainingSlots) + '件' : '';
@@ -98,22 +107,13 @@
     confirmLeave().then(function (ok) { if (ok) go(screen, tab); });
   }
 
-  function go(screen, tab) {
-    leaveGuard = null;
-    var def = SCREENS[screen] || SCREENS.textgen;
-    if (!SCREENS[screen]) screen = 'textgen';
-    current.screen = screen;
-    current.tab = def.tabs ? (tab && def.tabs.some(function (t) { return t.id === tab; }) ? tab : def.tabs[0].id) : null;
-    $('header-icon').textContent = def.icon;
-    $('header-title').textContent = def.title;
-    document.title = 'まるっとポスト';
-    Array.prototype.forEach.call(document.querySelectorAll('.nav-item'), function (b) {
-      b.classList.toggle('active', b.getAttribute('data-screen') === screen);
-    });
+  // FREE・お試しでは、lite の印のタブ（投稿履歴・投稿削除）を出さない。プランが分かるまでは出しておく
+  function tabShown(t) { return !!t && !(t.lite && (planCode === 'FREE' || planCode === 'TRIAL')); }
+  function drawTabs(screen, def) {
     var nav = $('tab-nav');
     nav.textContent = '';
     if (def.tabs) {
-      def.tabs.forEach(function (t) {
+      def.tabs.filter(tabShown).forEach(function (t) {
         var b = document.createElement('button');
         b.type = 'button';
         b.className = 'tab-btn' + (t.id === current.tab ? ' active' : '');
@@ -133,6 +133,21 @@
     } else {
       nav.hidden = true;
     }
+  }
+
+  function go(screen, tab) {
+    leaveGuard = null;
+    var def = SCREENS[screen] || SCREENS.textgen;
+    if (!SCREENS[screen]) screen = 'textgen';
+    current.screen = screen;
+    current.tab = def.tabs ? (tab && def.tabs.some(function (t) { return t.id === tab && tabShown(t); }) ? tab : def.tabs[0].id) : null;
+    $('header-icon').textContent = def.icon;
+    $('header-title').textContent = def.title;
+    document.title = 'まるっとポスト';
+    Array.prototype.forEach.call(document.querySelectorAll('.nav-item'), function (b) {
+      b.classList.toggle('active', b.getAttribute('data-screen') === screen);
+    });
+    drawTabs(screen, def);
     try { history.replaceState(null, '', '#' + screen + (current.tab ? '/' + current.tab : '')); } catch (e) { /* 無くてよい */ }
     window.scrollTo(0, 0);
     renderContent();

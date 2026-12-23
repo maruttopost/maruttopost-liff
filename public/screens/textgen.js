@@ -237,6 +237,7 @@
       '<div class="tg-reserving tg-off" id="tg-reserving"><div class="tg-reserving-box"><div class="tg-spin"></div><div id="tg-reserving-text"></div></div></div>' +
       '<div class="tg-modal" id="tg-done"><div class="tg-modal-box tg-modal-done"><div class="tg-modal-handle"></div><div class="tg-done-icon">✅</div>' +
       '<div class="tg-done-title">予約が<wbr>完了しました。</div><p class="tg-done-text" id="tg-done-msg"></p>' +
+      '<p class="tg-done-hint">予約の内容は「予約確認」で<wbr>確かめたり、直したり、<wbr>取り消したりできます。</p>' +
       '<button type="button" class="tg-modal-btn tg-modal-cancel" id="tg-done-close">閉じる</button></div></div>';
       // トリミングの画面は共通の部品（trim.js）
     return f;
