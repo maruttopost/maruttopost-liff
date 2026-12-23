@@ -1140,7 +1140,7 @@
     var r = ST.detail;
     if (!r || ST.busy || ST.asking) return;
     if (!isEditable(r)) { MP.notice('投稿予定時刻の' + EDIT_CUTOFF_MINUTES + '分前を過ぎたため変更できません。'); return; }
-    askCancel({ title: 'この予約を取り消しますか？', note: whenLabel(r) + 'の予約を取り消します。\n取り消した予約は元に戻せません（予約枠は1件戻ります）。', ok: '予約を取り消す', cancel: 'やめる（予約は残す）', danger: true }).then(function (yes) {
+    askCancel({ title: 'この予約を取り消しますか？', note: whenLabel(r) + 'の予約を取り消します。\n取り消した予約は元に戻せません（予約枠は1件戻ります）。', ok: '予約を取り消す', cancel: '戻る', danger: true }).then(function (yes) {
       if (!yes) return;
       send([r.id]).then(function (res) {
         if (res.cancelled.length === 1) {
@@ -1163,7 +1163,7 @@
     return {
       title: all ? '予約中のすべての予約（' + ids.length + '件）を取り消しますか？' : '選んだ' + ids.length + '件の予約を取り消しますか？',
       note: lines.join('\n') + '\n\n取り消した予約は元に戻せません（予約枠は' + ids.length + '件戻ります）。',
-      ok: ids.length + '件の予約を取り消す', cancel: 'やめる（予約は残す）', danger: true,
+      ok: ids.length + '件の予約を取り消す', cancel: '戻る', danger: true,
     };
   }
   function bulkCancel() {
