@@ -48,6 +48,9 @@
     planName: '',
     maxSns: 3,
     busy: false,
+    canGenerate: false,   // AIで作れる人か（お試しの人は false）
+    noAmount: false,      // 作成できる量が残っていない
+    nextRenewal: '',      // 次回更新日（「1月20日」の形）
   };
 
   function $(id) { return document.getElementById(id); }
@@ -140,7 +143,7 @@
       '<input type="file" id="tg-photo-file" accept="image/*" hidden><input type="file" id="tg-photo-cam" accept="image/*" capture="environment" hidden>' +
       '<div class="tg-photo-btns" id="tg-photo-btns"><button type="button" class="tg-photo-btn" id="tg-photo-pick">📁 フォルダから<wbr>選ぶ</button><button type="button" class="tg-photo-btn tg-photo-cam" id="tg-photo-shoot">📷 写真を<wbr>撮る</button></div>' +
       '<div class="tg-photo-sel tg-off" id="tg-photo-sel"><div class="tg-photo-row"><img class="tg-photo-thumb" id="tg-photo-thumb" alt="選んだ画像">' +
-      '<div class="tg-photo-side"><button type="button" class="tg-check checked" id="tg-photo-use"><span class="tg-box17">✓</span>この<wbr>画像の<wbr>内容も<wbr>文に<wbr>使う</button><div class="tg-photo-status" id="tg-photo-status"></div></div></div>' +
+      '<div class="tg-photo-side"><button type="button" class="tg-check checked" id="tg-photo-use"><span class="tg-box17">✓</span>この<wbr>画像の<wbr>内容も<wbr>文に<wbr>使う</button><div class="tg-photo-status" id="tg-photo-status"></div><div class="tg-photo-cost tg-off" id="tg-photo-cost">画像の<wbr>内容を<wbr>使うと、<wbr>作成できる<wbr>量が<wbr>多く<wbr>減ります。</div></div></div>' +
       '<div class="tg-photo-acts"><button type="button" class="tg-small-btn" id="tg-photo-again">画像を<wbr>選び直す</button><button type="button" class="tg-small-btn tg-cancel" id="tg-photo-none">🚫 画像を<wbr>載せない</button></div></div>' +
       '<button type="button" class="tg-small-btn tg-img-wide tg-restore tg-off" id="tg-photo-restore">↩️ 最初の<wbr>画像に戻す</button>' +
       '<div class="tg-caution tg-mismatch tg-off" id="tg-photo-mismatch">' + MISMATCH_HTML + '</div>' +
@@ -348,7 +351,7 @@
     refresh();
   }
 
-  // 本人の情報（プラン・連携）と、作成の状態（残りの回数・店名・所在地）を読み直す
+  // 本人の情報（プラン・連携）と、作成の状態（作成できる量・店名・所在地）を読み直す
   function refresh() {
     var here = MP.current();
     MPAPI.get('/reserve/info').then(function (r) {
@@ -368,7 +371,7 @@
       if (s && s.status === 200 && s.json && s.json.ok) applyStatus(s.json);
       else if (st.profileOk === null) { st.profileOk = false; rcRenderReg(); }
       else if (s && s.status === 503 && s.json && s.json.maintenance) MP.showCover('maintenance', s.json.message);
-      else if (s && s.status !== 403) setQuotaText('作れる回数を確認できませんでした。右上の「🔄 更新」を押してください。');
+      else if (s && s.status !== 403) setQuotaText('作成できる量を確認できませんでした。右上の「🔄 更新」を押してください。');
     });
   }
 
@@ -384,22 +387,45 @@
     rcUpdate();
     show('tg-genre', !j.hasIndustry);
     show('tg-plan-note', j.reason === 'plan_required');
-    if (j.canGenerate) setQuota(j.remaining, j.limit);
+    st.nextRenewal = typeof j.nextRenewal === 'string' ? j.nextRenewal : '';
+    st.canGenerate = j.canGenerate === true;
+    renderPhotoStatus();
+    if (j.canGenerate && j.gauge) setGauge(j.gauge);
+    else if (j.canGenerate) setQuotaText('作成できる量を確認できませんでした。右上の「🔄 更新」を押してください。');
     else setQuotaText('');
     updateCharCount();
   }
 
-  function setQuota(remaining, limit) {
-    if (typeof remaining !== 'number' || typeof limit !== 'number') return;
+  // 作成できる量のバー（画面見本_作成できる量のバー_01。2026年12月24日 Kenさん承認）。g：処理が返す { state, percent }
+  // 満タン／残り ◯%（割ではなく%で出す。2026年12月24日 14時25分 Kenさん）／10%を切ったら「残りわずかです（◯%）」／残りなし（次回更新日まで作成ボタンを押せなくする）
+  var GAUGE_STATES = ['full', 'mid', 'low', 'zero'];
+  function setGauge(g) {
+    if (!g || GAUGE_STATES.indexOf(g.state) < 0 || typeof g.percent !== 'number') return;
+    var helpOpen = !!$('tg-gauge-help') && !$('tg-gauge-help').classList.contains('tg-off');
+    var pct = Math.max(0, Math.min(100, Math.floor(g.percent)));
+    var label = g.state === 'full' ? '満タン' : g.state === 'low' ? '残りわずかです（' + pct + '%）' : g.state === 'zero' ? '残りなし'
+      : '残り ' + pct + '%';
+    // 次回更新日は「1月20日」の形だけを使う
+    var next = /^\d{1,2}月\d{1,2}日$/.test(st.nextRenewal || '') ? '次回更新日<wbr>（' + st.nextRenewal + '）' : '次回更新日';
     var q = $('tg-quota');
-    q.textContent = '';
-    q.appendChild(document.createTextNode('今のご利用期間に作れる回数：'));
-    q.appendChild(document.createElement('wbr'));
-    q.appendChild(el('b', '', '残り' + remaining.toLocaleString('ja-JP') + '回'));
-    q.appendChild(document.createElement('wbr'));
-    q.appendChild(document.createTextNode('（' + limit.toLocaleString('ja-JP') + '回まで）'));
+    q.className = 'tg-quota tg-gauge ' + g.state;
+    q.innerHTML = '<div class="tg-gauge-row"><span class="tg-gauge-name">作成できる量<button type="button" class="help-btn" id="tg-gauge-help-btn" aria-label="作成できる量の説明">？</button></span>' +
+      '<span class="tg-gauge-left">' + label + '</span></div>' +
+      '<div class="tg-gauge-bar"><i style="width:' + pct + '%"></i></div>' +
+      (g.state === 'zero' ? '<div class="tg-gauge-msg">' + next + 'から、<wbr>また<wbr>作成できます。</div>' : '') +
+      '<div class="tg-help tg-off" id="tg-gauge-help"><p>1回の<wbr>作成で<wbr>減る量は、<wbr>入力した<wbr>内容や<wbr>作られる<wbr>文の<wbr>長さで<wbr>変わります。</p>' +
+      '<p>画像の<wbr>内容を<wbr>文に<wbr>使う時は、<wbr>多く<wbr>減ります。</p><p>' + next + 'に<wbr>満タンに<wbr>戻ります。</p></div>';
+    var toggle = function () {
+      var open = $('tg-gauge-help').classList.toggle('tg-off') === false;
+      $('tg-gauge-help-btn').classList.toggle('on', open);
+    };
+    $('tg-gauge-help-btn').addEventListener('click', toggle);
+    if (helpOpen) toggle();
+    st.noAmount = g.state === 'zero';
+    renderGenButton();
   }
-  function setQuotaText(t) { $('tg-quota').textContent = t; }
+  function renderGenButton() { $('tg-gen').disabled = st.busy || st.noAmount; }
+  function setQuotaText(t) { $('tg-quota').className = 'tg-quota'; $('tg-quota').textContent = t; st.noAmount = false; renderGenButton(); }
 
   // ── ① 投稿先 ──
   function applyMe(me) {
@@ -551,7 +577,7 @@
 
   // ── ⑤⑦ のチェック ──
   // ── 画像から作る（作る順番の3-3。デモの投稿文作成の ensurePhotoDescription と同じ考え方）──
-  // ・画像の読み取りは、作成を押した時に1回だけ（/textgen/photo）。同じ画像なら説明文を使い回す（回数も増えない）。
+  // ・画像の読み取りは、作成を押した時に1回だけ（/textgen/photo）。同じ画像なら説明文を使い回す（読み取りの分は減らない）。
   // ・AIに送る画像は、長い辺を1024pxまでに小さくして、必ずJPEGにする（iPhoneのHEICなどもJPEGになる）。
   // ・画像は読み取りにだけ使う（3-3 では、どこにも保存しない）。
   var PHOTO = { url: null, img: null, token: 0, desc: '', state: '', pending: null };
@@ -621,6 +647,8 @@
   function photoUse() { return !!PHOTO.url && isOn('tg-photo-use'); }
   function renderPhotoStatus() {
     var el = $('tg-photo-status');
+    // 読み取りが済んだ画像は、作り直しても読み取りの分は減らないので出さない
+    show('tg-photo-cost', st.canGenerate && photoUse() && PHOTO.state !== 'ok' && PHOTO.state !== 'unclear');
     if (!PHOTO.url) { el.textContent = ''; return; }
     if (!photoUse()) { el.textContent = 'この画像は、投稿の画像にだけ使います。'; return; }
     if (PHOTO.state === 'loading') { el.textContent = '画像の内容を読み取っています…'; return; }
@@ -658,6 +686,7 @@
       if (token !== PHOTO.token) return { ok: false, message: PHOTO_MSG.changed };
       PHOTO.pending = null;
       var j = r.json || {};
+      setGauge(j.gauge);
       if (r.status === 200 && j.ok) {
         if (j.unclear || typeof j.description !== 'string' || j.description === '') { PHOTO.state = 'unclear'; renderPhotoStatus(); return { ok: false, message: PHOTO_MSG.unclear }; }
         PHOTO.state = 'ok'; PHOTO.desc = j.description; renderPhotoStatus();
@@ -1828,7 +1857,7 @@
 
   function setBusy(on) {
     st.busy = on;
-    $('tg-gen').disabled = on;
+    renderGenButton();
     $('tg-busy').classList.toggle('show', on);
     $('tg-form').classList.toggle('working', on);
   }
@@ -1855,7 +1884,7 @@
       if (!(r.status === 200 && r.json && r.json.ok)) releaseUrl(sent);
       setBusy(false);
       var j = r.json || {};
-      if (typeof j.remaining === 'number' && typeof j.limit === 'number') setQuota(j.remaining, j.limit);
+      setGauge(j.gauge);
       if (r.status === 200 && j.ok && typeof j.text === 'string') {
         putGenerated(j.text, typeof j.addressLine === 'string' ? j.addressLine : '');
         // どの画像をもとに作ったかを覚えておく（⑨の画像を変えた時の案内に使う。画像を使わなかった時は null）
@@ -1901,9 +1930,9 @@
       '<div class="tg-g-box"><b>④ 求人の<wbr>内容</b>仕事の内容・雇用形態・賃金・働く場所は<wbr>必須です。<wbr>勤務時間・ひとことは<wbr>任意です。<wbr>各項目は、<wbr>文字数の上限まで<wbr>入力できます。</div>' +
       '<div class="tg-g-box"><b>⑤ 投稿文を<wbr>確認する</b>ここでは<wbr>編集できません。<wbr>③④を<wbr>直してください。<wbr>ハッシュタグは<wbr>付きません。</div>'],
     ['③ 作り方を<wbr>選ぶ', '<div class="tg-g-text">「AIで<wbr>作る」は、<wbr>④の内容をもとに<wbr>AIが<wbr>投稿文を<wbr>作成します。<wbr>「自分で<wbr>書く」は、<wbr>⑥に<wbr>直接入力します。</div>'],
-    ['④ 投稿の<wbr>内容・画像・キーワード', '<div class="tg-g-head">📌 投稿の<wbr>内容</div><div class="tg-g-sub">目的に<wbr>必要な項目だけが<wbr>表示されます。<wbr>期間が<wbr>1日だけの場合は、<wbr>開始日だけを<wbr>選んでください。</div><div class="tg-g-head">📌 訴求パターン（商品・メニューの<wbr>紹介）</div><div class="tg-g-sub">8つの伝え方から選べます（それぞれの意味は<wbr>「？」で<wbr>確認できます）。<wbr>「おまかせ」を<wbr>選ぶと、<wbr>AIが<wbr>決めます。<wbr>「地域密着」を<wbr>選んだ場合は、<wbr>地域名（例：中央区・梅田）を<wbr>入力してください。<wbr>都道府県だけでは、<wbr>範囲が<wbr>広すぎるためです。</div><div class="tg-g-head">📌 画像から作る（任意）</div><div class="tg-g-sub">画像に<wbr>写っているものを<wbr>AIが<wbr>読み取り、<wbr>投稿文に<wbr>反映します。<wbr>読み取りは<wbr>画像1枚につき<wbr>1回だけで、<wbr>同じ画像で<wbr>作り直しても<wbr>回数は<wbr>増えません。<wbr>画像の内容を<wbr>投稿文に<wbr>使わない場合は、<wbr>「この画像の内容も<wbr>文に<wbr>使う」のチェックを<wbr>外してください。<wbr>選んだ画像は、<wbr>⑨ができた後、<wbr>投稿の画像にもなります。</div><div class="tg-g-head">📌 キーワード（任意・3つ・1つ10字まで）</div><div class="tg-g-sub">入力したキーワードは、<wbr>必ず投稿文に<wbr>入ります。<wbr>多すぎると<wbr>不自然な文になるため、<wbr>3つまでです。</div>'],
+    ['④ 投稿の<wbr>内容・画像・キーワード', '<div class="tg-g-head">📌 投稿の<wbr>内容</div><div class="tg-g-sub">目的に<wbr>必要な項目だけが<wbr>表示されます。<wbr>期間が<wbr>1日だけの場合は、<wbr>開始日だけを<wbr>選んでください。</div><div class="tg-g-head">📌 訴求パターン（商品・メニューの<wbr>紹介）</div><div class="tg-g-sub">8つの伝え方から選べます（それぞれの意味は<wbr>「？」で<wbr>確認できます）。<wbr>「おまかせ」を<wbr>選ぶと、<wbr>AIが<wbr>決めます。<wbr>「地域密着」を<wbr>選んだ場合は、<wbr>地域名（例：中央区・梅田）を<wbr>入力してください。<wbr>都道府県だけでは、<wbr>範囲が<wbr>広すぎるためです。</div><div class="tg-g-head">📌 画像から作る（任意）</div><div class="tg-g-sub">画像に<wbr>写っているものを<wbr>AIが<wbr>読み取り、<wbr>投稿文に<wbr>反映します。<wbr>読み取りは<wbr>画像1枚につき<wbr>1回だけで、<wbr>同じ画像で<wbr>作り直しても、<wbr>読み取りの分は<wbr>減りません。<wbr>画像の内容を<wbr>投稿文に<wbr>使わない場合は、<wbr>「この画像の内容も<wbr>文に<wbr>使う」のチェックを<wbr>外してください。<wbr>選んだ画像は、<wbr>⑨ができた後、<wbr>投稿の画像にもなります。</div><div class="tg-g-head">📌 キーワード（任意・3つ・1つ10字まで）</div><div class="tg-g-sub">入力したキーワードは、<wbr>必ず投稿文に<wbr>入ります。<wbr>多すぎると<wbr>不自然な文になるため、<wbr>3つまでです。</div>'],
     ['⑤ 店名を<wbr>文章に<wbr>含める', '<div class="tg-g-text">登録した店名を、<wbr>AIが<wbr>投稿文に<wbr>入れます。</div><div class="tg-g-head">📌 ⑦との<wbr>違い</div><div class="tg-g-sub">⑤は<wbr>AIが<wbr>文章の流れに<wbr>合わせて店名を<wbr>入れます。<wbr>⑦は<wbr>登録した表記のまま、<wbr>投稿文の最後に<wbr>付けます。</div>'],
-    ['⑥ 投稿文を<wbr>確認・編集する', '<div class="tg-g-text">作成した投稿文は、<wbr>自由に<wbr>編集できます。もう一度作成すると、<wbr>上書きしてよいかの確認が<wbr>表示されます。</div><div class="tg-g-head">📌 作れる回数</div><div class="tg-g-sub">プランごとに、<wbr>ご利用期間の中で<wbr>作れる回数が<wbr>決まっています。<wbr>残りの回数は、<wbr>作成ボタンの下に<wbr>表示されます。</div><div class="tg-g-head">📌 文字数</div><div class="tg-g-sub">全角140字までです。<wbr>半角は<wbr>0.5字、<wbr>絵文字は<wbr>1字です。<wbr>上限を<wbr>超えると<wbr>文字数が<wbr>赤く表示されます。</div><div class="tg-g-head">📌 140字の<wbr>理由</div><div class="tg-g-sub">すべてのSNSに<wbr>同じ投稿文を<wbr>使うため、<wbr>上限が<wbr>最も<wbr>短いX（全角140字）に<wbr>合わせています。</div>'],
+    ['⑥ 投稿文を<wbr>確認・編集する', '<div class="tg-g-text">作成した投稿文は、<wbr>自由に<wbr>編集できます。もう一度作成すると、<wbr>上書きしてよいかの確認が<wbr>表示されます。</div><div class="tg-g-head">📌 作成できる量</div><div class="tg-g-sub">プランごとに、<wbr>ご利用期間の中で<wbr>作成できる量が<wbr>決まっています。<wbr>残りは、<wbr>作成ボタンの下の<wbr>バーで<wbr>確認できます。</div><div class="tg-g-head">📌 文字数</div><div class="tg-g-sub">全角140字までです。<wbr>半角は<wbr>0.5字、<wbr>絵文字は<wbr>1字です。<wbr>上限を<wbr>超えると<wbr>文字数が<wbr>赤く表示されます。</div><div class="tg-g-head">📌 140字の<wbr>理由</div><div class="tg-g-sub">すべてのSNSに<wbr>同じ投稿文を<wbr>使うため、<wbr>上限が<wbr>最も<wbr>短いX（全角140字）に<wbr>合わせています。</div>'],
     ['⑦ 投稿文の<wbr>最後に<wbr>店名・所在地を<wbr>付ける', '<div class="tg-g-text">登録した店名・所在地を、<wbr>AIを<wbr>使わず投稿文の最後にそのまま付けます。<wbr>140字を<wbr>超えた場合は、<wbr>投稿文を<wbr>短くしてください。</div><div class="tg-g-head">📌 チェックできる時</div><div class="tg-g-sub">投稿文がある時だけチェックできます。<wbr>投稿文をすべて消すと、<wbr>チェックも<wbr>外れます。</div><div class="tg-g-head">📌 AIを<wbr>使わない理由</div><div class="tg-g-sub">AIを<wbr>使うと、<wbr>番地や<wbr>ビル名が<wbr>省かれたり、<wbr>変わったりするおそれがあるためです。</div>'],
     ['⑧ ハッシュタグ', '<div class="tg-g-text">AIが<wbr>作成したハッシュタグを、<wbr>SNSごとに<wbr>選んで付けます。<wbr>手で<wbr>直すことも<wbr>できます<wbr>（1つ10文字まで）。</div><div class="tg-g-head">📌 付けられる数</div><div class="tg-g-sub">Xは3つ、<wbr>Instagramは5つ、<wbr>Threadsは1つまでです。<wbr>多く<wbr>チェックすると、<wbr>先に<wbr>チェックした物から<wbr>外れます。</div><div class="tg-g-head">📌 文字数</div><div class="tg-g-sub">本文と<wbr>ハッシュタグを<wbr>合わせて<wbr>140字までです。<wbr>AIで<wbr>作った時に<wbr>超えるSNSは、<wbr>下のタグから<wbr>チェックを<wbr>外して<wbr>収めます。</div>'],
     ['⑨ 画像・<wbr>⑩ 投稿日', '<div class="tg-g-sub">準備中です。</div>'],

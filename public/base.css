@@ -506,7 +506,18 @@ textarea.tg-in { resize: vertical; line-height: 1.6; }
 }
 .tg-gen:disabled { opacity: 0.6; cursor: not-allowed; }
 .tg-quota { font-size: 12px; color: var(--c-text-sub); text-align: center; margin: 0 0 14px; line-height: 1.6; }
-.tg-quota b { color: var(--c-text); }
+.tg-quota.tg-gauge { text-align: left; margin: 2px 2px 16px; word-break: keep-all; }
+.tg-gauge-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; line-height: 1.6; margin-bottom: 5px; }
+.tg-gauge-name { color: var(--c-text-sub); white-space: nowrap; }
+.tg-gauge-left { font-weight: 700; color: var(--c-text); text-align: right; }
+.tg-gauge-bar { height: 12px; border-radius: 6px; background: var(--c-border); overflow: hidden; }
+.tg-gauge-bar i { display: block; height: 100%; border-radius: 6px; background: var(--c-primary); transition: width 0.3s; }
+.tg-gauge.low .tg-gauge-bar i { background: var(--c-warning); }
+.tg-gauge.low .tg-gauge-left { color: var(--c-caution-text); }
+.tg-gauge.zero .tg-gauge-left { color: var(--c-danger); }
+.tg-gauge .tg-help { margin: 8px 0 0; }
+.tg-gauge-msg { font-size: 12px; line-height: 1.6; color: var(--c-text-sub); margin-top: 6px; }
+.tg-photo-cost { font-size: 12px; line-height: 1.6; color: var(--c-caution-text); margin-top: 2px; word-break: keep-all; }
 .tg-busy { display: none; flex-direction: column; align-items: center; padding: 20px; gap: 12px; }
 .tg-busy.show { display: flex; }
 .tg-dots { display: flex; gap: 6px; }
