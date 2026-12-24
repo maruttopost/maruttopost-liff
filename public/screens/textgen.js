@@ -397,13 +397,13 @@
   }
 
   // 作成できる量のバー（画面見本_作成できる量のバー_01。2026年12月24日 Kenさん承認）。g：処理が返す { state, percent }
-  // 満タン／残り ◯%（割ではなく%で出す。2026年12月24日 14時25分 Kenさん）／10%を切ったら「残りわずかです（◯%）」／残りなし（次回更新日まで作成ボタンを押せなくする）
+  // 残り ◯%（使う前は「残り 100%」。2026年12月25日 Kenさん）（割ではなく%で出す。2026年12月24日 14時25分 Kenさん）／10%を切ったら「残りわずかです（◯%）」／残りなし（次回更新日まで作成ボタンを押せなくする）
   var GAUGE_STATES = ['full', 'mid', 'low', 'zero'];
   function setGauge(g) {
     if (!g || GAUGE_STATES.indexOf(g.state) < 0 || typeof g.percent !== 'number') return;
     var helpOpen = !!$('tg-gauge-help') && !$('tg-gauge-help').classList.contains('tg-off');
     var pct = Math.max(0, Math.min(100, Math.floor(g.percent)));
-    var label = g.state === 'full' ? '満タン' : g.state === 'low' ? '残りわずかです（' + pct + '%）' : g.state === 'zero' ? '残りなし'
+    var label = g.state === 'full' ? '残り 100%' : g.state === 'low' ? '残りわずかです（' + pct + '%）' : g.state === 'zero' ? '残りなし'
       : '残り ' + pct + '%';
     // 次回更新日は「1月20日」の形だけを使う
     var next = /^\d{1,2}月\d{1,2}日$/.test(st.nextRenewal || '') ? '次回更新日<wbr>（' + st.nextRenewal + '）' : '次回更新日';
@@ -414,7 +414,7 @@
       '<div class="tg-gauge-bar"><i style="width:' + pct + '%"></i></div>' +
       (g.state === 'zero' ? '<div class="tg-gauge-msg">' + next + 'から、<wbr>また<wbr>作成できます。</div>' : '') +
       '<div class="tg-help tg-off" id="tg-gauge-help"><p>1回の<wbr>作成で<wbr>減る量は、<wbr>入力した<wbr>内容や<wbr>作られる<wbr>文の<wbr>長さで<wbr>変わります。</p>' +
-      '<p>画像の<wbr>内容を<wbr>文に<wbr>使う時は、<wbr>多く<wbr>減ります。</p><p>' + next + 'に<wbr>満タンに<wbr>戻ります。</p></div>';
+      '<p>画像の<wbr>内容を<wbr>文に<wbr>使う時は、<wbr>多く<wbr>減ります。</p><p>' + next + 'に<wbr>100%に<wbr>戻ります。</p></div>';
     var toggle = function () {
       var open = $('tg-gauge-help').classList.toggle('tg-off') === false;
       $('tg-gauge-help-btn').classList.toggle('on', open);
