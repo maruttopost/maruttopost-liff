@@ -668,3 +668,12 @@ body.rs-bar-open .content { padding-bottom: 130px; }
 .hs-thumb { width: 72px; height: 72px; }
 .hs-cal-dot { width: 7px; height: 7px; border-radius: 50%; margin-top: 2px; }
 .tg-done-hint { font-size: 12px; color: var(--c-text-sub); line-height: 1.7; margin: -6px 0 14px; }
+/* 投稿削除タブ（作る順番の5-4） */
+.dl-warn { background: var(--c-caution-bg); border: 1px solid var(--c-caution-border); color: var(--c-caution-text); }
+.dl-warn-title { font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+.dl-warn-text { font-size: 12px; line-height: 1.7; }
+.dl-note { margin-top: 6px; font-size: 11px; color: var(--c-text-sub); line-height: 1.6; }
+.dl-fail { margin-top: 6px; font-size: 12px; font-weight: 700; color: var(--c-danger); line-height: 1.6; }
+.dl-cal-n { font-size: 9px; font-weight: 700; color: var(--c-danger); margin-top: 1px; }
+.dl-day-all { width: 100%; margin: 0 0 8px; }
+body:has(.rs-bar.show) .content { padding-bottom: 130px; }
