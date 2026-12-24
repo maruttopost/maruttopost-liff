@@ -675,5 +675,4 @@ body.rs-bar-open .content { padding-bottom: 130px; }
 .dl-note { margin-top: 6px; font-size: 11px; color: var(--c-text-sub); line-height: 1.6; }
 .dl-fail { margin-top: 6px; font-size: 12px; font-weight: 700; color: var(--c-danger); line-height: 1.6; }
 .dl-cal-n { font-size: 9px; font-weight: 700; color: var(--c-danger); margin-top: 1px; }
-.dl-day-all { width: 100%; margin: 0 0 8px; }
 body:has(.rs-bar.show) .content { padding-bottom: 130px; }

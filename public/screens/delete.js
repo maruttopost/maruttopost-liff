@@ -159,8 +159,7 @@
       if (ST.busy) { cb.checked = !cb.checked; return; }
       if (cb.checked) ST.sel[key(it)] = true; else delete ST.sel[key(it)];
       c.classList.toggle('selected', cb.checked);
-      if (ST.view === 'cal' && $('dl-main')) redraw($('dl-main')); // 「この日をすべて選ぶ」の言葉を合わせる
-      else updateBar();
+      updateBar();
     });
     lb.appendChild(cb);
     r.appendChild(lb);
@@ -237,7 +236,7 @@
     if (!ST.cal.sel) {
       var e = el('div', 'rs-cal-empty');
       e.appendChild(el('div', 'rs-cal-empty-title', '日付をタップしてください'));
-      e.appendChild(el('div', 'rs-cal-empty-sub', '削除できる投稿がある日には、件数が出ます。'));
+      e.appendChild(el('div', 'rs-cal-empty-sub', '削除できる投稿がある日には、件数が出ます。日を押すと、その日の投稿を選べます（「全選択」はその日の投稿だけを選びます）。'));
       main.appendChild(e);
       return;
     }
@@ -245,18 +244,6 @@
     var p = ST.cal.sel.split('-').map(Number);
     main.appendChild(el('div', 'rs-section-label', (p[0] !== n.y ? p[0] + '年' : '') + p[1] + '月' + p[2] + '日の投稿（' + list.length + '件）'));
     if (!list.length) { main.appendChild(el('div', 'rs-empty', 'この日の投稿はありません。')); return; }
-    var ok = list.filter(function (it) { return it.deletable; });
-    if (ok.length) {
-      var allOn = ok.every(function (it) { return ST.sel[key(it)]; });
-      var b = el('button', 'btn dl-day-all', allOn ? 'この日の選択を外す' : 'この日をすべて選ぶ');
-      b.type = 'button';
-      b.addEventListener('click', function () {
-        if (ST.busy) return;
-        ok.forEach(function (it) { if (allOn) delete ST.sel[key(it)]; else ST.sel[key(it)] = true; });
-        redraw(main);
-      });
-      main.appendChild(b);
-    }
     list.forEach(function (it) { main.appendChild(row(it)); });
   }
   function redraw(main) { main.textContent = ''; buildCalendar(main); updateBar(); }
