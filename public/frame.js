@@ -87,10 +87,11 @@
     });
     // 次回請求日（有料プランをお支払い中の人だけ。作る順番の6-2）
     var nb = /^\d{4}-(\d{2})-(\d{2})$/.exec((me && me.nextBillingOn) || '');
-    if (nb) {
+    var ld = /^\d{4}-(\d{2})-(\d{2})$/.exec((me && me.lastDay) || ''); // 退会の予定がある人の、使える最後の日（6-4）
+    if (nb || ld) {
       var n = document.createElement('span');
       n.className = 'subbar-next';
-      n.textContent = '次回請求日 ' + Number(nb[1]) + '月' + Number(nb[2]) + '日';
+      n.textContent = ld ? 'ご利用は' + Number(ld[1]) + '月' + Number(ld[2]) + '日まで' : '次回請求日 ' + Number(nb[1]) + '月' + Number(nb[2]) + '日';
       sns.appendChild(n);
     }
   }

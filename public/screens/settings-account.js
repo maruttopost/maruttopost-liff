@@ -2,7 +2,7 @@
 // 今のデモ（liff_settings.html95）の店舗情報・アカウント情報・連絡先メールアドレスと同じ形・同じ決まり。
 // ・所在地・求人の連絡先・メールアドレスは、処理が暗号化して保存する（画面は普通に送る。通信は https）。
 // ・業種・都道府県の一覧は処理から受け取る。
-// ・ご利用期間・次回更新日・退会は、作る順番の6で足す。
+// ・ご利用中のプラン・ご利用期間・次回更新日・退会は 6-4（画面見本_退会_03 を2026年12月26日 Kenさん承認）。退会の窓は withdraw.js。
 // ・入れた文字は textContent・value で入れる（HTML として扱わない）。
 (function () {
   'use strict';
@@ -34,6 +34,7 @@
     '  <div class="card-title">アカウント情報</div>' +
     '  <div class="info-row"><span class="info-key">ユーザーID</span><span class="info-val sub" id="f-userno">確認中</span></div>' +
     '  <div class="info-row"><span class="info-key">登録日</span><span class="info-val" id="f-registered">確認中</span></div>' +
+    '  <div id="f-plan"></div>' +
     '</div>' +
     '<div class="card">' +
     '  <div class="card-title">連絡先メールアドレス（任意）</div>' +
@@ -41,6 +42,7 @@
     '  <div class="form-group" style="margin-bottom:0;"><input type="email" class="form-input" id="f-email" maxlength="254" placeholder="例：info@example.com" aria-label="連絡先メールアドレス" autocomplete="email"></div>' +
     '  <button type="button" class="btn btn-primary" id="f-email-save" style="margin-top:10px;" disabled>保存する</button>' +
     '</div>' +
+    '<div class="card wd" id="f-withdraw" hidden></div>' +
     '<div class="save-fixed" id="f-shop-save-fixed"><button type="button" class="btn btn-primary" id="f-shop-save-fixed-btn">店舗情報を保存する</button></div>';
 
   var ERROR_TEXT = {
@@ -147,6 +149,57 @@
     $('f-userno').textContent = prof.userNo || '-';
     $('f-registered').textContent = prof.registeredAt ? jpDate(prof.registeredAt) : '-';
 
+    drawPlan(prof);
+    // ご利用中のプランと退会の枠。退会の後は、入力の途中の物を消さないよう、ここだけを新しくする
+    function drawPlan(x) {
+      var c = x.current; var wd = x.withdraw;
+      var rows = $('f-plan'); var card = $('f-withdraw');
+      if (!rows || !card) return;
+      rows.textContent = '';
+      card.textContent = '';
+      card.hidden = !(c && c.period);
+      if (card.hidden) return;
+      var add = function (k, v) {
+        var r = document.createElement('div');
+        r.className = 'info-row';
+        r.innerHTML = '<span class="info-key"></span><span class="info-val"></span>';
+        r.firstChild.textContent = k;
+        v.forEach(function (t, i) {
+          if (i) r.lastChild.appendChild(document.createElement('wbr'));
+          var s = document.createElement('span');
+          s.className = 'nowrap';
+          s.textContent = t;
+          r.lastChild.appendChild(s);
+        });
+        rows.appendChild(r);
+      };
+      var long = function (s) { return jpDate(s + 'T00:00:00+09:00'); };
+      var short = function (s) { return long(s).replace(/^\d+年/, ''); };
+      add('ご利用中のプラン', [c.code]);
+      add('ご利用期間', [long(c.period.start) + '〜', long(c.period.end)]);
+      add(wd ? '退会する日' : '次回更新日', [long(wd ? wd.on : c.nextRenewal)]);
+      var o = {
+        code: c.code, yen: x.priceYen, today: x.today, paid: x.paid === true, pending: x.pending || '',
+        last: wd ? wd.last : c.period.end, next: wd ? wd.on : c.nextRenewal, after: reload,
+      };
+      var last = '<span class="nowrap">' + short(o.last) + '</span>';
+      card.innerHTML = '<div class="card-title">退会</div>' + (x.changing
+        ? '<p class="wd-lead">お手続きを<wbr>確認しています。<wbr>3分ほど<wbr>おいて、<wbr>右上の<wbr>「🔄 更新」を<wbr>押してください。</p>'
+        : wd && wd.on <= x.today
+          ? '<p class="wd-lead">退会の<wbr>処理中です。<wbr>まもなく<wbr>データを<wbr>削除します。</p>'
+        : wd
+          ? '<span class="wd-tag">退会の予定</span><p class="wd-lead">' + last + 'まで<wbr>ご利用<wbr>いただけます。<wbr><span class="nowrap">' + short(o.next) + '</span>に<wbr>退会となり、<wbr>データを<wbr>削除します。</p><button type="button" class="btn btn-line">退会を<wbr>取り消す</button>'
+          : '<p class="wd-lead">手続きの<wbr>後も、<wbr>' + last + 'まで<wbr>ご利用<wbr>いただけます。</p><button type="button" class="btn btn-quiet">退会の<wbr>手続きへ<wbr>進む</button>');
+      var go = card.querySelector('.btn');
+      if (go) go.addEventListener('click', function () {
+        // 画面を開いたまま日付が変わった時は、処理が断り、読み直してもらう（o.today で確かめる）
+        if (wd) MPWithdraw.openResume(o); else MPWithdraw.open(o);
+      });
+    }
+    function reload() {
+      MPAPI.get('/profile').then(function (r) { if (r.status === 200 && document.body.contains(box)) drawPlan(r.json); }).catch(function () {});
+    }
+
     function readShop() {
       return {
         shopName: $('f-shop').value.trim(),
@@ -209,6 +262,7 @@
 
     if (typeof IntersectionObserver !== 'undefined') {
       new IntersectionObserver(function (entries) {
+        if (!$('f-shop-save')) return; // 別の画面へ移った後
         shopBtnVisible = entries[0].isIntersecting;
         update();
       }, { rootMargin: '0px 0px -60px 0px' }).observe($('f-shop-save'));

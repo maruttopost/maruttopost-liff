@@ -817,3 +817,16 @@ body:has(.rs-bar.show) .content { padding-bottom: 130px; }
 .pl-table .b td.now { border-bottom: 2px solid var(--c-primary); }
 .pl-table .nw-tag { display: block; margin: -8px -1px 5px; padding: 3px 0; background: var(--c-primary); color: var(--c-on-primary); font-size: min(10px, 2.6vw); font-weight: 700; white-space: nowrap; }
 .pl-table .now .pl-btn { font-size: min(10px, 2.4vw); letter-spacing: -0.3px; }
+/* 退会（6-4） */
+.pl-sheet .sheet-foot .ap-foot.under { margin: 10px 0 0; }
+.wd-lead { font-size: 13px; line-height: 1.8; margin: 0 0 12px; word-break: keep-all; overflow-wrap: anywhere; }
+.wd .btn { margin-bottom: 0; word-break: keep-all; }
+.btn-line { background: var(--c-surface); color: var(--c-primary); border: 1px solid var(--c-primary); }
+.btn-quiet { background: var(--c-surface); color: var(--c-text-sub); border: 1px solid var(--c-border); }
+.wd-tag { display: inline-block; background: var(--c-primary); color: var(--c-on-primary); font-size: 12px; font-weight: 700; border-radius: 12px; padding: 3px 12px; margin-bottom: 8px; }
+.wd-q { border-top: 1px solid var(--c-border); padding-top: 14px; font-size: 13px; word-break: keep-all; overflow-wrap: anywhere; }
+.wd-q b { display: block; margin-bottom: 2px; }
+.wd-q small { display: block; color: var(--c-text-sub); font-size: 12px; margin-bottom: 8px; }
+.wd-q label { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--c-border); border-radius: 8px; margin-bottom: 6px; cursor: pointer; }
+.wd-q label.on { border-color: var(--c-primary); background: var(--c-checked-bg); }
+.wd-q input { width: 17px; height: 17px; margin: 0; accent-color: var(--c-primary); flex-shrink: 0; }

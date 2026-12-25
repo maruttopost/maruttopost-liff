@@ -1138,7 +1138,7 @@
   function updateRangeHint() {
     if (!RINFO) return;
     $('tg-cal-range').innerHTML = RINFO.withdrawing
-      ? '退会の<wbr>お申し込み中の<wbr>ため、<wbr>予約できるのは、<wbr>ご利用期間の<wbr>終了日<wbr>（' + mdOf(RINFO.period.end) + '）までです。'
+      ? '退会の<wbr>予定が<wbr>あるため、<wbr>予約できるのは、<wbr>ご利用期間の<wbr>終了日<wbr>（' + mdOf(RINFO.period.end) + '）までです。'
       : '予約できるのは、<wbr>' + mdOf(RINFO.nextPeriod.end) + 'までです。';
   }
   function monthRange() {
@@ -1263,7 +1263,7 @@
       return;
     }
     if (!isSelectable(CAL.sel)) {
-      MP.notice((RINFO && RINFO.withdrawing ? '退会のお申し込み中のため、予約できるのは' : '予約できるのは') + mdOf(lastReservable()) + 'までです。\n投稿日を選び直してください。');
+      MP.notice((RINFO && RINFO.withdrawing ? '退会の予定があるため、予約できるのは' : '予約できるのは') + mdOf(lastReservable()) + 'までです。\n投稿日を選び直してください。');
       return;
     }
     var q = quotaFor(CAL.sel);
