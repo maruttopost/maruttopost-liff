@@ -229,7 +229,7 @@
   // ── 利用規約・プライバシーポリシーを読む（窓の上に重ねる。戻っても、同意のチェックは残る） ──
   function openReader(kind) {
     var terms = kind === 'terms';
-    var r = el('div', 'pl-reader', '<div class="pl-reader-head"><button type="button" class="pl-reader-back">‹ 戻る</button><span>' + (terms ? '利用規約' : 'プライバシー<wbr>ポリシー') + '</span></div><div class="pl-reader-body"><div class="loading">読み込んでいます。</div></div>');
+    var r = el('div', 'pl-reader', '<div class="pl-reader-head"><span>' + (terms ? '利用規約' : 'プライバシー<wbr>ポリシー') + '</span></div><div class="pl-reader-body"><div class="loading">読み込んでいます。</div></div><div class="pl-reader-foot"><button type="button" class="sheet-btn sheet-btn-primary pl-reader-back">戻る</button></div>');
     r.querySelector('.pl-reader-back').addEventListener('click', function () { r.remove(); });
     document.body.appendChild(r);
     var body = r.querySelector('.pl-reader-body');

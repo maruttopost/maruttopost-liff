@@ -727,8 +727,10 @@ body:has(.rs-bar.show) .content { padding-bottom: 130px; }
 .sheet-btn:disabled { opacity: 0.45; cursor: default; }
 .pl-reader { position: fixed; inset: 0; z-index: 5100; background: var(--c-bg); display: flex; flex-direction: column; }
 .pl-reader-head { display: flex; align-items: center; gap: 10px; background: var(--c-primary); color: var(--c-on-primary); padding: 10px 14px; font-size: 15px; font-weight: 700; }
-.pl-reader-back { background: var(--c-on-primary-btn); border: none; border-radius: 8px; color: var(--c-on-primary); font-size: 13px; font-weight: 700; padding: 5px 10px; white-space: nowrap; }
-.pl-reader-body { flex: 1; overflow-y: auto; padding: 14px 14px 32px; font-size: 13px; line-height: 1.9; overflow-wrap: anywhere; }
+/* 「戻る」は、いつも画面の一番下に出す（2026年12月25日 Kenさん指摘：上にあると分かりづらい） */
+.pl-reader-foot { flex-shrink: 0; padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--c-surface); border-top: 1px solid var(--c-border); }
+.pl-reader-back { margin-bottom: 0; }
+.pl-reader-body { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 14px 32px; font-size: 13px; line-height: 1.9; overflow-wrap: anywhere; }
 .pl-reader-body .doc-title { font-size: 17px; font-weight: 700; color: var(--c-primary); }
 .pl-reader-body .doc-date { font-size: 11px; color: var(--c-text-sub); margin-bottom: 12px; }
 .pl-reader-body .section { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--radius-card); padding: 12px 14px; margin-bottom: 12px; }
