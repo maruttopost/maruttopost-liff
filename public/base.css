@@ -808,3 +808,12 @@ body:has(.rs-bar.show) .content { padding-bottom: 130px; }
 .ch-pay .sum b { font-size: 20px; }
 .sheet-btn.ch-cancel { margin: 8px 0 2px; background: var(--c-surface); color: var(--c-primary); border-color: var(--c-primary); }
 .pl-sheet .sheet-btn, .ch-cancel { word-break: keep-all; }
+/* ご利用中のプラン（一番上の枠の先頭と、表の列） */
+.nw-top { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin: -12px -14px 10px; padding: 12px 14px; background: var(--c-checked-bg); border-bottom: 1px solid var(--c-plan-line); border-radius: var(--radius-card) var(--radius-card) 0 0; }
+.nw-top small { flex: 1 1 100%; font-size: 12px; font-weight: 700; color: var(--c-primary); }
+.nw-top .pl-badge { margin: 0; font-size: 18px; letter-spacing: 0; padding: 3px 14px; border-radius: 16px; }
+.nw-top b { font-size: 15px; }
+.pl-table td.now, .pl-table th.now { border-left: 2px solid var(--c-primary); border-right: 2px solid var(--c-primary); }
+.pl-table .b td.now { border-bottom: 2px solid var(--c-primary); }
+.pl-table .nw-tag { display: block; margin: -8px -1px 5px; padding: 3px 0; background: var(--c-primary); color: var(--c-on-primary); font-size: min(10px, 2.6vw); font-weight: 700; white-space: nowrap; }
+.pl-table .now .pl-btn { font-size: min(10px, 2.4vw); letter-spacing: -0.3px; }

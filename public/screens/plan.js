@@ -118,7 +118,11 @@
         plan.querySelector('.ch-cancel').addEventListener('click', function () { openCancelChange(j); });
         box.appendChild(plan);
       }
-      var card = el('div', 'pl-card', '<div class="pl-row"><b>ご利用期間</b><span><span class="nowrap">' + longDate(cur.period.start) + '〜</span><wbr><span class="nowrap">' + longDate(cur.period.end) + '</span></span></div>' +
+      // ご利用中のプランが一目で分かるように（画面見本_ご利用中のプラン_01 を2026年12月26日 Kenさん承認）
+      var idx = CODES.indexOf(cur.code);
+      var yen = j.plans[idx] ? j.plans[idx].priceYenTaxIncluded : 0;
+      var card = el('div', 'pl-card', (idx < 0 ? '' : '<div class="nw-top"><small>ご利用中のプラン</small><span class="pl-badge b' + idx + '">' + CODES[idx] + '</span><b class="nowrap">' + num(yen) + '円/月' + (yen > 0 ? '（税込）' : '') + '</b></div>') +
+        '<div class="pl-row"><b>ご利用期間</b><span><span class="nowrap">' + longDate(cur.period.start) + '〜</span><wbr><span class="nowrap">' + longDate(cur.period.end) + '</span></span></div>' +
         '<div class="pl-row"><b>次回更新日</b><span class="nowrap">' + longDate(cur.nextRenewal) + '</span></div>' +
         (paid && !ends ? '<div class="pl-row"><b>更新しない場合</b><span class="pl-stop">' + stopHtml(cur.period.end) + '</span></div>' : ''));
       if (paid) wire(card, { last: cur.period.end, next: cur.nextRenewal, xAllowed: cur.code !== 'LITE' });
@@ -138,7 +142,7 @@
     var now = function (p) { return p.code === cur.code ? ' class="now"' : ''; };
     var t = el('table', 'pl-table');
     var h = '<colgroup><col class="k"><col class="p"><col class="p"><col class="p"><col class="p"></colgroup><thead><tr><th></th>' + plans.map(function (p, i) {
-      return '<th' + now(p) + '><span class="pl-badge b' + i + '">' + CODES[i] + '</span><span class="pl-price">' + num(p.priceYenTaxIncluded) + '円<wbr><span>/月</span></span>' +
+      return '<th' + now(p) + '>' + (p.code === cur.code ? '<span class="nw-tag">ご利用中</span>' : '') + '<span class="pl-badge b' + i + '">' + CODES[i] + '</span><span class="pl-price">' + num(p.priceYenTaxIncluded) + '円<wbr><span>/月</span></span>' +
         (p.priceYenTaxIncluded > 0 ? '<span class="pl-tax">（税込）</span>' : '') + '</th>';
     }).join('') + '</tr></thead><tbody>';
     ROWS.forEach(function (r) {
@@ -149,7 +153,7 @@
       if (r.help) h += '<tr id="pl-help" hidden><td colspan="5" class="pl-help">画像を<wbr>使わずに<wbr>作成した<wbr>時の<wbr>目安です。<wbr>画像の<wbr>内容を<wbr>文に<wbr>使うと、<wbr>少なくなります。</td></tr>';
     });
     h += '<tr class="b"><td class="k">' + (trial ? 'プランの<wbr>お申し込み' : 'プランの<wbr>変更') + '</td>' + plans.map(function (p) {
-      if (p.code === cur.code) return '<td' + now(p) + '><button type="button" class="pl-btn off" disabled>契約中</button></td>';
+      if (p.code === cur.code) return '<td' + now(p) + '><button type="button" class="pl-btn off" disabled>ご利用中</button></td>';
       if (trial && p.code === 'FREE') return '<td><button type="button" class="pl-btn" id="pl-apply"' + (cur.canApply ? '' : ' disabled') + '>申し込む</button></td>';
       if (j.change && j.change.checking) return '<td><button type="button" class="pl-btn off" disabled>確認中</button></td>';
       if (j.change && p.code === j.change.pending) return '<td><button type="button" class="pl-btn off" disabled>予定</button></td>';
