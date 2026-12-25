@@ -12,6 +12,7 @@
   var WAIT_MS = 20000;
   var busy = false;
   var helpOpen = false;
+  var barWatch = null;
 
   function el(tag, cls, html) {
     var e = document.createElement(tag);
@@ -112,8 +113,12 @@
       if (paid) wire(card, { last: cur.period.end, next: cur.nextRenewal, xAllowed: cur.code !== 'LITE' });
       box.appendChild(card);
     }
+    // プラン名と料金の行を、上の帯のすぐ下に留める（帯の高さは文字の大きさで変わるため、測って渡す）
+    var bar = document.querySelector('.topbar');
     box.appendChild(table(j.plans, cur, j));
-    box.appendChild(el('div', 'pl-notes', NOTES));
+    box.style.setProperty('--bar-h', bar.offsetHeight + 'px');
+    if (window.ResizeObserver && !barWatch) { barWatch = new ResizeObserver(function () { box.style.setProperty('--bar-h', bar.offsetHeight + 'px'); }); barWatch.observe(bar); }
+    box.appendChild(el('div', 'pl-notes', NOTES.split('<br>').map(function (t) { return '<div class="ic"><i>※</i><span>' + t.replace(/^※ /, '') + '</span></div>'; }).join('')));
     box.appendChild(el('div', 'pl-card', ABOUT));
   }
 
@@ -174,8 +179,9 @@
   // 「^」の所だけで折る
   function b(s) { return String(s).replace(/\^/g, '<wbr>'); }
   function day(s) { return '<span class="nowrap">' + shortDate(s) + '</span>'; }
-  function openSheet(html) {
-    var wrap = el('div', 'sheet-wrap pl-sheet open', '<div class="sheet"><div class="sheet-handle"></div>' + html + '</div>');
+  // foot：ボタンの所。中身が長くても、いつも窓の一番下に出したままにする（2026年12月25日 Kenさん）
+  function openSheet(html, foot) {
+    var wrap = el('div', 'sheet-wrap pl-sheet open', '<div class="sheet"><div class="sheet-handle"></div><div class="sheet-scroll">' + html + '</div><div class="sheet-foot">' + foot + '</div></div>');
     wrap.setAttribute('role', 'dialog');
     wrap.setAttribute('aria-modal', 'true');
     document.body.appendChild(wrap);
@@ -183,20 +189,28 @@
   }
   // 更新しない場合の案内。last：ご利用期間の最後の日
   function stopHtml(last) {
-    return day(last) + b('までに、^次の^どちらかを^お選び^ください。<ul><li>プラン画面の^「FREEプランに^変更」<br>→ データは^残ります^（投稿履歴と^分析は^見られなくなります）。</li><li>設定画面の^「退会」<br>→ データは^削除します。</li></ul>') +
+    return day(last) + b('までに、^次の^どちらかを^お選びください。<ul><li>プラン画面の^「FREEプランに^変更」<br>→ データは^残ります^（投稿履歴と^分析は^見られなくなります）。</li><li>設定画面の^「退会」<br>→ データは^削除します。</li></ul>') +
       '<button type="button" class="safe-b left" data-more="data">' + b('データの^取り扱いを^詳しく^見る') + '</button>';
   }
-  function safeHtml(title, text) {
-    return '<div class="safe">' + heading('safe-t', '🔒', title) + b(text) + '<button type="button" class="safe-b" data-more="info">' + b('お預かりする情報と^守り方を^見る') + '</button></div>';
+  // 「ご確認ください」の枠。項目の見せ方を同じ形にそろえる。items：[見出しのアイコン, 見出し, 中身, 目立たせるか]
+  function checkBox(items) {
+    return '<div class="ck-cap">ご確認ください</div><div class="ck">' + items.map(function (x) {
+      return '<div' + (x[3] ? ' class="safe"' : '') + '>' + heading('ck-t', x[0], x[1]) + '<div class="ck-b">' + x[2] + '</div></div>';
+    }).join('') + '</div>';
   }
-  var SAFE_CARD = safeHtml('カード情報は^お預かりしません', 'カード番号は^Stripe（決済サービス）の^画面で^入力します。^当社には^届きません。');
-  var SAFE_PASS = safeHtml('パスワードは^お預かりしません', 'SNSの^連携は、^各SNSの^画面で^許可します。^パスワードは^当社に^届きません。');
-  function usHtml(paid) {
-    return '<div class="ap-box"><ul class="usl">' + b('<li>投稿文の^作成の^ため、^入力内容・^画像・^店舗情報を^OpenAI^（米国）に^送信します。</li><li>投稿・^データの^保存' + (paid ? '・^お支払い' : '') + 'の^ため、^必要な^情報を^X・^Meta・^Google' + (paid ? '・^Stripe' : '') + '^（いずれも^米国）に^送信します。</li>') + '</ul></div>';
+  var INFO_LINK = '<button type="button" class="safe-b left" data-more="info">' + b('お預かりする情報と^守り方を^見る') + '</button>';
+  var SAFE_CARD = ['🔒', 'カード情報は^お預かりしません', b('カード番号は^Stripe（決済サービス）の^画面で^入力します。^当社には^届きません。') + INFO_LINK, true];
+  var SAFE_PASS = ['🔒', 'パスワードは^お預かりしません', b('SNSの^連携は、^各SNSの^画面で^許可します。^パスワードは^当社に^届きません。') + INFO_LINK, true];
+  function usItem(paid) {
+    return ['🌐', '米国の^事業者への^送信', '<ul class="usl">' + b('<li>投稿文の^作成の^ため、^入力内容・^画像・^店舗情報を^OpenAI^（米国）に^送信します。</li><li>投稿・^データの^保存' + (paid ? '・^お支払い' : '') + 'の^ため、^必要な^情報を^X・^Meta・^Google' + (paid ? '・^Stripe' : '') + '^（いずれも^米国）に^送信します。</li>') + '</ul>', false];
   }
   var AGREE = '<div class="ap-links"><button type="button" data-doc="terms">📄 利用規約を<wbr>読む</button><button type="button" data-doc="privacy">🔒 プライ<wbr>バシー<wbr><span class="nowrap">ポリシーを読む</span></button></div>' +
-    '<label class="ap-check"><input type="checkbox" id="pl-agree"><span>利用規約と<wbr>プライバシーポリシーに<wbr>同意します。</span></label>' +
-    '<div class="pl-error" id="pl-error" role="alert"></div>';
+    '<label class="ap-check"><input type="checkbox" id="pl-agree"><span>利用規約と<wbr>プライバシーポリシーに<wbr>同意します。</span></label>';
+  // お申し込みの窓の下。左に「やめる」、右に進むボタン
+  function applyFoot(okHtml) {
+    return '<div class="pl-error center" id="pl-error" role="alert"></div><div class="ap-foot" id="pl-hint"></div>' +
+      '<div class="sheet-two"><button type="button" class="sheet-btn sheet-btn-cancel" id="pl-no">やめる</button><button type="button" class="sheet-btn sheet-btn-primary" id="pl-ok" disabled>' + okHtml + '</button></div>';
+  }
   // 窓・画面の中の「詳しく見る」と規約のボタン。d：{ last, next, xAllowed }（更新しない場合の説明に使う）
   function wire(box, d) {
     Array.prototype.forEach.call(box.querySelectorAll('[data-doc]'), function (x) { x.addEventListener('click', function () { openReader(x.getAttribute('data-doc')); }); });
@@ -204,7 +218,7 @@
   }
   function listHtml(title, items) { return '<div class="inf"><div class="inf-t">' + b(title) + '</div><ul>' + items.map(function (i) { return '<li>' + b(i) + '</li>'; }).join('') + '</ul></div>'; }
   function openMore(html) {
-    var wrap = openSheet(html + '<button type="button" class="sheet-btn sheet-btn-primary last" data-back>戻る</button>');
+    var wrap = openSheet(html, '<button type="button" class="sheet-btn sheet-btn-primary" data-back>戻る</button>');
     wrap.querySelector('[data-back]').addEventListener('click', function () { wrap.remove(); });
     wrap.addEventListener('click', function (ev) { if (ev.target === wrap) wrap.remove(); });
   }
@@ -227,17 +241,20 @@
 
   // ── お申し込みの窓（同意のチェック・押せる／押せない・失敗の知らせは、無料と有料で同じ） ──
   // okHtml：押すボタンの文字。send()：押した時。済んだら true、窓に出す知らせがある時は文字を返す
-  function applySheet(html, okHtml, busyText, d, send) {
-    var wrap = openSheet(html);
+  // hint：同意した後に、ボタンの上に出す短い案内
+  function applySheet(html, okHtml, busyText, hint, d, send) {
+    var wrap = openSheet(html, applyFoot(okHtml));
     var q = function (id) { return wrap.querySelector('#' + id); };
     var close = function () { if (!busy) wrap.remove(); };
     var draw = function () {
       q('pl-ok').disabled = busy || !q('pl-agree').checked;
       q('pl-ok').innerHTML = busy ? busyText : okHtml;
+      q('pl-hint').innerHTML = q('pl-agree').checked ? hint : b('同意に^チェックを^入れると、^お進み^いただけます。');
       q('pl-agree').disabled = busy;
       q('pl-no').disabled = busy;
     };
     q('pl-agree').addEventListener('change', draw);
+    draw();
     q('pl-no').addEventListener('click', close);
     wrap.addEventListener('click', function (ev) { if (ev.target === wrap) close(); });
     wire(wrap, d);
@@ -262,9 +279,7 @@
     var today = shortDate(japanToday()); // 端末の時刻から（始まりの日は処理が決める）
     applySheet(heading('sheet-title', '📄', 'FREEプランの^お申し込み') +
       '<div class="sheet-note pl-wrap">' + b('本日^<span class="nowrap">（' + today + '）</span>から^ご利用^いただけます。^料金は^かかりません。^カードの^登録も^不要です。') + '</div>' +
-      SAFE_PASS + usHtml(false) + AGREE +
-      '<button type="button" class="sheet-btn sheet-btn-primary" id="pl-ok" disabled>FREEプランを<wbr>申し込む</button>' +
-      '<button type="button" class="sheet-btn sheet-btn-cancel" id="pl-no">やめる</button>', 'FREEプランを<wbr>申し込む', 'お申し込み中です…', null, function () {
+      checkBox([SAFE_PASS, usItem(false)]) + AGREE, 'FREEプランを<wbr>申し込む', 'お申し込み中です…', '', null, function () {
       return limit(MPAPI.post('/plan/apply', { plan: 'FREE', agree: true })).then(function (r) {
         if (r.status === 200 && r.json.ok) return r.json.current;
         if (r.status === 503 && r.json.maintenance) { MP.showCover('maintenance', r.json.message); return ''; }
@@ -286,17 +301,15 @@
     if (busy || document.querySelector('.pl-sheet')) return;
     var trial = j.current.code === 'TRIAL';
     var d = { last: j.ifToday.last, next: j.ifToday.next, xAllowed: p.xAllowed };
-    var row = function (k, v, cls) { return '<div' + (cls ? ' class="' + cls + '"' : '') + '><b>' + k + '</b><span>' + v + '</span></div>'; };
+    var row = function (k, v) { return '<div><b>' + k + '</b><span>' + v + '</span></div>'; };
     applySheet(heading('sheet-title', '📄', p.code + (trial ? 'プランの^お申し込み' : 'プランへの^変更')) +
       '<div class="ap-list"><div><b>料金</b><span class="big">' + num(p.priceYenTaxIncluded) + '円/月<wbr>（税込）</span></div>' +
       row('お支払い', b('クレジットカード^（本日と、^毎月の^更新日）')) +
       row('ご利用期間', b('本日^<span class="nowrap">（' + shortDate(j.ifToday.today) + '）</span>から^1か月' + (trial ? '' : '^<span class="nowrap">（お支払い後、</span>^すぐに^切り替わります）'))) +
       row('次回更新日', day(d.next) + b('^（以降、^毎月^自動で^更新）')) +
-      row('更新しない場合', stopHtml(d.last), 'stop') +
       row('返金', b('途中で^プランの^変更や^退会を^されても、^返金は^ありません。')) + '</div>' +
-      SAFE_CARD + usHtml(true) + AGREE +
-      '<button type="button" class="sheet-btn sheet-btn-primary" id="pl-ok" disabled>💳 お支払いへ進む</button><div class="ap-foot">' + b('ブラウザで^Stripeの^画面が^開きます。') + '</div>' +
-      '<button type="button" class="sheet-btn sheet-btn-cancel" id="pl-no">やめる</button>', '💳 お支払いへ進む', '準備しています…', d, function () { return goPay({ plan: p, trial: trial }); });
+      checkBox([['📅', '更新しない場合', stopHtml(d.last), false], SAFE_CARD, usItem(true)]) + AGREE,
+      '💳 お支払いへ進む', '準備しています…', b('ブラウザで^Stripeの^画面が^開きます。'), d, function () { return goPay({ plan: p, trial: trial }); });
   }
   // 支払いの画面を用意して開く。答え：true（開いた・もう済んでいた）／出す知らせ
   function goPay(t) {
@@ -315,9 +328,9 @@
       return failText(r);
     });
   }
-  function swap(html) {
+  function swap(html, foot) {
     if (paying.wrap) paying.wrap.remove();
-    paying.wrap = openSheet(html);
+    paying.wrap = openSheet(html, foot);
     return paying.wrap;
   }
   function endPay() {
@@ -327,14 +340,14 @@
   function showPaying() {
     if (!paying) return;
     var wrap = swap(heading('sheet-title', '💳', 'お支払いの^画面を^開きました') +
-      '<div class="sheet-note pl-wrap">' + b('お支払いが^完了すると、^プランは^自動で^切り替わります。') + '</div><div class="pl-error center" id="pl-error" role="alert"></div>' +
+      '<div class="sheet-note pl-wrap">' + b('お支払いが^完了すると、^プランは^自動で^切り替わります。') + '</div>', '<div class="pl-error center" id="pl-error" role="alert"></div>' +
       '<button type="button" class="sheet-btn sheet-btn-primary" id="pl-check">お支払いの<wbr>状況を<wbr>確認する</button><button type="button" class="sheet-btn sheet-btn-cancel" id="pl-close">閉じる</button>');
     wrap.querySelector('#pl-check').addEventListener('click', checkPay);
     wrap.querySelector('#pl-close').addEventListener('click', function () { if (!busy) { endPay(); MP.go('plan'); } });
   }
   function showUnpaid() {
     var wrap = swap(heading('sheet-title', '⚠️', 'お支払いは^完了していません') +
-      '<div class="sheet-note pl-wrap">' + b('プランは^変わっていません。^お申し込みを^続ける^場合は、^もう一度^お支払いへ^お進みください。') + '</div><div class="pl-error center" id="pl-error" role="alert"></div>' +
+      '<div class="sheet-note pl-wrap">' + b('プランは^変わっていません。^お申し込みを^続ける^場合は、^もう一度^お支払いへ^お進みください。') + '</div>', '<div class="pl-error center" id="pl-error" role="alert"></div>' +
       '<button type="button" class="sheet-btn sheet-btn-primary" id="pl-check">💳 お支払いへ進む</button><button type="button" class="sheet-btn sheet-btn-cancel" id="pl-close">やめる</button>');
     var go = wrap.querySelector('#pl-check');
     go.addEventListener('click', function () {
@@ -387,7 +400,7 @@
   // 二重のお申し込みなどで、今回の分を取り消した時
   function showRejected() {
     var wrap = swap(heading('sheet-title', '⚠️', 'お申し込みを^取り消しました') +
-      '<div class="sheet-note pl-wrap">' + b('このアカウントでは、^今回の^お申し込みを^受け付けられませんでした。^お支払い^いただいた分は、^運営で^確認して^返金します。') + '</div>' +
+      '<div class="sheet-note pl-wrap">' + b('このアカウントでは、^今回の^お申し込みを^受け付けられませんでした。^お支払い^いただいた分は、^運営で^確認して^返金します。') + '</div>',
       '<button type="button" class="sheet-btn sheet-btn-cancel" id="pl-close">閉じる</button>');
     wrap.querySelector('#pl-close').addEventListener('click', function () { endPay(); MP.go('plan'); });
   }
@@ -410,7 +423,7 @@
     if (CODES.indexOf(cur.code) < 0 || (paid && !started)) { MP.go('plan'); return; }
     var wrap = openSheet(heading('sheet-title', '✅', cur.code + 'プランの^お申し込みが^完了しました。') +
       '<div class="sheet-note pl-wrap">' + b((started ? '本日から^ご利用^いただけます。' : 'ご利用^いただけます。') + (next ? '^次回更新日は^' + day(next) + 'です。' : '')) + '</div>' +
-      (paid ? '<div class="ap-list"><div class="stop"><b>更新しない場合</b><span>' + stopHtml(cur.period.end) + '</span></div></div>' : '') +
+      (paid ? checkBox([['📅', '更新しない場合', stopHtml(cur.period.end), false]]) : ''),
       '<button type="button" class="sheet-btn sheet-btn-primary" id="pl-go">📝 投稿文を<wbr>作成する</button><button type="button" class="sheet-btn sheet-btn-cancel" id="pl-close">閉じる</button>');
     if (paid) wire(wrap, { last: cur.period.end, next: next, xAllowed: cur.code !== 'LITE' });
     var leave = function (screen) {

@@ -692,7 +692,7 @@ body:has(.rs-bar.show) .content { padding-bottom: 130px; }
 .pl-card{background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--radius-card);padding:12px 14px;margin-bottom:12px;font-size:13px;line-height:1.8;word-break:keep-all;overflow-wrap:anywhere;}
 .pl-card.lead{background:var(--c-checked-bg);border-color:var(--c-plan-line);}
 .pl-card-title{font-size:14px;font-weight:700;color:var(--c-primary);margin-bottom:2px;}
-.pl-row{display:flex;gap:12px;flex-wrap:wrap;}.pl-row b{color:var(--c-primary);white-space:nowrap;}
+.pl-row{display:flex;gap:0 12px;flex-wrap:wrap;}.pl-row+.pl-row{margin-top:6px;}.pl-row b{color:var(--c-primary);white-space:nowrap;}
 .pl-table{width:calc(100% + 28px);margin:0 -14px;border-collapse:collapse;table-layout:fixed;background:var(--c-surface);border-top:1px solid var(--c-border);}
 .pl-table col.k{width:28%;}.pl-table col.p{width:18%;}
 .pl-table th,.pl-table td{border-right:1px solid var(--c-plan-line);text-align:center;vertical-align:middle;word-break:keep-all;overflow-wrap:anywhere;}
@@ -721,7 +721,13 @@ body:has(.rs-bar.show) .content { padding-bottom: 130px; }
 .ex-out{font-size:14px;line-height:1.8;border:1.5px solid var(--c-border);border-radius:8px;padding:10px 12px;}
 .ex-tag{font-size:12px;color:var(--c-primary);margin-top:6px;line-height:1.7;word-break:keep-all;}
 /* お申し込みの窓・規約を読む画面 */
-.pl-sheet .sheet { max-height: 92vh; overflow-y: auto; }
+.pl-sheet .sheet { max-height: 92vh; max-height: 92dvh; display: flex; flex-direction: column; padding: 12px 0 0; }
+.pl-sheet .sheet-handle { flex-shrink: 0; }
+.pl-sheet .sheet-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0 16px 4px; }
+.pl-sheet .sheet-foot { flex-shrink: 0; padding: 10px 16px calc(12px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--c-border); }
+.pl-sheet .sheet-foot > .sheet-btn:last-child, .sheet-two .sheet-btn { margin-bottom: 0; }
+.pl-sheet .sheet-foot .ap-foot { margin-bottom: 8px; } .pl-sheet .sheet-foot .ap-foot:empty { display: none; }
+.sheet-two { display: flex; gap: 8px; } .sheet-two .sheet-btn { flex: 2 1 0; min-width: 0; padding: 12px 4px; } .sheet-two .sheet-btn-cancel { flex: 1 1 0; }
 .pl-error { display: none; font-size: 12px; font-weight: 700; color: var(--c-danger); line-height: 1.7; margin-bottom: 10px; }
 .pl-error.show { display: block; }
 .sheet-btn:disabled { opacity: 0.45; cursor: default; }
@@ -771,21 +777,26 @@ body:has(.rs-bar.show) .content { padding-bottom: 130px; }
 .ap-list b { flex: 0 0 6.2em; align-self: center; color: var(--c-primary); }
 .ap-list > div > span { flex: 1 1 150px; min-width: 0; word-break: keep-all; overflow-wrap: anywhere; }
 .ap-list .big { font-size: 16px; font-weight: 700; }
-.ap-list .stop { background: var(--c-plan-now); }
-.ap-list .stop b { flex: 1 1 100%; }
-.pl-stop { flex: 1 1 200px; min-width: 0; }
-.stop ul, .pl-stop ul, .usl { margin: 2px 0 0; padding-left: 1.2em; }
+.pl-stop { flex: 1 1 100%; min-width: 0; }
+.pl-stop ul, .usl { margin: 2px 0 0; padding-left: 1.2em; }
 .usl { margin: 0; }
-.stop li, .pl-stop li, .usl li { word-break: keep-all; overflow-wrap: anywhere; }
+.pl-stop li, .usl li { word-break: keep-all; overflow-wrap: anywhere; }
 .ap-foot { font-size: 12px; color: var(--c-text-sub); line-height: 1.7; text-align: center; margin-bottom: 10px; word-break: keep-all; overflow-wrap: anywhere; }
-.safe { border: 1.5px solid var(--c-safe); background: var(--c-safe-bg); border-radius: 8px; padding: 10px 12px; font-size: 12px; line-height: 1.7; margin-bottom: 12px; text-align: center; text-wrap: balance; word-break: keep-all; overflow-wrap: anywhere; }
-.safe-t { display: block; font-size: 14px; font-weight: 700; color: var(--c-safe); }
-.safe-t > i, .safe-t > span { display: inline-block; }
-.safe-t > i { margin-right: .3em; }
+/* 「ご確認ください」の枠（更新しない場合・カード情報・米国への送信を同じ形にそろえる） */
+.ck-cap { font-size: 13px; font-weight: 700; color: var(--c-primary); margin: 14px 0 6px; }
+.ck { border: 1px solid var(--c-border); border-radius: 8px; overflow: hidden; margin-bottom: 14px; }
+.ck > div { padding: 10px 12px; border-bottom: 1px solid var(--c-border); }
+.ck > div:last-child { border-bottom: none; }
+.ck-t { font-size: 14px; font-weight: 700; color: var(--c-primary); line-height: 1.6; }
+.ck-b { font-size: 12px; line-height: 1.7; margin-top: 2px; word-break: keep-all; overflow-wrap: anywhere; }
+.ck-b ul { margin: 2px 0 0; padding-left: 1.2em; } .ck-b li { word-break: keep-all; overflow-wrap: anywhere; }
+.ck .safe { background: var(--c-safe-bg); } .ck .safe .ck-t { color: var(--c-safe); }
 .safe-b { display: block; margin: 4px auto 0; padding: 4px 0; border: none; background: none; color: var(--c-primary); font-family: inherit; font-size: 12px; font-weight: 700; text-decoration: underline; text-align: center; word-break: keep-all; cursor: pointer; }
 .safe-b.left { margin-left: 0; text-align: left; }
 .inf { margin-bottom: 12px; font-size: 13px; line-height: 1.7; }
 .inf-t { font-weight: 700; color: var(--c-primary); border-bottom: 1px solid var(--c-border); margin-bottom: 4px; }
 .inf ul { padding-left: 18px; margin: 0; }
 .inf li { word-break: keep-all; overflow-wrap: anywhere; }
-.pl-sheet .sheet-btn.last { margin-bottom: 0; }
+/* プランの表：プラン名と料金の行は、下へ動かしても上の帯のすぐ下に残す（2026年12月25日 Kenさん） */
+.pl-table thead th { position: sticky; top: calc(var(--bar-h, 74px) - 1px); z-index: 4; background: var(--c-surface); border-bottom: none; box-shadow: inset 0 -2px 0 var(--c-plan-line); }
+.pl-table thead th.now { background: var(--c-plan-now); }
