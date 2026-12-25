@@ -95,3 +95,17 @@
   --c-trim-text: rgba(255, 255, 255, 0.8);
   --c-trim-faint: rgba(255, 255, 255, 0.5);
 }
+/* プラン（作る順番の6-1） */
+:root {
+  --c-plan-free-bg: #f1f5f9;
+  --c-plan-free: #64748b;
+  --c-plan-lite-bg: #e8f5e9;
+  --c-plan-lite: #2e7d32;
+  --c-plan-std-bg: #fff8e1;
+  --c-plan-std: #e65100;
+  --c-plan-pro-bg: #f3e5f5;
+  --c-plan-pro: #6a1b9a;
+  --c-plan-line: #d5d9e6;
+  --c-plan-sec: #e8eaf6;
+  --c-plan-now: #fffdf3;
+}

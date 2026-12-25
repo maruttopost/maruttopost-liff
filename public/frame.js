@@ -19,7 +19,7 @@
       icon: '📅', title: '予約確認',
       tabs: [
         { id: 'res', icon: '📋', label: '予約' },
-        { id: 'history', icon: '✅', label: '投稿\u200b履歴', lite: true }, // LITE プラン以上だけ（FREE・お試しでは出さない）
+        { id: 'history', icon: '✅', label: '投稿\u200b履歴', lite: true }, // LITE プラン以上だけ（FREE・お申し込み前では出さない）
         { id: 'delete', icon: '🗑️', label: '投稿\u200b削除', lite: true },
       ],
     },
@@ -49,7 +49,8 @@
   function $(id) { return document.getElementById(id); }
 
   // ── サブバー ──
-  function yen(n) { return '¥' + Number(n).toLocaleString('ja-JP') + '/月'; }
+  // 「1,480円/月（税込）」。0円（FREE）には「税込」を付けない（2026年12月25日 Kenさん）
+  function yen(n) { return Number(n).toLocaleString('ja-JP') + '円/月' + (n > 0 ? '（税込）' : ''); }
   function setSubbar(me) {
     var plan = (me && me.plan) || {};
     $('plan-chip').textContent = plan.name || '確認中';
@@ -107,7 +108,7 @@
     confirmLeave().then(function (ok) { if (ok) go(screen, tab); });
   }
 
-  // FREE・お試しでは、lite の印のタブ（投稿履歴・投稿削除）を出さない。プランが分かるまでは出しておく
+  // FREE・お申し込み前では、lite の印のタブ（投稿履歴・投稿削除）を出さない。プランが分かるまでは出しておく
   function tabShown(t) { return !!t && !(t.lite && (planCode === 'FREE' || planCode === 'TRIAL')); }
   function drawTabs(screen, def) {
     var nav = $('tab-nav');
@@ -260,6 +261,7 @@
     current: function () { return { screen: current.screen, tab: current.tab }; },
     register: function (key, fn) { renderers[key] = fn; },
     toast: toast,
+    planCode: function () { return planCode; }, // 上の帯に出したプラン（まだ分からない時は ''）
     confirmLeave: confirmLeave,
     // 画面の中身が「保存していない入力があるか」を知らせる。fn は確かめて進んでよければ true を返す（Promise 可）
     setLeaveGuard: function (fn) { leaveGuard = typeof fn === 'function' ? fn : null; },

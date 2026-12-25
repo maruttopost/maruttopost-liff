@@ -97,6 +97,14 @@
     post: function (path, body) { return api('POST', path, body); },
     // 本人の情報を読み直して、サブバーも新しくする（読めない時は null）
     me: function () { return loadMe().catch(function () { return null; }); },
+    // 裏で読み直す（読めなくても、今の画面の中身は消さない）
+    quietMe: function () {
+      return api('GET', '/me').then(function (r) {
+        if (r.status === 200 && r.json.ok) { MP.setSubbar(r.json); return r.json; }
+        if (r.status === 503 && r.json.maintenance) MP.showCover('maintenance', r.json.message);
+        return null;
+      });
+    },
   });
 
   var SUSPENDED_MSG = '利用規約に違反する行為があったため、まるっとポストのご利用を停止しました。お問い合わせは、利用規約の「事業者情報」のメールアドレスへお送りください。';

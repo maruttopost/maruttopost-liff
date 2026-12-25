@@ -48,7 +48,7 @@
     planName: '',
     maxSns: 3,
     busy: false,
-    canGenerate: false,   // AIで作れる人か（お試しの人は false）
+    canGenerate: false,   // AIで作れる人か（お申し込み前の人は false）
     noAmount: false,      // 作成できる量が残っていない
     nextRenewal: '',      // 次回更新日（「1月20日」の形）
   };
@@ -339,6 +339,7 @@
 
   // ── 画面を出す ──
   function renderForm(box) {
+    if (MP.planCode() === 'TRIAL') { renderExamples(box); return; }
     if (!form) {
       form = buildForm();
       box.appendChild(form);
@@ -349,6 +350,29 @@
       box.appendChild(form);
     }
     refresh();
+  }
+
+  // お申し込み前の人には、見本の文と「プランを見る」を出す（作る順番の6-1。画面見本_プラン_01。見本の文は決まった文で、AI は使わない）
+  var EXAMPLES = [
+    { title: '📝 作成例 1：<wbr>商品・メニューの<wbr>紹介', input: '商品：いちごの<wbr>パンケーキ<br>キーワード：<wbr>期間限定・<wbr>ふわふわ',
+      text: '期間限定で、いちごのパンケーキをご用意しています🍓ふわふわの生地に、甘酸っぱいいちごを合わせました。カフェタイムのおともに、ぜひお召し上がりください。', tags: '<span>#いちごパンケーキ</span> <span>#カフェ</span> <span>#期間限定</span>' },
+    { title: '📝 作成例 2：<wbr>お知らせ', input: 'お知らせ：<wbr>年末年始の<wbr>営業時間。<wbr>31日は<wbr>15時閉店、<wbr>1日から<wbr>3日まで<wbr>休み',
+      text: '年末年始の営業のお知らせです。31日は15時に閉店し、1日から3日まではお休みをいただきます。4日からは通常どおり営業します。皆さまのご来店をお待ちしています。', tags: '<span>#年末年始</span> <span>#営業時間</span>' },
+  ];
+  function renderExamples(box) {
+    var lead = el('div', 'pl-card lead');
+    lead.innerHTML = '<div class="pl-card-title">🌱 プランの<wbr>お申し込み前です</div>FREEプランを<wbr>お申し込みいただくと、<wbr>お店の<wbr>投稿文を<wbr>作成できます。<wbr>無料で、<wbr>カードの<wbr>登録も<wbr>要りません。';
+    var b = el('button', 'btn btn-primary ex-btn', '💎 プランを見る');
+    b.type = 'button';
+    b.addEventListener('click', function () { MP.go('plan'); });
+    lead.appendChild(b);
+    box.appendChild(lead);
+    EXAMPLES.forEach(function (x) {
+      var c = el('div', 'card ex-card');
+      c.innerHTML = '<div class="card-title">' + x.title + '</div><div class="ex-label">入力した<wbr>内容</div><div class="ex-in">' + x.input + '</div>' +
+        '<div class="ex-label">できあがった<wbr>投稿文</div><div class="ex-out">' + x.text + '</div><div class="ex-tag">' + x.tags + '</div>';
+      box.appendChild(c);
+    });
   }
 
   // 本人の情報（プラン・連携）と、作成の状態（作成できる量・店名・所在地）を読み直す
@@ -1204,7 +1228,7 @@
   // 「✅ 内容を確認する」：予約の前の確かめ（デモの showConfirm と同じ順番。投稿前の確認〔同じ文など〕と人材募集の確かめは 4-3 で足す）
   function showConfirm() {
     if (reserveBusy) return;
-    if (st.planCode === 'TRIAL') { MP.notice('お試し中は予約できません。\nプランをお申し込みいただくと、予約できるようになります。'); return; }
+    if (st.planCode === 'TRIAL') { MP.notice('予約は、プランのお申し込み後にご利用いただけます。'); return; }
     var ta = $('tg-post');
     // 人材募集は、登録・必須の項目・字数を先に確かめる（4-3。デモの rcCheckBeforeReserve）
     if (isRecruit() && !rcCheckBeforeReserve()) return;
