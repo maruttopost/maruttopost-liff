@@ -85,6 +85,14 @@
       s.textContent = (c && c.status === 'expired' ? '⚠️' : '') + label;
       sns.appendChild(s);
     });
+    // 次回請求日（有料プランをお支払い中の人だけ。作る順番の6-2）
+    var nb = /^\d{4}-(\d{2})-(\d{2})$/.exec((me && me.nextBillingOn) || '');
+    if (nb) {
+      var n = document.createElement('span');
+      n.className = 'subbar-next';
+      n.textContent = '次回請求日 ' + Number(nb[1]) + '月' + Number(nb[2]) + '日';
+      sns.appendChild(n);
+    }
   }
 
   // ── お知らせのベル（お知らせの機能を作るまでは件数を出さない） ──

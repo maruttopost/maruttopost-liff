@@ -361,7 +361,7 @@
   ];
   function renderExamples(box) {
     var lead = el('div', 'pl-card lead');
-    lead.innerHTML = '<div class="pl-card-title">🌱 プランの<wbr>お申し込み前です</div>FREEプランを<wbr>お申し込みいただくと、<wbr>お店の<wbr>投稿文を<wbr>作成できます。<wbr>無料で、<wbr>カードの<wbr>登録も<wbr>要りません。';
+    lead.innerHTML = '<div class="pl-card-title ic"><i>🌱</i><span>プランの<wbr>お申し込み前です</span></div>FREEプランを<wbr>お申し込みいただくと、<wbr>お店の<wbr>投稿文を<wbr>作成できます。<wbr>無料で、<wbr>カードの<wbr>登録も<wbr>不要です。';
     var b = el('button', 'btn btn-primary ex-btn', '💎 プランを見る');
     b.type = 'button';
     b.addEventListener('click', function () { MP.go('plan'); });
@@ -1268,7 +1268,7 @@
     }
     var q = quotaFor(CAL.sel);
     if (q && q.remaining <= 0) {
-      MP.notice(mdOf(q.start) + '〜' + mdOf(q.end) + 'の予約枠（' + q.total + '件）を使い切っているため、この期間には予約できません。\n予約中の投稿をキャンセルすると、予約できるようになります。');
+      MP.notice(mdOf(q.start) + '〜' + mdOf(q.end) + 'の予約枠（' + q.total + '件）を使い切っているため、この期間には予約できません。\n予約中の投稿を取り消すと、予約できるようになります。');
       return;
     }
     // URL がある時は X に投稿できない（X だけの時は止める）。画像の無い Instagram は外す

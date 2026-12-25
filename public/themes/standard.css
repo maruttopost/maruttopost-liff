@@ -109,3 +109,8 @@
   --c-plan-sec: #e8eaf6;
   --c-plan-now: #fffdf3;
 }
+/* 有料プランのお申し込み（作る順番の6-2） */
+:root {
+  --c-safe-bg: #f1f8f1;
+  --c-safe: #2e7d32;
+}
