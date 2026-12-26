@@ -33,7 +33,13 @@
         { id: 'info', icon: 'ℹ️', label: 'ご案内' },
       ],
     },
-    support: { icon: '🤖', title: 'AIサポート' },
+    support: {
+      icon: '🤖', title: 'AIサポート',
+      tabs: [
+        { id: 'faq', icon: '❓', label: 'よくある\u200b質問' },
+        { id: 'inquiry', icon: '✉️', label: 'お問い合わせ' },
+      ],
+    },
     plan: { icon: '💎', title: 'プラン' },
   };
 

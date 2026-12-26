@@ -56,6 +56,16 @@
   --c-off-bg: #fdecec;
   --c-off-text: #e53935;
 }
+/* AIサポート（作る順番の8-2）で使う色 */
+:root {
+  --c-sp-on: #e8ecfb;
+  --c-sp-reply-bg: #f1f8e9;
+  --c-sp-reply: #2e7d32;
+  --c-sp-none-bg: #fff8e1;
+  --c-sp-none: #5d4037;
+  --c-sp-warn-bg: #ffebee;
+  --c-sp-warn: #c62828;
+}
 /* お知らせ（作る順番の8-1）で使う色 */
 :root {
   --c-band-bg: #fff8e1;

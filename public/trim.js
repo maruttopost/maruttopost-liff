@@ -307,9 +307,10 @@
       var qs = [0.95, 0.9, 0.85, 0.75, 0.65];
       for (var i = 0; i < qs.length; i++) {
         var d = c.toDataURL('image/jpeg', qs[i]);
-        if (d.indexOf('data:image/jpeg') !== 0) return ''; // 描けない大きさ・端末の記憶が足りない時
-        if ((d.length - d.indexOf(',') - 1) * 3 / 4 <= IMAGE_MAX_BYTES) return d;
+        if (d.indexOf('data:image/jpeg') !== 0 || d.length < 1000 && iw * ih > 10000) break; // 描けない大きさ・端末の記憶が足りない時は、小さくして試す
+        if ((d.length - d.indexOf(',') - 1) * 3 / 4 <= IMAGE_MAX_BYTES) { c.width = c.height = 0; return d; }
       }
+      c.width = c.height = 0; // 使い終わった分の記憶を放す
       if (side <= 1024) return '';
       side = Math.round(side * 0.75);
     }

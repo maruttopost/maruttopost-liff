@@ -1,0 +1,190 @@
+// AIサポート（作る順番の8-2。画面見本_問い合わせ_02 と言葉を2026年12月27日 3時45分 Kenさん承認）。
+// ・よくある質問：言葉で探す（全角・半角・大文字・小文字は同じとみなす。空白で区切ると全部を含む物）。「Q11」で番号。1つ開くと前のは閉じる。
+// ・お問い合わせ：書きかけは、別のタブ・画面へ移っても残す（アプリを閉じるまで）。同じ内容の送り直しは、処理が1件だけにする。
+// ・文字はすべて文字として出す（HTML として扱わない）。言葉を変える時は api の docs/承認された言葉.md を見て、承認を受ける。
+(function () {
+  'use strict';
+  var KINDS = [['🛠️', '不具合のご報告'], ['❓', '使い方のご質問'], ['💡', 'ご意見・ご要望'], ['💬', 'その他']];
+  var NO_REPLY = 'ご意見・ご要望';
+  var MAX = 1000;
+  var WAIT_MS = 45000;
+  var FAIL = '送信できませんでした。お手数ですが、時間をおいて、もう一度お試しください。';
+  var faqs = null;                      // 読めた質問（この画面を開いている間は使い回す）
+  var word = '';                        // 探している言葉
+  var draft = { kind: '', text: '' };   // 書きかけ
+  var request = null;                   // { id, key }：同じ内容を送り直す時は同じ印を使う
+  var sending = false;
+  var error = '';
+  var view = 0;
+
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) MPText.write(e, text); return e; }
+  function button(cls, text) { var b = el('button', cls, text); b.type = 'button'; return b; }
+  function limit(p) { return Promise.race([p, new Promise(function (ok) { setTimeout(function () { ok({ status: 0, json: {} }); }, WAIT_MS); })]); }
+  function plain(s) { s = String(s); return (s.normalize ? s.normalize('NFKC') : s).toLowerCase(); }
+  function count(s) { return Array.from(s.trim()).length; }
+  function newId() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    var b = crypto.getRandomValues(new Uint8Array(16)); b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+    var h = Array.from(b, function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+    return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
+  }
+
+  // ── よくある質問 ──
+  function faq(box) {
+    var my = ++view;
+    if (faqs) { drawFaq(box); }
+    else box.appendChild(el('div', 'loading', '読み込んでいます…'));
+    limit(MPAPI.get('/support/faq')).then(function (r) {
+      if (r.status === 503 && r.json.maintenance) { if (my === view) MP.showCover('maintenance', r.json.message); return; }
+      var ok = r.status === 200 && r.json.ok && Array.isArray(r.json.items);
+      var had = faqs;
+      if (ok) faqs = r.json.items;
+      if (my !== view || had) return; // 前に読めた物を出している時は、読んでいる途中で描き直さない（次に開いた時から新しい）
+      box.textContent = '';
+      if (ok) { drawFaq(box); return; }
+      var c = el('div', 'card');
+      c.appendChild(el('div', 'sp-none', 'よくある質問を読み込めませんでした。お手数ですが、もう一度お試しください。'));
+      var again = button('sheet-btn sheet-btn-primary', 'もう一度読み込む');
+      again.addEventListener('click', function () { box.textContent = ''; faq(box); });
+      c.appendChild(again);
+      box.appendChild(c);
+    });
+  }
+  function find(w) {
+    var t = plain(w).trim();
+    if (!t) return faqs;
+    var no = t.match(/^q\s*(\d+)$/);
+    if (no) return faqs.filter(function (f) { return f.no === Number(no[1]); });
+    var ws = t.split(/\s+/);
+    return faqs.filter(function (f) { var a = plain(f.q + '\n' + f.a); return ws.every(function (x) { return a.indexOf(x) !== -1; }); });
+  }
+  function drawFaq(box) {
+    var i = document.createElement('input');
+    i.type = 'search'; i.className = 'sp-find'; i.placeholder = 'キーワードで検索（例：予約）'; i.value = word; i.maxLength = 50;
+    i.setAttribute('aria-label', 'キーワードで検索'); i.setAttribute('enterkeyhint', 'search');
+    var lead = el('div', 'sp-lead', '質問を押すと、回答が表示されます。解決しない場合は、「お問い合わせ」タブからご連絡ください。');
+    var list = el('div');
+    function draw() {
+      var hits = find(word);
+      list.textContent = '';
+      lead.hidden = !hits.length;
+      if (!hits.length) {
+        list.appendChild(el('div', 'sp-none', faqs.length ? '「' + word.trim() + '」に一致する質問は見つかりませんでした。\n別のキーワードでお試しいただくか、「お問い合わせ」タブからご連絡ください。' : 'よくある質問は、ただいま準備中です。'));
+        return;
+      }
+      hits.forEach(function (f) { list.appendChild(item(f, list)); });
+    }
+    i.addEventListener('input', function () { word = i.value; draw(); });
+    i.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' && !ev.isComposing) i.blur(); });
+    box.appendChild(i); box.appendChild(lead); box.appendChild(list);
+    draw();
+  }
+  function item(f, list) {
+    var c = el('div', 'sp-item');
+    var q = button('sp-q');
+    q.setAttribute('aria-expanded', 'false');
+    q.appendChild(el('i', '', 'Q' + f.no)); q.appendChild(el('span', '', f.q)); q.appendChild(el('b', '', '▼'));
+    c.appendChild(q);
+    q.addEventListener('click', function () {
+      var open = q.getAttribute('aria-expanded') === 'true';
+      var top = q.getBoundingClientRect().top;
+      Array.prototype.forEach.call(list.querySelectorAll('.sp-q[aria-expanded="true"]'), function (x) { x.setAttribute('aria-expanded', 'false'); x.nextSibling.remove(); });
+      if (!open) { q.setAttribute('aria-expanded', 'true'); c.appendChild(el('div', 'sp-a', f.a)); }
+      window.scrollBy(0, q.getBoundingClientRect().top - top); // 上の質問が閉じても、押した質問の場所を動かさない
+    });
+    return c;
+  }
+
+  // ── お問い合わせ ──
+  function inquiry(box) {
+    view++;
+    var c = el('div', 'card');
+    c.appendChild(el('div', 'sp-title', 'お問い合わせ'));
+    c.appendChild(el('div', 'sp-label', '① お問い合わせの種類'));
+    var kinds = el('div', 'sp-kinds');
+    var note = el('div', 'sp-note');
+    var buttons = KINDS.map(function (k) {
+      var b = button('');
+      b.appendChild(document.createTextNode(k[0] + ' '));
+      k[1].replace(/([の・])(ご)/, "$1\n$2").split("\n").forEach(function (t, n) { if (n) b.appendChild(document.createElement('wbr')); b.appendChild(document.createTextNode(t)); });
+      b.addEventListener('click', function () { if (sending) return; draft.kind = k[1]; error = ''; paint(); });
+      kinds.appendChild(b);
+      return b;
+    });
+    c.appendChild(kinds); c.appendChild(note);
+    c.appendChild(el('div', 'sp-label', '② お問い合わせの内容'));
+    var t = document.createElement('textarea');
+    t.className = 'sp-text'; t.placeholder = 'できるだけ詳しくご記入ください。'; t.value = draft.text;
+    t.setAttribute('aria-label', 'お問い合わせの内容');
+    t.addEventListener('input', function () { draft.text = t.value; error = ''; paint(); });
+    var n = el('div', 'sp-count');
+    c.appendChild(t); c.appendChild(n);
+    c.appendChild(el('div', 'sp-note warn', '⚠️ カード番号やパスワードは、入力しないようお願いいたします。'));
+    var e = el('div', 'sp-error');
+    e.setAttribute('role', 'alert');
+    var go = button('sheet-btn sheet-btn-primary sp-send');
+    go.addEventListener('click', function () { t.blur(); send(); });
+    c.appendChild(e); c.appendChild(go);
+    c.appendChild(el('div', 'sp-foot', 'お問い合わせは、1日10件まで承ります。'));
+    box.appendChild(c);
+    function paint() {
+      var len = count(draft.text);
+      buttons.forEach(function (b, i) { b.setAttribute('aria-pressed', String(KINDS[i][1] === draft.kind)); b.disabled = sending; });
+      note.hidden = !draft.kind;
+      note.className = 'sp-note ' + (draft.kind === NO_REPLY ? 'none' : 'reply');
+      note.textContent = '';
+      if (draft.kind) MPText.write(note, draft.kind === NO_REPLY ? 'いただいたご意見は、今後のサービス改善の参考にさせていただきます。恐れ入りますが、個別のご返信はいたしかねますので、あらかじめご了承ください。' : '画面右上のベル（お知らせ）でご回答いたします。');
+      if (t.value !== draft.text) t.value = draft.text;
+      t.disabled = sending;
+      n.textContent = len.toLocaleString('ja-JP') + ' / 1,000字';
+      n.classList.toggle('over', len > MAX);
+      e.textContent = ''; e.hidden = !error;
+      if (error) MPText.write(e, error);
+      go.textContent = sending ? '送信しています…' : '送信する';
+      go.disabled = sending || !draft.kind || !len || len > MAX;
+    }
+    repaint = function () { if (document.body.contains(c)) paint(); };
+    paint();
+  }
+  var repaint = function () {};
+
+  function send() {
+    var len = count(draft.text);
+    if (sending || !draft.kind || !len || len > MAX) return;
+    var kind = draft.kind, text = draft.text.trim(), key = kind + '\n' + text;
+    if (!request || request.key !== key) request = { id: newId(), key: key };
+    sending = true; error = ''; repaint();
+    limit(MPAPI.post('/support/inquiry', { requestId: request.id, kind: kind, text: text })).then(function (r) {
+      sending = false;
+      if (r.status === 200 && r.json.ok) {
+        request = null; draft = { kind: '', text: '' }; repaint();
+        done(r.json);
+        return;
+      }
+      if (r.status === 503 && r.json.maintenance) { repaint(); MP.showCover('maintenance', r.json.message); return; }
+      error = r.json.message || (r.status === 0 ? '通信エラーが発生しました。お手数ですが、もう一度お試しください。' : FAIL);
+      repaint();
+      var here = MP.current();
+      if (here.screen !== 'support' || here.tab !== 'inquiry') MP.notice(error); // ほかの画面へ移っていた時
+    });
+  }
+  function done(x) {
+    var w = el('div', 'sheet-wrap open');
+    w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true');
+    var s = el('div', 'sheet sp-done');
+    s.appendChild(el('div', 'sheet-handle'));
+    s.appendChild(el('div', 'mark', '✅'));
+    s.appendChild(el('div', 'sheet-title', x.willReply ? 'お問い合わせを受け付けました' : '送信が完了しました'));
+    s.appendChild(el('div', 'sheet-note', x.willReply
+      ? 'お問い合わせいただき、ありがとうございます。内容を確認のうえ、画面右上のベル（お知らせ）でご回答いたします。'
+      : '貴重なご意見をいただき、ありがとうございます。今後のサービス改善の参考にさせていただきます。'));
+    s.appendChild(el('div', 'sp-receipt', '受付番号：' + x.receipt));
+    var b = button('sheet-btn sheet-btn-cancel', '閉じる');
+    b.addEventListener('click', function () { w.remove(); });
+    w.addEventListener('click', function (ev) { if (ev.target === w) w.remove(); });
+    s.appendChild(b); w.appendChild(s); document.body.appendChild(w);
+  }
+
+  MP.register('support/faq', faq);
+  MP.register('support/inquiry', inquiry);
+})();

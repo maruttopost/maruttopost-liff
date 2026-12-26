@@ -503,7 +503,7 @@
     c.textContent = over ? '本文とハッシュタグを合わせると' + maxChars() + '字を超えています（' + total + '字）。お手数ですが、本文を短くしてください。'
       : '本文とハッシュタグ：' + total + '字／' + maxChars() + '字';
     var problem = '';
-    if (/https?:\/\//.test(text) && r.sns.indexOf('X') !== -1) problem = 'Xへの投稿には、URLを含められません。';
+    if (/https?:\/\//.test(text) && r.sns.indexOf('X') !== -1) problem = '恐れ入りますが、XへのURL付き投稿には対応しておりません。';
     if (!problem && /[#＃][^\s#＃]/.test(text)) problem = '本文にハッシュタグ（#）が入っています。ハッシュタグは予約の際に「ハッシュタグ」の欄で設定できますので、お手数ですが、本文から削除してください。';
     if (!problem && text === '') problem = '本文をご入力ください。';
     $('rs-e-error').textContent = problem || ST.editError || '';
@@ -1140,7 +1140,7 @@
         } else if (res.stopped) {
           MP.notice('通信エラーが発生しました。お手数ですが、もう一度お試しください。');
         } else {
-          MP.notice(res.messages[0] || '予約を取り消しできませんでした。お手数ですが、もう一度お試しください。');
+          MP.notice(res.messages[0] || '予約の取り消しを完了できませんでした。お手数ですが、もう一度お試しください。');
         }
       });
     });
@@ -1170,7 +1170,7 @@
         if (n) lines.push(n + '件の予約を取り消しました。');
         if (res.stopped) lines.push('残りの予約は、取り消しが完了していない可能性があります。お手数ですが、一覧をご確認のうえ、もう一度お試しください。');
         if (res.failedCount) {
-          lines.push(res.failedCount + '件は取り消しできませんでした。');
+          lines.push(res.failedCount + '件は、取り消しを完了できませんでした。');
           res.messages.forEach(function (m) { lines.push(m); });
         }
         MP.notice(lines.join('\n'));
