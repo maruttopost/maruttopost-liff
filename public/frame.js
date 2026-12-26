@@ -254,7 +254,9 @@
 
   // 開いた時の画面（URL の ?screen= か #画面/タブ。リッチメニューから直接開くため）
   function initialRoute() {
-    var q = new URLSearchParams(location.search).get('screen');
+    var here = new URLSearchParams(location.search);
+    var state = here.get('liff.state') || '';
+    var q = here.get('screen') || new URLSearchParams(state.replace(/^[^?]*\??/, '').replace(/#.*$/, '')).get('screen');
     var h = (location.hash || '').replace(/^#/, '').split('/');
     var screen = q || h[0];
     return { screen: SCREENS[screen] ? screen : 'textgen', tab: q ? null : (h[1] || null) };

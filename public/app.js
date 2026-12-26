@@ -136,7 +136,7 @@
       MP.showMessage('ログインできませんでした。\nLINE の部品を読み込めませんでした。', true);
       return;
     }
-    var route = MP.initialRoute();
+    var route = MP.initialRoute(); // LINE から「?screen=」付きで開いた時は、初期化の前は liff.state に入っている
     liff.init({ liffId: cfg.liffId })
       .then(function () {
         if (!liff.isLoggedIn()) {
