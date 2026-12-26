@@ -148,6 +148,7 @@
         if (r.hints.indexOf(0) >= 0) e.insertBefore(wbr(), run[0]);
         if (next && r.hints.indexOf(r.t.length) >= 0) e.insertBefore(wbr(), next);
         run.forEach(function (n) { e.removeChild(n); });
+        if (next && /。$/.test(r.t) && next.classList && next.classList.contains('nowrap')) e.insertBefore(document.createElement('br'), next); // 次の文が日にちなどの箱で始まる時
       }
       run = [];
     }
