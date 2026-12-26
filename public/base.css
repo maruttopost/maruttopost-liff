@@ -433,8 +433,8 @@ textarea.tg-in { resize: vertical; line-height: 1.6; }
 .tg-cal-days div { font-size: 11px; color: var(--c-text-sub); padding: 4px 0; text-align: center; }
 .tg-cal-days div:first-child { color: var(--c-danger); }
 .tg-cal-days div:last-child { color: var(--c-sat); }
-.tg-cal-dates { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
-.tg-cal-date { aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border-radius: 8px; font-size: 12px; cursor: pointer; padding: 2px; }
+.tg-cal-dates { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+.tg-cal-date { aspect-ratio: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border-radius: 8px; font-size: 12px; cursor: pointer; padding: 2px; }
 .tg-cal-date.blank { cursor: default; }
 .tg-cal-date.sun { color: var(--c-danger); }
 .tg-cal-date.sat { color: var(--c-sat); }
@@ -929,3 +929,7 @@ body:has(.rs-bar.show) .content { padding-bottom: 130px; }
 /* キーボードが出ている間は、下のメニューを隠す（入力欄に重なるため。frame.js） */
 .kb .bottom-nav { display: none; }
 .kb .save-fixed { bottom: 0; }
+
+/* 入力中の内容がある時の案内（投稿文作成。画面見本_下書き_02） */
+.tg-draft { background: var(--c-tip-bg); border: 1px solid var(--c-tip-border); border-radius: var(--radius-card); padding: 12px; margin-bottom: 14px; font-size: 13px; line-height: 1.7; color: var(--c-tip-text); }
+.tg-draft button { display: block; margin: 8px 0 0 auto; padding: 7px 14px; border-radius: 8px; border: 1px solid var(--c-primary); background: var(--c-surface); color: var(--c-primary); font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }

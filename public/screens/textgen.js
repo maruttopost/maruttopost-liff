@@ -346,9 +346,12 @@
       wire();
       renderFlow();
       updateCharCount();
+      watchDraft();
     } else {
       box.appendChild(form);
+      hideDraftBar(); // 案内は、開き直した直後の1回だけ
     }
+    if (DRAFT.found) applyDraft(DRAFT.found); // 読んでいる間に、ほかの画面へ移っていた時
     refresh();
   }
 
@@ -380,9 +383,11 @@
     var here = MP.current();
     MPAPI.get('/reserve/info').then(function (r) {
       if (r && r.status === 200 && r.json && r.json.ok) {
+        var first = !RINFO;
         RINFO = r.json;
         if (typeof r.json.now === 'number') CLOCK_OFFSET = r.json.now - Date.now();
         if (CAL.sel && !isSelectable(CAL.sel)) { CAL.sel = null; show('tg-cal-sel', false); } // 開いたまま日が変わった時
+        if (first && CAL.sel) { CAL.y = Number(CAL.sel.slice(0, 4)); CAL.m = Number(CAL.sel.slice(5, 7)); selectDay(CAL.sel); } // 戻した投稿日の、予約の件数を出し直す
         buildCalendar(); updateRangeHint();
       }
     });
@@ -650,6 +655,7 @@
     if (GEN_PHOTO && PHOTO.token !== GEN_PHOTO.token) {
       var old = PHOTO.url;
       var tok = ++PHOTO_SEQ;
+      PHOTO_NAME[tok] = photoName(GEN_PHOTO.token); // 同じ画像なので、残す時の名前は変えない
       GEN_PHOTO.token = tok;
       IMG.lastGenToken = tok;
       PHOTO.url = GEN_PHOTO.url; PHOTO.img = GEN_PHOTO.img; PHOTO.token = tok;
@@ -1086,6 +1092,7 @@
   }
 
   // ── トリミングの画面（共通の部品 trim.js を使う）──
+  var CUT_SEQ = 0;
   function startTrimFlow() {
     if (!PHOTO.img) return;
     IMG.queue = checkedSns().filter(function (k) { return TRIM_CONFIG[k]; });
@@ -1097,7 +1104,7 @@
       queue: IMG.queue,
       isAlive: function () { return !!PHOTO.img && PHOTO.token === token; }, // 途中で画像が変わった・外れた時はやめる
       onStep: function (results, choice) { IMG.results = results; IMG.choice = choice; renderTrimStatus(); },
-      onDone: function (results, choice) { IMG.results = results; IMG.choice = choice; IMG.confirming = true; renderImage(); },
+      onDone: function (results, choice) { IMG.results = results; IMG.choice = choice; IMG.cut = ++CUT_SEQ; IMG.confirming = true; renderImage(); }, // cut：切り直した回数（同じ画像でも、切り直したら別の予約として送る）
       onCancel: function () { IMG.results = {}; IMG.choice = {}; renderTrimStatus(); }, // 途中でやめた時は、それまでに選んだ物も消す
     });
   }
@@ -1474,9 +1481,12 @@
     $('tg-block').classList.add('open');
   }
 
+  function reserveSig(targets) {
+    return JSON.stringify([CAL.sel, $('tg-time').value, $('tg-post').value, targets, targets.map(tagsFor), PHOTO.token, IMG.state, IMG.choice, IMG.cut || 0]);
+  }
   function openConfirm(targets, xOut, igWhy) {
     // 予約番号は、内容が同じ間は変えない（通信が切れて押し直しても、予約が二重にならない）
-    var sig = JSON.stringify([CAL.sel, $('tg-time').value, $('tg-post').value, targets, targets.map(tagsFor), PHOTO.token, IMG.state, IMG.choice]);
+    var sig = reserveSig(targets);
     if (sig !== REQUEST_SIG) { REQUEST_ID = null; REQUEST_SIG = sig; }
     confirmedTargets = targets.slice();
     $('tg-cf-sns').textContent = targets.join('・');
@@ -1547,6 +1557,7 @@
     show('tg-reserving', true);
     $('tg-reserving-text').textContent = hasImage ? '予約しています…（画像を保存するため、少し時間がかかります）' : '予約しています…';
     if (!REQUEST_ID) REQUEST_ID = newRequestId();
+    saveDraft(); // 送った後に閉じられても、開き直して押した時に同じ予約番号を使う（予約が二重にならない）
     var dateKey = CAL.sel;
     var hourLabel = $('tg-time').selectedOptions[0].textContent;
     var refs = targets.map(imageRefFor);
@@ -1582,8 +1593,10 @@
         return;
       }
       if (r.status === 503 && r.json && r.json.maintenance) { MP.showCover('maintenance', r.json.message); return; }
-      // 決まりに当たった時は、内容を直すので次は新しい予約番号にする
-      if (r.status === 400 || r.status === 409) REQUEST_ID = null;
+      // 決まりに当たった時は、内容を直すので次は新しい予約番号にする（前に送った分を処理している途中の時は、同じ番号のままにする）
+      var why = r.json && r.json.error;
+      if ((r.status === 400 || r.status === 409) && why !== 'in_progress') REQUEST_ID = null;
+      if (r.status === 409 && why === 'cancelled') { executeReserve(); return; } // 前に送った分は、もう取り消してある
       MP.notice(r.status === 0 ? '通信エラーが発生しました。お手数ですが、もう一度「予約を確定する」を押してください（予約が二重になることはありません）。'
         : (r.json && r.json.message ? r.json.message : '予約できませんでした。お手数ですが、時間をおいて、もう一度お試しください。'));
       if (r.status === 409) refresh();
@@ -1595,7 +1608,15 @@
   }
   // 予約できたら、画面を最初の状態に戻して、完了の窓を出す（デモの resetAllForm と同じ）
   function resetAfterReserve(msg) {
+    resetForm();
+    $('tg-done-msg').textContent = msg;
+    $('tg-done').classList.add('open');
+  }
+  function resetForm() {
     var box = form.parentNode;
+    MPDraft.clear();
+    DRAFT.json = ''; DRAFT.photo = ''; DRAFT.gen = ''; DRAFT.trim = null;
+    REQUEST_ID = null; REQUEST_SIG = null;
     CHECK_CACHE = { key: '', result: null }; // 予約した後は、同じ内容でも確かめ直す
     if (PHOTO.url) URL.revokeObjectURL(PHOTO.url);
     if (GEN_PHOTO && GEN_PHOTO.url && GEN_PHOTO.url !== PHOTO.url) URL.revokeObjectURL(GEN_PHOTO.url);
@@ -1610,8 +1631,6 @@
     form = null;
     renderForm(box);
     window.scrollTo(0, 0);
-    $('tg-done-msg').textContent = msg;
-    $('tg-done').classList.add('open');
   }
 
   function toggleCheck(b) {
@@ -1830,6 +1849,216 @@
       for (var j = 5; j >= 1 && totalFor(h.key) > st.charLimit; j--) uncheckTag(j, h.key);
     });
     updateCharCount();
+  }
+
+  // ── 入力中の内容を残す（画面見本_下書き_02 を2026年12月27日 7時57分 Kenさん承認。api の docs/入力中の内容を残す.md）──
+  // ・離れる時は何も出さない。LINE の×で閉じて開き直した時だけ、入力を戻して、上に案内を出す。
+  // ・残す所は draft.js（このスマホの中だけ）。残せない・戻せない時も、何も言わずに今までどおり動く。
+  var DRAFT = { ready: false, found: null, json: '', photo: '', gen: '', trim: null, timer: null, watching: false, same: false, fails: 0 };
+  // 画像の名前。PHOTO.token は開くたびに1から始まるので、残す時は、開き直しても変わらない名前を使う（取り違えない・同じ画像を残し直さない）
+  var RUN = String(Date.now()) + Math.random().toString(36).slice(2, 8);
+  var PHOTO_NAME = {};
+  function photoName(token) { return PHOTO_NAME[token] || (PHOTO_NAME[token] = RUN + '-' + token); }
+  var D_TEXT = ['tg-product', 'tg-area', 'tg-notice-text', 'tg-notice-from', 'tg-notice-to', 'tg-deal-text', 'tg-deal-from', 'tg-deal-to', 'tg-other-text',
+    'tg-kw-1', 'tg-kw-2', 'tg-kw-3', 'tg-post', 'tg-ht-1', 'tg-ht-2', 'tg-ht-3', 'tg-ht-4', 'tg-ht-5',
+    'rc-job', 'rc-wage-min', 'rc-wage-max', 'rc-place', 'rc-comment'];
+  var D_SELECT = ['rc-wage-type', 'rc-time-from', 'rc-time-to', 'tg-time'];
+  var D_CHECK = ['tg-inc-shop', 'tg-photo-use', 'tg-end-shop', 'tg-end-addr', 'rc-place-same', 'rc-shift'];
+
+  // 今の入力。ほかの画面へ移った後（form が画面に無い時）でも読めるように、form の中から探す
+  function draftNow() {
+    var q = function (id) { return form.querySelector('#' + id); };
+    var on = function (id) { return q(id).classList.contains('checked'); };
+    var v = {};
+    D_TEXT.concat(D_SELECT).forEach(function (id) { v[id] = q(id).value; });
+    var c = {};
+    D_CHECK.forEach(function (id) { c[id] = on(id); });
+    var ap = form.querySelector('input[name="tg-appeal"]:checked');
+    return {
+      v: v, c: c, purpose: st.purpose || '', mode: st.mode, appeal: ap ? ap.value : '',
+      sns: st.snsInit ? SNS.filter(function (s) { return on('tg-sns-' + s.id); }).map(function (s) { return s.id; }) : null,
+      employ: Array.prototype.map.call(q('rc-employ').children, function (b) { return b.classList.contains('on'); }),
+      tags: htOrder, day: CAL.sel,
+      photo: PHOTO.url ? { id: photoName(PHOTO.token), desc: PHOTO.state === 'ok' ? PHOTO.desc : '', state: PHOTO.state === 'ok' || PHOTO.state === 'unclear' ? PHOTO.state : '' } : null,
+      gen: GEN_PHOTO ? { id: photoName(GEN_PHOTO.token), desc: GEN_PHOTO.desc, state: GEN_PHOTO.state } : null,
+      genFrom: IMG.lastGenToken === null ? null : photoName(IMG.lastGenToken),
+      image: { state: IMG.state, choice: IMG.choice, queue: IMG.queue, confirming: IMG.confirming, cut: IMG.cut || 0, trim: IMG.state === 'trimmed' || IMG.confirming },
+      request: requestNow(),
+    };
+  }
+  // 送った予約番号。送った後に内容を変えていたら残さない（別の内容を、前の予約と取り違えないように）
+  function requestNow() {
+    if (!REQUEST_ID) return null;
+    if (form.isConnected) DRAFT.same = reserveSig(confirmedTargets) === REQUEST_SIG; // ほかの画面にいる間は、変わらない
+    return DRAFT.same ? { id: REQUEST_ID, sig: REQUEST_SIG } : null;
+  }
+  // 選んだだけ（目的・作り方・投稿先・日時）の時は残さない
+  function draftHas(d) {
+    var typed = function (ids) { return ids.some(function (id) { return String(d.v[id] || '').trim() !== ''; }); };
+    var post = d.purpose !== 'recruit' && typed(['tg-post']);
+    var other = typed(D_TEXT.filter(function (id) { return id !== 'tg-post'; })) || (d.employ || []).some(Boolean) || !!d.v['rc-time-from'] || !!d.v['rc-time-to'] || (d.c || {})['rc-shift'] === true;
+    return { post: post, other: other, photo: !!d.photo, any: post || other || !!d.photo };
+  }
+  function blobOf(url) { return fetch(url).then(function (r) { return r.blob(); }).then(function (b) { return new Response(b).arrayBuffer().then(function (a) { return { type: b.type, data: a }; }); }); }
+  function quiet() { return null; }
+  // 変わった物だけを残す。画像は大きいので、画像が変わった時だけ
+  function saveDraft() {
+    clearTimeout(DRAFT.timer); DRAFT.timer = null;
+    if (!form || !DRAFT.ready) return;
+    var d = draftNow();
+    if (!draftHas(d).any) {
+      if (DRAFT.json) { DRAFT.json = ''; DRAFT.photo = ''; DRAFT.gen = ''; DRAFT.trim = null; MPDraft.clear(); }
+      return;
+    }
+    var json = JSON.stringify(d);
+    if (json !== DRAFT.json) {
+      DRAFT.json = json;
+      MPDraft.put('form', d).catch(function () { if (DRAFT.json === json && ++DRAFT.fails <= 5) DRAFT.json = '?'; }); // 残せなかったら、次の回にもう一度（5回まで）
+    }
+    var image = function (name, id, url) {
+      if (DRAFT[name] === id) return Promise.resolve();
+      DRAFT[name] = id; // 残せなかった時も、同じ画像では繰り返さない
+      if (!id) return MPDraft.remove(name);
+      return blobOf(url).then(function (b) { if (DRAFT[name] === id) return MPDraft.put(name, { id: id, type: b.type, data: b.data }); }).catch(quiet);
+    };
+    var genId = d.gen && !(d.photo && d.gen.id === d.photo.id) ? d.gen.id : '', genUrl = GEN_PHOTO && GEN_PHOTO.url;
+    // 今の画像を残してから、要らなくなった方を消す（途中で閉じられても、どちらかに残っている）
+    image('photo', d.photo ? d.photo.id : '', PHOTO.url).then(function () { return image('gen', genId, genUrl); });
+    if (d.image.trim && DRAFT.trim !== IMG.results) { DRAFT.trim = IMG.results; MPDraft.put('trim', { id: d.photo ? d.photo.id : '', results: IMG.results }).catch(quiet); }
+  }
+  function watchDraft() {
+    if (DRAFT.watching) return;
+    DRAFT.watching = true;
+    // トリミングの画面や確かめの窓は form の外にあるので、画面全体で見る
+    var soon = function () { if (form && !DRAFT.timer) DRAFT.timer = setTimeout(saveDraft, 300); };
+    ['input', 'change', 'click'].forEach(function (ev) { document.addEventListener(ev, soon, true); });
+    setInterval(saveDraft, 1000); // AI の返事・画像の読み取りのように、押した後に変わる物も残す
+    window.addEventListener('pagehide', saveDraft);
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') saveDraft(); });
+    var mine = form;
+    form.classList.add('working'); // 読んでいる間（ふつうは一瞬）は触れない
+    readDraft().then(askReserved).catch(quiet).then(function (r) {
+      mine.classList.remove('working');
+      if (r && form === mine) { DRAFT.found = r; if (form.isConnected) applyDraft(r); } else DRAFT.ready = true;
+    });
+  }
+  function toImage(rec) {
+    return new Promise(function (ok) {
+      if (!rec || !rec.data) { ok(null); return; }
+      var url = URL.createObjectURL(new Blob([rec.data], { type: rec.type })), img = new Image();
+      img.onload = function () { ok({ id: rec.id, url: url, img: img }); };
+      img.onerror = function () { URL.revokeObjectURL(url); ok(null); };
+      img.src = url;
+    });
+  }
+  function readDraft() {
+    return MPDraft.get('form').then(function (d) {
+      if (!d || !d.v || !draftHas(d).any) return MPDraft.tidy().then(quiet);
+      return Promise.all(['photo', 'gen', 'trim'].map(function (n) { return MPDraft.get(n).catch(quiet); })).then(function (x) {
+        // 名前が合う画像だけを使う（残している途中で閉じた物は使わない）
+        var find = function (p) { return p ? (x[0] && x[0].id === p.id ? x[0] : x[1] && x[1].id === p.id ? x[1] : null) : null; };
+        var same = d.photo && d.gen && d.photo.id === d.gen.id;
+        return Promise.all([toImage(find(d.photo)), same ? null : toImage(find(d.gen))]).then(function (im) {
+          if (d.photo && !im[0]) d.request = null;
+          return { d: d, photo: im[0], gen: im[1], trim: x[2] && d.photo && x[2].id === d.photo.id ? x[2].results : null, had: [x[0] ? x[0].id : '', x[1] ? x[1].id : ''] };
+        });
+      });
+    });
+  }
+  // 予約を送った後、返事の前に閉じていた時：その予約が入っているかを、処理に聞く（聞けない時は、同じ予約番号のまま戻す）
+  function askReserved(r) {
+    if (!r || !r.d.request) return r;
+    var wait = new Promise(function (ok) { setTimeout(function () { ok(null); }, 8000); });
+    return Promise.race([MPAPI.get('/reserve/info?request=' + encodeURIComponent(r.d.request.id)), wait]).then(function (x) {
+      var s = x && x.status === 200 && x.json && x.json.request ? x.json.request.status : '';
+      if (s === '予約中' || s === '投稿済み') r.reserved = s;
+      else if (s === '取り消し') r.d.request = null;
+      return r;
+    });
+  }
+  function applyDraft(r) {
+    DRAFT.found = null;
+    if (r.reserved) {
+      DRAFT.ready = true;
+      var g = JSON.parse(r.d.request.sig);
+      if (r.reserved === '予約中') resetAfterReserve(mdOf(g[0]) + ' ' + g[1] + '時ごろに、' + g[3].join('・') + 'へ自動で投稿されます。');
+      else MPDraft.clear();
+      return;
+    }
+    try { fillDraft(r); } catch (e) { if (window.console) console.error('draft', e); }
+    DRAFT.ready = true;
+    var has = draftHas(draftNow());
+    if (has.any) showDraftBar(has); else MPDraft.clear();
+  }
+  function fillDraft(r) {
+    var d = r.d;
+    // ①投稿先（つながっていない SNS は、この後の refresh で外れる）
+    if (d.sns) { st.snsInit = true; SNS.forEach(function (s) { var b = $('tg-sns-' + s.id); setSnsChecked(b, d.sns.indexOf(s.id) !== -1 && !b.disabled); }); enforceSnsLimit(); }
+    var pr = document.querySelector('input[name="tg-purpose"][value="' + d.purpose + '"]');
+    if (pr) { pr.checked = true; st.purpose = d.purpose; }
+    Array.prototype.forEach.call(document.querySelectorAll('input[name="tg-appeal"]'), function (x) { x.checked = x.value === d.appeal; });
+    D_TEXT.concat(D_SELECT).forEach(function (id) { if (typeof d.v[id] === 'string') $(id).value = d.v[id]; });
+    if (!$('tg-time').value) $('tg-time').value = '13';
+    ['notice', 'deal'].forEach(function (k) { $('tg-' + k + '-to').min = $('tg-' + k + '-from').value; $('tg-' + k + '-from').max = $('tg-' + k + '-to').value; });
+    D_CHECK.forEach(function (id) { if (id !== 'tg-photo-use') setCheck($(id), d.c[id] === true); });
+    Array.prototype.forEach.call($('rc-employ').children, function (b, i) { b.classList.toggle('on', (d.employ || [])[i] === true); });
+    var unit = RC_WAGE_UNIT[rcVal('rc-wage-type')] || '円';
+    $('rc-unit-1').textContent = unit; $('rc-unit-2').textContent = unit;
+    setMode(d.mode);
+    // ④⑨画像。前と同じ画像なので、読み取った内容も戻す（もう一度作成しても、読み取りの分は減らない）
+    var token = {};
+    if (r.photo) {
+      setPhoto(r.photo.url, r.photo.img);
+      PHOTO.desc = d.photo.desc; PHOTO.state = d.photo.state;
+      token[d.photo.id] = PHOTO.token; PHOTO_NAME[PHOTO.token] = d.photo.id;
+      setCheck($('tg-photo-use'), d.c['tg-photo-use'] !== false);
+    }
+    if (d.gen) {
+      if (r.gen) { GEN_PHOTO = { url: r.gen.url, img: r.gen.img, token: ++PHOTO_SEQ, desc: d.gen.desc, state: d.gen.state }; token[d.gen.id] = GEN_PHOTO.token; PHOTO_NAME[GEN_PHOTO.token] = d.gen.id; }
+      else if (r.photo && d.gen.id === d.photo.id) GEN_PHOTO = { url: PHOTO.url, img: PHOTO.img, token: PHOTO.token, desc: d.gen.desc, state: d.gen.state };
+    }
+    IMG.lastGenToken = d.genFrom === null ? null : (token[d.genFrom] || -1);
+    if (d.image.state === 'none' || (r.photo && d.image.state === 'raw')) IMG.state = d.image.state;
+    else if (r.photo && r.trim && d.image.trim) { IMG.state = d.image.state; IMG.confirming = d.image.confirming === true; IMG.results = r.trim; IMG.choice = d.image.choice; IMG.queue = d.image.queue; IMG.cut = d.image.cut || 0; CUT_SEQ = Math.max(CUT_SEQ, IMG.cut); DRAFT.trim = r.trim; }
+    DRAFT.photo = r.had[0]; DRAFT.gen = r.had[1]; // もう残してある画像は、残し直さない
+    renderPhotoStatus();
+    renderImage();
+    // ⑧ハッシュタグ
+    onHashtagChange();
+    HT_SNS.forEach(function (h) {
+      htOrder[h.key] = ((d.tags || {})[h.key] || []).filter(function (i) { return i >= 1 && i <= 5 && !$('tg-ht-' + i + '-' + h.key).disabled; });
+      for (var i = 1; i <= 5; i++) $('tg-ht-' + i + '-' + h.key).checked = htOrder[h.key].indexOf(i) !== -1;
+    });
+    // ⑩投稿日。過ぎた日時だけ外す
+    var n = japanNow(), today = todayYmd();
+    if (d.day && isSelectable(d.day) && !(d.day === today && Number(d.v['tg-time']) <= n.h)) {
+      CAL.y = Number(d.day.slice(0, 4)); CAL.m = Number(d.day.slice(5, 7));
+      selectDay(d.day);
+    } else if (d.day) $('tg-time').value = '13';
+    updateCharCount();
+    rcOnPlaceSame();
+    // 予約を送った後に閉じられた時：同じ内容なら、同じ予約番号で送る
+    if (d.request) {
+      var sig = JSON.parse(d.request.sig);
+      sig[5] = PHOTO.token;
+      REQUEST_ID = d.request.id; REQUEST_SIG = JSON.stringify(sig);
+      confirmedTargets = sig[3]; DRAFT.same = true;
+    }
+  }
+  function hideDraftBar() { var b = form.querySelector('.tg-draft'); if (b) b.remove(); }
+  function showDraftBar(has) {
+    hideDraftBar();
+    var what = (has.post ? '投稿文' : has.other ? '内容' : '') + (has.photo ? ((has.post || has.other) ? 'と' : '') + '画像' : '');
+    var bar = el('div', 'tg-draft');
+    MPText.write(bar.appendChild(el('div')), '📝 入力中の' + what + 'があります。続きから編集できます。');
+    var b = el('button', '', '新しく作成する');
+    b.type = 'button';
+    b.addEventListener('click', function () {
+      MP.ask({ title: '入力中の内容を削除しますか？', note: '削除した内容は、元に戻せません。', ok: '削除して新しく作成する', cancel: '戻る', danger: true })
+        .then(function (ok) { if (ok && form.isConnected && !st.busy && !reserveBusy) resetForm(); });
+    });
+    bar.appendChild(b);
+    form.insertBefore(bar, form.firstChild);
   }
 
   // ── 作成 ──

@@ -115,6 +115,7 @@
       return res.json().catch(function () { return {}; }).then(function (j) {
         if (res.status === 200 && j && j.ok) {
           MP.setSubbar(j);
+          if (j.plan && j.plan.code === 'TRIAL') MPDraft.clear(); // 退会した後は、残していた入力も消す
           return j;
         }
         if (res.status === 503 && j && j.maintenance) {
