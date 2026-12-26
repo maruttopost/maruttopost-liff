@@ -5,20 +5,21 @@
 //   お客様が書いた文（投稿文など）は触らない。新しい画面の文は write で書くか、OURS に足す。
 (function () {
   'use strict';
-  var START = /^(?:なく(?=なり)|いくつ|いたし|いただ|いる|います|いたい|くださ|ござい|あらかじめ|あらためて|また|もう|すぐ|はじめ|これ|それ|この|その|どの|ほか|そのまま|まとめ|できます|できる|できません|でき|なります|なり|あります|ありま|ください|お|ご|よく|さらに|およそ|たい|かか|しばら|はい|いいえ|うえ|さい|とき|こと|ため|もの|よう|ところ)/;
-  var KEEP = /(もう一度|まるっとポスト|取り消|使い切|焼き上|これ以上|その分|引き続|恐れ入|問い合|受け付|申し込|読み取|組み合|差し引|見つか|含まれ|選ばれ|お手数|切れた|続ける|いくつまで|AIの使用量|画像の読み取り|のうえ、|ごとの目安|月〜日)/;
+  var START = /^(?:いくつ|いたし|いただ|いる|います|いたい|くださ|ござい|あらかじめ|あらためて|また|もう|すぐ|はじめ|これ|それ|この|その|どの|ほか|そのまま|まとめ|できます|できる|できません|でき|なります|なり|あります|ありま|ください|お|ご|よく|さらに|およそ|たい|かか|しばら|はい|いいえ|ため|ある|なぜ)/;
+  var KEEP = /(繰り越|乗っ取|働く場所|取り込|手に入|決まった形|最も短い|お店に合った|もう一度|まるっとポスト|取り消|使い切|焼き上|これ以上|その分|引き続|恐れ入|問い合|受け付|申し込|読み取|組み合|差し引|見つか|含まれ|選ばれ|お手数|切れた|続ける|いくつまで|AIの使用量|画像の読み取り|のうえ、|ごとの目安|月〜日)/;
   var KANA = /[ぁ-ん]/, WORD = /[一-龠々ァ-ヶA-Za-z0-9０-９「（『【約]/;
   function canBreak(t, i) {
     var a = t[i - 1], b = t[i], rest = t.slice(i, i + 8);
     var q = t.lastIndexOf('「', i - 1), z = q < 0 ? -1 : t.indexOf('」', q);
     if (z >= i && z - q <= 9) return -1;                                    // 短い「…」の中では折らない
-    if (/[）」』】]/.test(a) && /[はがをにでとのもへやから]/.test(b)) return -1;  // 「…」で、
+    if (a === 'て' && /^い(?:る|ます|ない|ません)/.test(rest)) return -1;
+    if (/[）」』】]/.test(a) && /[はがをにでとのもへやからだ]/.test(b)) return -1;  // 「…」で、
     if (b === '（' && a !== '。') return t.slice(i, i + 7).indexOf('）') < 0 ? 1 : -1; // 短い（…）は、前の言葉から離さない
     if (/[、。）」』】！？!?]/.test(a)) return /[、。）」』】！？!?ー〜・]/.test(b) ? -1 : 1;
     if (/[、。）」』】！？!?ー〜・ぁぃぅぇぉっゃゅょ]/.test(b)) return -1;
     for (var k = Math.max(0, i - 6); k < i; k++) { var m = t.slice(k, i + 7).match(KEEP); if (m && k + m.index < i && k + m.index + m[0].length > i) return -1; }
     if (/[おご]/.test(a) && /[一-龠]/.test(b)) return -1;                      // 「ご返信」「お支払い」
-    if (/[「（『【〜約]/.test(a)) return -1;
+    if (/[「（『【〜約：]/.test(a) || /(?:この|その|どの)$/.test(t.slice(0, i))) return -1;
     if (/[\uD83C-\uD83E]/.test(b)) return KANA.test(a) ? 1 : -1;
     if (KANA.test(a)) {
       if (WORD.test(b) || /^[おご][一-龠]/.test(rest)) return 1;
@@ -42,14 +43,39 @@
   function wbr() { var w = document.createElement('wbr'); w.mp = 1; return w; }
   // t を、折ってよい所に印を入れて入れる。hints：手書きの印があった所（短い言葉は、それだけを使う）
   function put(parent, before, t, hints) {
-    var from = 0, short = hints && t.length < 14 && !/[、。]/.test(t);
-    function flush(i, s) { if (i > from || s) parent.insertBefore(document.createTextNode(t.slice(from, i) + (s || '')), before); from = i; }
+    var short = hints && t.length < 14 && !/[、。]/.test(t), cut = [0];
     for (var i = 1; i < t.length; i++) {
       var c = canBreak(t, i), h = !!hints && hints.indexOf(i) >= 0;
-      if (short ? h : (c > 0 || (h && c === 0))) { flush(i); parent.insertBefore(wbr(), before); }
-      else if (mustJoin(t, i) && !/[\s\u2060]/.test(t[i - 1] + t[i])) flush(i, '\u2060');
+      if (short ? h : (c > 0 || (h && c === 0))) cut.push(i);
     }
-    flush(t.length);
+    cut.push(t.length);
+    function words(k) { return t.slice(cut[k], cut[k + 1]); }
+    function text(box, at, k) {
+      var from = cut[k], end = cut[k + 1];
+      for (var n = from + 1; n < end; n++) if (mustJoin(t, n) && !/\s/.test(t[n - 1] + t[n])) { box.insertBefore(document.createTextNode(t.slice(from, n) + '\u2060'), at); from = n; }
+      // 画面が狭くて途中で折れる時も、「）。」「」を」などだけが次の行に落ちないように、終わりの3字は離さない
+      if (end - from >= 9 && /[、。）」』]/.test(t.slice(end - 3, end))) {
+        box.insertBefore(document.createTextNode(t.slice(from, end - 3)), at);
+        var tail = document.createElement('span');
+        tail.className = 'nowrap'; tail.textContent = t.slice(end - 3, end); box.insertBefore(tail, at);
+      } else box.insertBefore(document.createTextNode(t.slice(from, end)), at);
+    }
+    for (var k = 0; k < cut.length - 1; k++) {
+      if (k) parent.insertBefore(wbr(), before);
+      var last = k;
+      if (!short) {
+        // （…）は、1行に入る長さなら、途中で折らずに丸ごと次の行へ送る
+        if (words(k)[0] === '（') while (last < cut.length - 2 && t.slice(cut[k], cut[last + 1]).indexOf('）') < 0) last++;
+        // 「…は、Xには｜投稿されません」のように、「、」の後の短い言葉だけを行の終わりに残さない
+        else if (k && t[cut[k] - 1] === '、' && words(k).length <= 4 && k < cut.length - 2 && words(k).length + words(k + 1).length <= 14) last = k + 1;
+      }
+      if (last === k) { text(parent, before, k); continue; }
+      var box = document.createElement('span');
+      box.className = 'mp-k';
+      for (var m = k; m <= last; m++) { if (m > k) box.appendChild(wbr()); text(box, null, m); }
+      parent.insertBefore(box, before);
+      k = last;
+    }
   }
   // 「。」の後で分ける（かっこの中の「。」では分けない）
   function sentences(l) {
@@ -94,6 +120,9 @@
   function write(e, text, marks) {
     var r = clean(String(text), marks), t = r.t, hints = marks || r.hints.length ? r.hints : null, m = t.match(ICON);
     e.classList.add('mp-t');
+    // 横に並べる箱（flex）では、文がばらばらに並ばないように、1つにまとめる
+    var out = e;
+    if (e.isConnected && /flex|grid/.test(getComputedStyle(e).display)) e = e.appendChild(document.createElement('span'));
     if (m && MARK.test(m[1]) && (/ $/.test(m[0]) || /[\uFE0F\uDC00-\uDFFF]$/.test(m[1]))) {
       var box = document.createElement('span'), i = document.createElement('i'), s = document.createElement('span');
       box.className = 'mp-ic'; i.textContent = m[1];
@@ -101,7 +130,7 @@
       var cut = m[0].length;
       fill(s, t.slice(cut), hints && hints.map(function (h) { return h - cut; }).filter(function (h) { return h > 0; }));
     } else fill(e, t, hints);
-    return e;
+    return out;
   }
 
   function japanese(t) { return /[ぁ-んァ-ヶ一-龠]/.test(t); }

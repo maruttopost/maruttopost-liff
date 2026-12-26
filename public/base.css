@@ -921,6 +921,7 @@ body:has(.rs-bar.show) .content { padding-bottom: 130px; }
 .mp-s.gap { margin-top: 8px; }
 .mp-s.dot { padding-left: 1em; text-indent: -1em; }
 .sp-a .mp-s + .mp-s:not(.dot) { margin-top: 6px; }
+.mp-k { display: inline-block; max-width: 100%; text-indent: 0; }
 .mp-ic { display: inline-flex; align-items: baseline; gap: .35em; max-width: 100%; vertical-align: top; }
 .mp-ic > i { font-style: normal; flex: none; }
 .mp-ic > span { min-width: 0; }
