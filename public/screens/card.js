@@ -5,7 +5,17 @@
 (function () {
   'use strict';
   var WAIT_MS = 30000;
-  var going = null; // 途中の変更 { id }
+  var KEEP = 'mp_card_going';
+  var KEEP_MS = 40 * 60 * 1000;
+  // 途中の変更 { id, at }。「まるっとポストに戻る」で開き直された時も続きを確かめられるように、端末にも残す
+  var going = null;
+  try { going = JSON.parse(localStorage.getItem(KEEP)); } catch (e) { /* 残せない端末では、開いたままの時だけ */ }
+  if (!going || typeof going.id !== 'string' || !(Date.now() - going.at < KEEP_MS)) going = null;
+  var reopened = !!going;
+  function keep(v) {
+    going = v;
+    try { if (v) localStorage.setItem(KEEP, JSON.stringify(v)); else localStorage.removeItem(KEEP); } catch (e) { /* 同上 */ }
+  }
   var checking = false;
   var opening = false;
   var listeners = [];
@@ -41,7 +51,7 @@
       btn.innerHTML = label;
       if (r.status === 503 && r.json.maintenance) { MP.showCover('maintenance', r.json.message); return; }
       if (r.status === 200 && r.json.ok && /^https:\/\/checkout\.stripe\.com\//.test(r.json.url || '')) {
-        going = { id: r.json.id };
+        keep({ id: r.json.id, at: Date.now() });
         liff.openWindow({ url: r.json.url, external: true });
         return;
       }
@@ -58,11 +68,12 @@
       checking = false;
       var x = r.json;
       if (r.status === 503 && x.maintenance) { MP.showCover('maintenance', x.message); return; }
+      if (r.status === 400) { if (going && going.id === id) keep(null); return; }
       if (r.status !== 200 || !x.ok || x.state === 'open') {
         if (again) setTimeout(function () { check(false); }, 4000);
         return;
       }
-      if (going && going.id === id) going = null;
+      if (going && going.id === id) keep(null);
       if (x.state === 'expired') return;
       var end = function () {
         listeners.forEach(function (f) { f(); });
@@ -88,6 +99,7 @@
 
   // 一番上の案内。me：/me の答え
   function drawBar(me) {
+    if (me && reopened) { reopened = false; setTimeout(function () { check(true); }, 0); } // 開き直された時：ログインが済んでから1回だけ
     var box = document.getElementById('pay-bar');
     if (!box) return;
     box.textContent = '';
