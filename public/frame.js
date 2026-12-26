@@ -96,9 +96,10 @@
       sns.appendChild(n);
     }
     if (window.MPCard) MPCard.drawBar(me);
+    if (window.MPNotice) MPNotice.load(); // 上の帯を新しくする時に、お知らせも読み直す
   }
 
-  // ── お知らせのベル（お知らせの機能を作るまでは件数を出さない） ──
+  // ── お知らせのベル（件数だけ。一覧は screens/notice.js） ──
   function setBellCount(n) {
     var b = $('header-bell-badge');
     if (n > 0) { b.textContent = n > 9 ? '9+' : String(n); b.classList.add('show'); }
@@ -248,7 +249,6 @@
   Array.prototype.forEach.call(document.querySelectorAll('.nav-item'), function (b) {
     b.addEventListener('click', function () { navigate(b.getAttribute('data-screen')); });
   });
-  $('header-bell').addEventListener('click', function () { notice('お知らせはありません。'); });
   $('header-refresh').addEventListener('click', function () { if (onRefresh) onRefresh(); });
   $('cover-btn').addEventListener('click', function () { location.reload(); });
 

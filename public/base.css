@@ -847,3 +847,36 @@ body:has(.rs-bar.show) .content { padding-bottom: 130px; }
 .py-r button { border: 0; background: none; padding: 4px 0; color: var(--c-primary); font-weight: 700; font-size: 12px; text-decoration: underline; cursor: pointer; }
 .py-r em { font-style: normal; font-weight: 700; font-size: 12px; color: var(--c-danger); }
 .py-n { font-size: 11px; color: var(--c-text-sub); line-height: 1.7; margin: 6px 0 0; word-break: keep-all; overflow-wrap: anywhere; }
+/* お知らせのベル（8-1） */
+.nt-band { display: flex; align-items: center; gap: 8px; width: 100%; border: 0; border-bottom: 1px solid var(--c-band-border); background: var(--c-band-bg); color: var(--c-band-text); font-family: inherit; font-size: 12px; font-weight: 700; line-height: 1.6; padding: 8px 14px; text-align: left; word-break: keep-all; overflow-wrap: anywhere; cursor: pointer; }
+.nt-band[hidden] { display: none; }
+.nt-band i { margin-left: auto; font-style: normal; white-space: nowrap; }
+.nt { position: fixed; inset: 0; background: var(--c-dim); z-index: 4600; display: flex; align-items: flex-start; justify-content: center; padding: 8px; }
+.nt-panel { background: var(--c-surface); border-radius: 14px; width: 100%; max-width: 520px; max-height: 86%; display: flex; flex-direction: column; overflow: hidden; }
+.nt-head { display: flex; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--c-border); flex-shrink: 0; }
+.nt-head b { font-size: 15px; color: var(--c-primary); display: flex; align-items: center; gap: 6px; }
+.nt-head svg { width: 18px; height: 18px; }
+.nt-head button { margin-left: auto; border: 0; background: none; color: var(--c-text-sub); font-family: inherit; font-size: 13px; padding: 4px; cursor: pointer; white-space: nowrap; }
+.nt-main { display: flex; flex-direction: column; min-height: 0; }
+.nt-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; padding: 8px 14px; border-bottom: 1px solid var(--c-border); flex-shrink: 0; }
+.nt-tools button { border: 0; background: none; color: var(--c-primary); font-family: inherit; font-size: 12px; font-weight: 700; padding: 4px 0; cursor: pointer; white-space: nowrap; }
+.nt-tools button:disabled { opacity: 0.45; cursor: default; }
+.nt-tools .del { margin-left: auto; border: 1px solid var(--c-danger); color: var(--c-danger); border-radius: 16px; padding: 5px 12px; }
+.nt-tools .del:disabled { border-color: var(--c-border); color: var(--c-text-light); opacity: 1; }
+.nt-msg { padding: 8px 14px; background: var(--c-ng-bg); color: var(--c-danger); font-size: 12px; font-weight: 700; border-bottom: 1px solid var(--c-border); word-break: keep-all; overflow-wrap: anywhere; flex-shrink: 0; }
+.nt-list { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.nt-item { padding: 12px 14px; border-bottom: 1px solid var(--c-border); }
+.nt-item:last-child { border-bottom: 0; }
+.nt-item.new { background: var(--c-notice-new); }
+.nt-item.picked { background: var(--c-notice-picked); }
+.nt-chips { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.nt-chips span { font-size: 10px; font-weight: 700; border-radius: 6px; padding: 1px 6px; white-space: nowrap; }
+.nt-chips .un { background: var(--c-badge); color: var(--c-on-primary); }
+.nt-chips .admin { background: var(--c-chip-admin-bg); color: var(--c-chip-admin); }
+.nt-chips .you { background: var(--c-chip-you-bg); color: var(--c-chip-you); }
+.nt-chips label { margin-left: auto; display: flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; color: var(--c-text-sub); padding-left: 12px; cursor: pointer; }
+.nt-chips input { width: 18px; height: 18px; margin: 0; accent-color: var(--c-danger); cursor: pointer; }
+.nt-item h3 { font-size: 14px; margin: 4px 0 0; color: var(--c-text); line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere; }
+.nt-item time { display: block; font-size: 11px; color: var(--c-text-light); margin-top: 2px; }
+.nt-item p { font-size: 13px; color: var(--c-text); line-height: 1.7; margin: 6px 0 0; white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere; }
+.nt-empty { padding: 28px 14px; text-align: center; font-size: 13px; color: var(--c-text-sub); white-space: pre-line; line-height: 1.8; word-break: keep-all; }

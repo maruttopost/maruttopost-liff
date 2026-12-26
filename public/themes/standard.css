@@ -56,6 +56,18 @@
   --c-off-bg: #fdecec;
   --c-off-text: #e53935;
 }
+/* お知らせ（作る順番の8-1）で使う色 */
+:root {
+  --c-band-bg: #fff8e1;
+  --c-band-border: #ffe0b2;
+  --c-band-text: #e65100;
+  --c-notice-new: #f3f6ff;
+  --c-notice-picked: #e8ecfb;
+  --c-chip-admin-bg: #e3f2fd;
+  --c-chip-admin: #1565c0;
+  --c-chip-you-bg: #fce4ec;
+  --c-chip-you: #c2185b;
+}
 /* 投稿文作成（作る順番の3-1）で使う色 */
 :root {
   --c-checked-bg: #f0f2ff;
