@@ -104,7 +104,7 @@
       var code = me && me.plan ? me.plan.code : '';
       if ((r.status === 403 && r.json && r.json.error === 'plan_required') || code === 'TRIAL') { gate(box); return; }
       if (r.status !== 200 || !r.json || !Array.isArray(r.json.items)) {
-        box.appendChild(el('div', 'card error-card', '予約一覧を取得できませんでした。「🔄 更新」を押して、もう一度お試しください。'));
+        box.appendChild(el('div', 'card error-card', '予約一覧を取得できませんでした。お手数ですが、「🔄 更新」を押して、もう一度お試しください。'));
         return;
       }
       // 端末の時計のずれ（行きと帰りの真ん中で比べる）
@@ -115,7 +115,7 @@
     }, function () {
       if (stale(gen)) return;
       box.textContent = '';
-      box.appendChild(el('div', 'card error-card', '予約一覧を取得できませんでした。「🔄 更新」を押して、もう一度お試しください。'));
+      box.appendChild(el('div', 'card error-card', '予約一覧を取得できませんでした。お手数ですが、「🔄 更新」を押して、もう一度お試しください。'));
     });
   }
 
@@ -323,7 +323,7 @@
       '<button type="button" class="tg-modal-btn tg-modal-cancel" id="rs-d-close">閉じる</button></div>' +
       // 投稿文の修正（5-2。デモの detail-edit と同じ文）
       '<div id="rs-e-view" style="display:none"><div class="tg-modal-title">投稿文の修正</div>' +
-      '<div class="rs-e-note">修正できるのは本文のみです。ハッシュタグ・投稿日時・投稿先は変わりません。本文とハッシュタグを合わせて<span id="rs-e-max"></span>字までです。</div>' +
+      '<div class="rs-e-note">本文を修正できます。ハッシュタグ・投稿日時・投稿先は変わりません。本文とハッシュタグを合わせて<span id="rs-e-max"></span>字まで入力できます。</div>' +
       '<textarea class="tg-in rs-e-text" id="rs-e-text" rows="7"></textarea>' +
       '<div class="rs-e-count" id="rs-e-count"></div><div class="rs-e-error" id="rs-e-error"></div>' +
       '<div class="rs-e-btns"><button type="button" class="tg-modal-btn tg-modal-cancel" id="rs-e-back">やめる</button>' +
@@ -332,11 +332,11 @@
       '<div id="rs-i-view" style="display:none"><div class="tg-modal-title" id="ri-title"></div>' +
       '<div class="rs-e-note" id="ri-note"></div>' +
       '<div class="tg-off" id="ri-retrim-area"><button type="button" class="tg-img-main-btn" id="ri-retrim">✂️ 今の画像で<wbr>トリミングし直す</button>' +
-      '<div class="ri-or">または、<wbr>新しい画像を<wbr>選んでください。</div></div>' +
+      '<div class="ri-or">または、<wbr>新しい<wbr>画像を<wbr>お選びください。</div></div>' +
       '<div class="tg-img-upload" id="ri-upload"><div class="tg-img-upload-icon">🖼️</div>' +
       '<div class="tg-img-upload-text" id="ri-upload-text"></div>' +
       '<div class="tg-photo-btns"><button type="button" class="tg-photo-btn" id="ri-pick">📁 フォルダから<wbr>選ぶ</button><button type="button" class="tg-photo-btn tg-photo-cam" id="ri-shoot">📷 写真を<wbr>撮る</button></div>' +
-      '<p class="tg-img-limit">JPG・PNG対応　5MBまで</p>' +
+      '<p class="tg-img-limit">JPG・PNG対応　5MBまで<br><wbr>（超える場合は、<wbr>サイズを<wbr>小さくして<wbr>取り込めます）</p>' +
       '<input type="file" id="ri-file" accept="image/jpeg,image/png" hidden><input type="file" id="ri-cam" accept="image/*" capture="environment" hidden></div>' +
       '<div class="tg-img-preview tg-off" id="ri-preview"><div class="tg-img-src" id="ri-src"><img id="ri-big" alt="選んだ画像"></div>' +
       '<div class="ri-result" id="ri-result" style="display:none"><div class="ri-result-t">トリミングした画像<span class="tg-tag">（この形で<wbr>投稿されます）</span></div><div id="ri-grid"></div></div>' +
@@ -367,7 +367,7 @@
       '<div class="rc-blk"><div class="tg-lbl">賃金<span class="tg-tag">（必須）</span></div>' +
       '<div class="rc-line"><select class="tg-in rc-sel" id="rre-wage-type"><option value="時給">時給</option><option value="日給">日給</option><option value="月給">月給</option><option value="年収">年収</option></select>' +
       '<input type="text" class="tg-in rc-num" id="rre-wage-min" inputmode="decimal"><span id="rre-unit-1">円</span><span>〜</span><input type="text" class="tg-in rc-num" id="rre-wage-max" inputmode="decimal"><span id="rre-unit-2">円</span></div>' +
-      '<div class="rc-note" style="margin-top:3px;">時給・日給は<wbr>円、<wbr>月給・年収は<wbr>万円で<wbr>入力します。<wbr>数字だけを<wbr>入力してください。<wbr>「〜」の右は<wbr>空欄でもかまいません。</div></div>' +
+      '<div class="rc-note" style="margin-top:3px;">時給・日給は<wbr>円、<wbr>月給・年収は<wbr>万円で、<wbr>数字だけを<wbr>ご入力ください。<wbr>「〜」の<wbr>右は<wbr>空欄でもかまいません。</div></div>' +
       '<div class="rc-blk"><div class="tg-lbl">働く場所<span class="tg-tag">（必須）</span></div>' +
       '<button type="button" class="tg-check checked" id="rre-place-same"><span class="tg-box17">✓</span>所在地と<wbr>同じ</button>' +
       '<div class="tg-off" id="rre-place-wrap" style="margin-top:6px;"><input type="text" class="tg-in rc-free" id="rre-place"><div class="rc-left">あと<b class="rre-rest2">140</b>字まで<wbr>入力できます</div></div></div>' +
@@ -448,7 +448,7 @@
     show('rs-d-edit', ok); // 人材募集の予約は、人材募集の入力欄で直す
     $('rs-d-image').textContent = r.hasImage ? '画像を変更する' : '画像を掲載する';
     show('rs-d-image', ok);
-    $('rs-d-lock').textContent = ok ? '' : '投稿予定時刻の' + EDIT_CUTOFF_MINUTES + '分前を過ぎたため、取り消し・修正はできません。';
+    $('rs-d-lock').textContent = ok ? '' : '投稿予定時刻の' + EDIT_CUTOFF_MINUTES + '分前を過ぎているため、恐れ入りますが、取り消し・修正はできません。';
     show('rs-d-lock', !ok);
     $('rs-detail').classList.add('open');
   }
@@ -483,7 +483,7 @@
   function startEdit() {
     var r = ST.detail;
     if (!r) return;
-    if (!isEditable(r)) { MP.notice('投稿予定時刻の' + EDIT_CUTOFF_MINUTES + '分前を過ぎたため修正できません。'); show('rs-d-edit', false); return; }
+    if (!isEditable(r)) { MP.notice('投稿予定時刻の' + EDIT_CUTOFF_MINUTES + '分前を過ぎているため、恐れ入りますが、修正できません。'); show('rs-d-edit', false); return; }
     if (r.purpose === 'recruit') { rreStart(r); return; }
     $('rs-e-max').textContent = String(maxChars());
     $('rs-e-text').value = r.text;
@@ -500,12 +500,12 @@
     var over = total > maxChars();
     var c = $('rs-e-count');
     c.className = 'rs-e-count ' + (over ? 'ng' : 'ok');
-    c.textContent = over ? '本文とハッシュタグを合わせると' + maxChars() + '字を超えています（' + total + '字）。本文を短くしてください。'
+    c.textContent = over ? '本文とハッシュタグを合わせると' + maxChars() + '字を超えています（' + total + '字）。お手数ですが、本文を短くしてください。'
       : '本文とハッシュタグ：' + total + '字／' + maxChars() + '字';
     var problem = '';
     if (/https?:\/\//.test(text) && r.sns.indexOf('X') !== -1) problem = 'Xへの投稿には、URLを含められません。';
-    if (!problem && /[#＃][^\s#＃]/.test(text)) problem = '本文にハッシュタグ（#）は入れられません。ハッシュタグは予約の時のハッシュタグ欄で設定してください。';
-    if (!problem && text === '') problem = '本文を入力してください。';
+    if (!problem && /[#＃][^\s#＃]/.test(text)) problem = '本文にハッシュタグ（#）が入っています。ハッシュタグは予約の際に「ハッシュタグ」の欄で設定できますので、お手数ですが、本文から削除してください。';
+    if (!problem && text === '') problem = '本文をご入力ください。';
     $('rs-e-error').textContent = problem || ST.editError || '';
     $('rs-e-save').disabled = !!problem || over || text === r.text || !!ST.saving;
   }
@@ -516,7 +516,7 @@
     var words = r.purpose === 'recruit' ? [] : JOB_WORDS.filter(function (w) { return text.indexOf(w) !== -1; });
     var asked = words.length ? MP.ask({
       title: '⚠️ 求人の内容が含まれているようです',
-      note: '投稿文に「' + words.slice(0, 3).join('」「') + '」があります。\n求人の投稿には、店名・社名、所在地、連絡先、仕事の内容、働く場所、賃金を載せる必要があります。求人は、この予約を取り消して、投稿文作成の目的「人材募集」から作成してください。',
+      note: '投稿文に「' + words.slice(0, 3).join('」「') + '」があります。\n求人の投稿には、店名・社名、所在地、連絡先、仕事の内容、働く場所、賃金を載せる必要があります。求人の場合は、お手数ですが、この予約を取り消して、投稿文作成の目的「人材募集」から作成してください。',
       ok: '求人ではないので保存する', cancel: 'やめる',
     }) : Promise.resolve(true);
     ST.saving = true;
@@ -567,7 +567,7 @@
         (common.warnings || []).forEach(function (w) { wording(g2, w); });
         body.appendChild(g2);
       }
-      if (sns.some(function (x) { return (x.blocks || []).some(function (b) { return b.indexOf('文と同じです') !== -1; }); })) body.appendChild(el('div', 'tg-chk-note', '同じ文をくり返し投稿すると、SNSの決まりに反するおそれがあります。'));
+      if (sns.some(function (x) { return (x.blocks || []).some(function (b) { return b.indexOf('文と同じです') !== -1; }); })) body.appendChild(el('div', 'tg-chk-note', '同じ文をくり返し投稿すると、SNSのルールに抵触するおそれがあります。'));
       body.className = 'rs-pc-ng';
       $('rs-pc-title').textContent = 'このままでは保存できません';
       $('rs-pc-advice').textContent = check.advice || '';
@@ -626,9 +626,9 @@
         reload();
         return;
       }
-      ST.editError = (res.json && res.json.message) || '投稿文を修正できませんでした。もう一度お試しください。';
+      ST.editError = (res.json && res.json.message) || '投稿文を修正できませんでした。お手数ですが、もう一度お試しください。';
     }, function () {
-      ST.editError = '通信エラーが発生しました。もう一度お試しください。';
+      ST.editError = '通信エラーが発生しました。お手数ですが、もう一度お試しください。';
     }).then(function () {
       ST.saving = false;
       lockEdit(false);
@@ -642,7 +642,6 @@
 
   // ── 画像の変更（5-2 後半。デモの startImageReplace・updateReplaceSummary・saveImageReplace と同じ決まり・同じ文） ──
   // ・トリミングの画面は投稿文作成と同じ共通の部品（trim.js）。元の画像は予約の時に残している（2026-12-23 Kenさん決定 A）。
-  var IMAGE_MAX = 5 * 1024 * 1024;
   var CHOICE_LABEL = { trim: 'トリミング', original: '元画像のまま', none: '画像なし' };
   var RI = { file: null, url: '', img: null, fromCurrent: false, currentData: '', state: null, results: {}, choice: {}, token: 0, saving: false };
   function riWire() {
@@ -671,12 +670,12 @@
   function riStart() {
     var r = ST.detail;
     if (!r) return;
-    if (!isEditable(r)) { MP.notice('投稿予定時刻の' + EDIT_CUTOFF_MINUTES + '分前を過ぎたため変更できません。'); show('rs-d-image', false); return; }
+    if (!isEditable(r)) { MP.notice('投稿予定時刻の' + EDIT_CUTOFF_MINUTES + '分前を過ぎているため、恐れ入りますが、変更できません。'); show('rs-d-image', false); return; }
     var hasIg = r.sns.indexOf('Instagram') !== -1;
     riReset();
     $('ri-title').textContent = r.hasImage ? '画像の変更' : '画像の掲載';
     $('ri-note').textContent = 'この予約の投稿先：' + r.sns.join('・') + '。' + (r.hasImage ? '今の画像でトリミングし直すか、新しい画像' : '掲載する画像') +
-      'を選んでください（投稿先ごとにトリミング・元画像・画像なしを選べます）。' + (hasIg && r.hasImage ? 'Instagramは画像が必須のため、画像を外すことはできません。' : '');
+      'をお選びください（投稿先ごとにトリミング・元画像・画像なしを選べます）。' + (hasIg && r.hasImage ? 'Instagramへの投稿には画像が必要なため、画像を外すことはできません。' : '');
     $('ri-upload-text').textContent = '画像を1枚選ぶと、SNSごとに合う形にトリミングできます。';
     $('ri-retrim-area').className = r.hasOriginal ? '' : 'tg-off';
     $('ri-remove').className = 'tg-small-btn tg-img-wide' + (hasIg || !r.hasImage ? ' tg-off' : '');
@@ -696,14 +695,21 @@
     var f = ev.target.files && ev.target.files[0];
     ev.target.value = ''; // 同じ写真をもう一度選んでも、ここを通るようにする
     if (!f) return;
-    if (f.size > IMAGE_MAX) { MP.notice('この写真は大きすぎるため、使えません。\n選んだ写真：' + (f.size / 1024 / 1024).toFixed(1) + 'MB（5MBまで使えます）\n別の写真を選んでください。'); return; }
+    var at = RI.token;
+    MPImage.pick(f).then(function (r) {
+      if (at !== RI.token || !ST.detail) return; // 確かめている間に閉じた・別の画像にした
+      if (r.bad) MP.notice('画像を開けませんでした。お手数ですが、別の画像をお選びください。');
+      else if (r.file) riOpenFile(r.file);
+    });
+  }
+  function riOpenFile(f) {
     riReset();
     var token = RI.token;
     RI.file = f;
     RI.url = URL.createObjectURL(f);
     var img = new Image();
     img.onload = function () { if (token === RI.token) riLoaded(img, RI.url); };
-    img.onerror = function () { if (token === RI.token) { riReset(); MP.notice('画像を開けませんでした。別の画像を選んでください。'); } };
+    img.onerror = function () { if (token === RI.token) { riReset(); MP.notice('画像を開けませんでした。お手数ですが、別の画像をお選びください。'); } };
     img.src = RI.url;
   }
   // 今の画像（予約の時に残した元の画像）を受け取って、SNSごとのトリミングをやり直す
@@ -716,7 +722,7 @@
     MPAPI.get('/reservations/original?id=' + encodeURIComponent(r.id)).then(function (res) {
       if (token !== RI.token) return;
       var d = res.status === 200 && res.json && typeof res.json.dataUrl === 'string' ? res.json.dataUrl : '';
-      if (!/^data:image\/(jpeg|png);base64,/.test(d)) { riBusy(''); $('ri-error').textContent = (res.json && res.json.message) || '今の画像を読み込めませんでした。もう一度お試しください。'; return; }
+      if (!/^data:image\/(jpeg|png);base64,/.test(d)) { riBusy(''); $('ri-error').textContent = (res.json && res.json.message) || '今の画像を読み込めませんでした。お手数ですが、もう一度お試しください。'; return; }
       var img = new Image();
       img.onload = function () {
         if (token !== RI.token) return;
@@ -726,9 +732,9 @@
         riLoaded(img, d);
         riTrim();
       };
-      img.onerror = function () { if (token === RI.token) { riBusy(''); $('ri-error').textContent = '今の画像を読み込めませんでした。もう一度お試しください。'; } };
+      img.onerror = function () { if (token === RI.token) { riBusy(''); $('ri-error').textContent = '今の画像を読み込めませんでした。お手数ですが、もう一度お試しください。'; } };
       img.src = d;
-    }, function () { if (token === RI.token) { riBusy(''); $('ri-error').textContent = '今の画像を読み込めませんでした。通信の状態を確認して、もう一度お試しください。'; } });
+    }, function () { if (token === RI.token) { riBusy(''); $('ri-error').textContent = '今の画像を読み込めませんでした。お手数ですが、通信の状態をご確認のうえ、もう一度お試しください。'; } });
   }
   function riTrim() {
     var r = ST.detail;
@@ -756,7 +762,7 @@
       text = r.sns.map(function (k) { return MPTrim.CONFIG[k].label + '：' + CHOICE_LABEL[kindFor(k)]; }).join('\n');
       ok = true;
       var none = r.sns.filter(function (k) { return kindFor(k) === 'none'; });
-      if (none.indexOf('Instagram') !== -1) { text += '\nInstagram宛ての予約は画像が必要です。Instagramは「トリミングする」か「元画像」を選んでください。'; ok = false; warn = true; }
+      if (none.indexOf('Instagram') !== -1) { text += '\nInstagramへの投稿には画像が必要です。Instagramは「トリミングする」か「元画像」をお選びください。'; ok = false; warn = true; }
       else if (none.length) { text += '\n' + none.map(function (k) { return MPTrim.CONFIG[k].label; }).join('・') + ' は画像なしで投稿されます。'; warn = true; }
     }
     // トリミングし終わった後は、元の画像の代わりに、SNSごとに切り取った画像を見せる（投稿文作成の⑨と同じ並べ方）
@@ -793,25 +799,10 @@
     $('ri-busy-text').textContent = text;
     $('ri-busy').className = 'tg-reserving' + (text ? '' : ' tg-off');
   }
-  // 元の画像のデータ（JPG・PNG で5MBまでなら、そのまま。ほかは長い辺4096pxまでの JPEG にする。投稿文作成の originalData と同じ）
+  // 元の画像のデータ（投稿文作成の originalData と同じ。trim.js の MPImage）
   function riOriginalData() {
     if (RI.fromCurrent) return Promise.resolve(RI.currentData);
-    var f = RI.file;
-    // 3MBまでの JPG・PNG はそのまま。ほかは小さくする（投稿文作成と同じ）
-    if (f && (f.type === 'image/jpeg' || f.type === 'image/png') && f.size <= 3 * 1024 * 1024) {
-      return new Promise(function (ok, ng) { var fr = new FileReader(); fr.onload = function () { ok(String(fr.result)); }; fr.onerror = ng; fr.readAsDataURL(f); });
-    }
-    var img = RI.img;
-    var sc = Math.min(1, 4096 / Math.max(img.naturalWidth, img.naturalHeight));
-    var c = document.createElement('canvas');
-    c.width = Math.round(img.naturalWidth * sc); c.height = Math.round(img.naturalHeight * sc);
-    var ctx = c.getContext('2d');
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, c.width, c.height);
-    ctx.drawImage(img, 0, 0, c.width, c.height);
-    var d = c.toDataURL('image/jpeg', 0.85);
-    if (d.length > 3 * 1024 * 1024 * 4 / 3) d = c.toDataURL('image/jpeg', 0.7);
-    return Promise.resolve(d);
+    return MPImage.originalOf(RI.file, RI.img);
   }
   function fingerprintOf(dataUrl) {
     try {
@@ -900,9 +891,9 @@
         reload();
         return;
       }
-      $('ri-error').textContent = (res && res.json && res.json.message) || '画像を変更できませんでした。もう一度お試しください。';
+      $('ri-error').textContent = (res && res.json && res.json.message) || '画像を変更できませんでした。お手数ですが、もう一度お試しください。';
     }, function () {
-      $('ri-error').textContent = '通信エラーが発生しました。もう一度お試しください。';
+      $('ri-error').textContent = '通信エラーが発生しました。お手数ですが、もう一度お試しください。';
     }).then(function () {
       if (!RI.saving) return;
       RI.saving = false;
@@ -1024,7 +1015,7 @@
     Array.prototype.forEach.call($('rre-ex').children, function (b) {
       b.addEventListener('click', function () {
         var c = $('rre-comment'); var old = c.value; c.value = b.textContent;
-        if (rreCount(rreBuildText()) > maxChars()) { c.value = old; MP.notice('残りの字数が足りないため、入れられません。\nほかの項目を短くしてください。'); return; }
+        if (rreCount(rreBuildText()) > maxChars()) { c.value = old; MP.notice('文字数の上限を超えるため、追加できませんでした。\nお手数ですが、ほかの項目を短くしてください。'); return; }
         rreUpdate();
       });
     });
@@ -1033,7 +1024,7 @@
   }
   function rreStart(r) {
     var f = rreParse(r.text);
-    if (!f) { MP.notice('この予約は直せません。\n予約を取り消して、投稿文作成で作り直してください。'); return; }
+    if (!f) { MP.notice('恐れ入りますが、この予約は、この画面では修正できません。\nお手数ですが、予約を取り消して、投稿文作成でもう一度作成してください。'); return; }
     $('rre-job').value = f.job;
     Array.prototype.forEach.call($('rre-employ').children, function (b) { b.classList.toggle('on', f.employ.indexOf(b.getAttribute('data-v')) !== -1); });
     $('rre-wage-type').value = f.wageType;
@@ -1082,7 +1073,7 @@
     show('rre-reg-ng', ng); show('rre-reg-ok', !ng);
     $('rre-reg-ng').className = ng ? 'rc-ng' : 'rc-ng tg-off';
     $('rre-reg-ng-title').textContent = failed ? '⚠️ 登録している情報を確認できませんでした' : '⚠️ 登録が必要です';
-    $('rre-reg-ng-text').textContent = failed ? '画面を開き直してから、もう一度お試しください。' : '求人の投稿には、店名・社名、所在地、連絡先を載せる必要があります。設定画面で登録してください。';
+    $('rre-reg-ng-text').textContent = failed ? 'お手数ですが、画面を開き直して、もう一度お試しください。' : '求人の投稿には、店名・社名、所在地、連絡先を載せる必要があります。お手数ですが、設定画面でご登録ください。';
   }
   function rreOnInput(e) {
     var t = e && e.target;
@@ -1110,23 +1101,23 @@
   function rreSave() {
     var r = ST.detail;
     if (!r || ST.saving) return;
-    if (!RRE.profile) { MP.notice('登録している情報を確認しています。\n少し待ってから、もう一度押してください。'); return; }
-    if (!RRE.profile.ok) { MP.notice('登録している情報を確認できませんでした。\n画面を開き直してから、もう一度お試しください。'); return; }
+    if (!RRE.profile) { MP.notice('登録している情報を確認しています。\n恐れ入りますが、少しお待ちいただいてから、もう一度押してください。'); return; }
+    if (!RRE.profile.ok) { MP.notice('登録している情報を確認できませんでした。\nお手数ですが、画面を開き直して、もう一度お試しください。'); return; }
     var missing = rreMissing();
-    if (missing.length) { MP.notice(missing.join('・') + 'が未登録です。\n設定画面の「登録」タブで登録してください。'); return; }
+    if (missing.length) { MP.notice(missing.join('・') + 'が未登録です。\nお手数ですが、設定画面の「登録」タブでご登録ください。'); return; }
     var need = [];
     if (!rv('rre-job')) need.push('仕事の内容');
     if (!rreEmploy().length) need.push('雇用形態');
     if (!rv('rre-wage-min')) need.push('賃金');
     if (!isOn('rre-place-same') && !rv('rre-place')) need.push('働く場所');
-    if (need.length) { MP.notice('「' + need.join('」「') + '」を入力してください。'); return; }
+    if (need.length) { MP.notice('「' + need.join('」「') + '」をご入力ください。'); return; }
     var wmin = Number(rv('rre-wage-min')), wmax = rv('rre-wage-max') ? Number(rv('rre-wage-max')) : null;
-    if (!(wmin > 0) || (wmax !== null && !(wmax > wmin))) { MP.notice('賃金の金額を確認してください。\n「〜」の右に入れる時は、左より大きい金額にしてください。'); return; }
-    if (!!rv('rre-time-from') !== !!rv('rre-time-to')) { MP.notice('勤務時間は、始まりと終わりの両方を選んでください。'); return; }
+    if (!(wmin > 0) || (wmax !== null && !(wmax > wmin))) { MP.notice('賃金の金額をご確認ください。\n「〜」の右には、左より大きい金額をご入力ください。'); return; }
+    if (!!rv('rre-time-from') !== !!rv('rre-time-to')) { MP.notice('勤務時間は、始まりと終わりの両方をお選びください。'); return; }
     var text = rreBuildText();
     var used = rreCount(text);
-    if (used > maxChars()) { MP.notice('投稿文が' + maxChars() + '字を超えています（' + used + '字）。\n「仕事の内容」「勤務時間」「ひとこと」などを短くしてください。'); return; }
-    if (text === r.text) { MP.notice('求人の内容が変わっていません。'); return; }
+    if (used > maxChars()) { MP.notice('投稿文が' + maxChars() + '字を超えています（' + used + '字）。\nお手数ですが、「仕事の内容」「勤務時間」「ひとこと」などを短くしてください。'); return; }
+    if (text === r.text) { MP.notice('求人の内容に変更がありません。'); return; }
     saveEdit(text);
   }
 
@@ -1139,7 +1130,7 @@
   function cancelOne() {
     var r = ST.detail;
     if (!r || ST.busy || ST.asking) return;
-    if (!isEditable(r)) { MP.notice('投稿予定時刻の' + EDIT_CUTOFF_MINUTES + '分前を過ぎたため変更できません。'); return; }
+    if (!isEditable(r)) { MP.notice('投稿予定時刻の' + EDIT_CUTOFF_MINUTES + '分前を過ぎているため、恐れ入りますが、変更できません。'); return; }
     askCancel({ title: 'この予約を取り消しますか？', note: whenLabel(r) + 'の予約を取り消します。\n取り消した予約は元に戻せません（予約枠は1件戻ります）。', ok: '予約を取り消す', cancel: '戻る', danger: true }).then(function (yes) {
       if (!yes) return;
       send([r.id]).then(function (res) {
@@ -1147,9 +1138,9 @@
           $('rs-detail').classList.remove('open'); ST.detail = null;
           done('予約を取り消しました。', '予約枠が1件戻りました。');
         } else if (res.stopped) {
-          MP.notice('通信エラーが発生しました。もう一度お試しください。');
+          MP.notice('通信エラーが発生しました。お手数ですが、もう一度お試しください。');
         } else {
-          MP.notice(res.messages[0] || '予約を取り消せませんでした。もう一度お試しください。');
+          MP.notice(res.messages[0] || '予約を取り消しできませんでした。お手数ですが、もう一度お試しください。');
         }
       });
     });
@@ -1177,9 +1168,9 @@
         var lines = [];
         if (res.stopped) lines.push('通信エラーが発生しました。');
         if (n) lines.push(n + '件の予約を取り消しました。');
-        if (res.stopped) lines.push('残りの予約は、取り消せていない可能性があります。一覧を確認してから、もう一度お試しください。');
+        if (res.stopped) lines.push('残りの予約は、取り消しが完了していない可能性があります。お手数ですが、一覧をご確認のうえ、もう一度お試しください。');
         if (res.failedCount) {
-          lines.push(res.failedCount + '件は取り消せませんでした。');
+          lines.push(res.failedCount + '件は取り消しできませんでした。');
           res.messages.forEach(function (m) { lines.push(m); });
         }
         MP.notice(lines.join('\n'));

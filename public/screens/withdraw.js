@@ -74,7 +74,7 @@
       }
       if (r.status === 0 || (r.status >= 500 && !r.json.error)) { w.remove(); checking(o, id, sentAt, to); return; }
       if (r.status === 409 && r.json.error === 'changed') { w.remove(); refresh(o); MP.notice(r.json.message); return; }
-      error(w, r.json.message || 'お手続きできませんでした。時間をおいて、もう一度お試しください。');
+      error(w, r.json.message || 'お手続きを完了できませんでした。お手数ですが、時間をおいて、もう一度お試しください。');
     });
   }
   function finished(o, x, to) {
@@ -82,22 +82,22 @@
       var kind = x.kind || to;
       if (kind === 'withdraw' && x.withdraw) askReason(x.withdraw);
       else if (kind === 'resume') MP.notice('退会を取り消しました。');
-      else MP.notice('先に押された別の手続きが済みました。退会の手続きはしていません。内容をご確認ください。');
+      else MP.notice('先にお受けした別のお手続きが完了しています。退会の手続きは行われていません。お手数ですが、内容をご確認ください。');
     });
   }
   function checking(o, id, sentAt, to) {
     var name = to === 'withdraw' ? '退会の^手続き' : '退会の^取り消し';
-    var w = sheet(heading('⏱', name + 'を^確認できませんでした') + note(b('通信が^途切れたため、^手続きが^済んでいるか^分かりません。^下の^ボタンで^ご確認ください。')),
+    var w = sheet(heading('⏱', name + 'を^確認できませんでした') + note(b('通信が^途切れたため、^手続きが^完了しているか^確認できませんでした。^お手数ですが、^下の^ボタンで^ご確認ください。')),
       '<div class="pl-error center" role="alert"></div><button type="button" class="sheet-btn sheet-btn-primary" data-ok>状況を確認する</button><button type="button" class="sheet-btn sheet-btn-cancel" data-no>閉じる</button>');
     w.querySelector('[data-ok]').addEventListener('click', function () {
       send(w, this, '確認しています…', '/withdraw/check', { id: id, waited: Date.now() - sentAt }, function (r) {
         var x = r.json;
-        if (r.status !== 200 || !x.ok) { error(w, r.status === 429 && x.message ? x.message : '確認できませんでした。もう一度お試しください。'); return; }
-        if (x.state === 'checking') { error(w, 'まだ確認できません。3分ほどおいて、もう一度お試しください。'); return; }
+        if (r.status !== 200 || !x.ok) { error(w, r.status === 429 && x.message ? x.message : '確認できませんでした。お手数ですが、もう一度お試しください。'); return; }
+        if (x.state === 'checking') { error(w, 'まだ確認が取れていません。お手数ですが、3分ほどおいて、もう一度お試しください。'); return; }
         w.remove();
         if (x.state === 'done') { finished(o, x, to); return; }
         refresh(o, function () {
-          sheet(heading('－', name + 'は^完了していません') + note(b('ご契約の^内容は^変わっていません。^もう一度^お手続き^ください。')), '<button type="button" class="sheet-btn sheet-btn-primary" data-no>閉じる</button>');
+          sheet(heading('－', name + 'は^完了していません') + note(b('ご契約の^内容は^変わっていません。^お手数ですが、もう^一度お手続きを^お願いいたします。')), '<button type="button" class="sheet-btn sheet-btn-primary" data-no>閉じる</button>');
         });
       });
     });
@@ -119,7 +119,7 @@
     ok.addEventListener('click', function () {
       send(w, ok, '送信しています…', '/withdraw/reason', { reason: REASONS[Number(picked().value)] }, function (r) {
         if (r.status === 200 && r.json.ok) { w.remove(); MP.toast('送信しました。ありがとうございました。'); return; }
-        error(w, '送信できませんでした。もう一度お試しください。退会の手続きは済んでいます。');
+        error(w, '送信できませんでした。退会の手続きは完了しています。お手数ですが、もう一度お試しください。');
       });
     });
   }
@@ -128,10 +128,10 @@
     if (busy || document.querySelector('.pl-sheet')) return;
     var w = sheet(heading('📄', '退会の^手続き') +
       '<div class="ap-list">' + row('退会する日', day(o.next)) + row('それまで', b(o.code + 'プランの^まま^ご利用^いただけます。')) +
-      (o.paid ? row('お支払い', b('次回からの^お支払いは^ありません。^残りの^日数分の^返金は^ありません。')) : '') +
+      (o.paid ? row('お支払い', b('次回からの^お支払いはありません。^恐れ入りますが、^残りの^日数分の^返金はいたしかねます。')) : '') +
       (o.pending ? row('プラン変更', b('予定していた^プラン変更は^取り消されます。')) : '') + '</div>' +
       '<div class="ck-cap">' + day(o.next) + b('から^変わること') + '</div><div class="ck">' +
-      item('🗂️', 'データ', b('店舗情報・^投稿履歴・^分析データ・^画像・^SNS連携を^削除します。^元に^戻せません。')) +
+      item('🗂️', 'データ', b('店舗情報・投稿履歴・分析データ・画像・SNS連携を^削除いたします。^削除した^データは^元に^戻せませんので、^ご注意ください。')) +
       item('📅', '予約', day(o.next) + b('以降の^予約は^取り消されます。')) +
       item('📱', 'SNSの^投稿', b('投稿済みの^投稿は、^SNSに^残ります。')) + '</div>',
       two('やめる', '退会する', 'sheet-btn-danger') + '<div class="ap-foot under">' + day(o.last) + b('まで、^退会を^取り消す^ことが^できます。') + '</div>');

@@ -66,7 +66,7 @@
     { k: '先月の^コメントの^まとめ', f: from('STANDARD') },
     { k: 'コメントを^確認する^上限', f: function (p) { return p.commentsPerPost ? w('1投稿^' + num(p.commentsPerPost) + '件^月' + num(p.commentsPerPeriod) + '件') : NO; } },
   ];
-  var NOTES = '※ 予約1件で、<wbr>選んだSNSに<wbr>まとめて<wbr>投稿できます。<br>※ FREE・LITEでは、<wbr>Xに<wbr>投稿・<wbr>連携<wbr>できません。<br>※ 投稿履歴は、<wbr>今月と<wbr>過去12か月分を<wbr>保存します。<br>' +
+  var NOTES = '※ 予約1件で、<wbr>選んだSNSに<wbr>まとめて<wbr>投稿できます。<br>※ Xへの<wbr>投稿・連携は、<wbr>STANDARDプラン以上で<wbr>ご利用いただけます。<br>※ 投稿履歴は、<wbr>今月と<wbr>過去12か月分を<wbr>保存します。<br>' +
     '※ STANDARD以上は、<wbr>投稿後3日間、<wbr>AIが<wbr>コメントを<wbr>確認します。<wbr>ネガティブな<wbr>コメントが<wbr>あれば<wbr>通知します。<wbr>上限を<wbr>超えた分は、<wbr>件数だけ<wbr>通知します。';
   var ABOUT = '<div class="pl-card-title ic"><i>⚠️</i><span>ご利用期間と<wbr>プラン変更に<wbr>ついて</span></div><div class="pl-about">ご利用期間は、<wbr>お申し込み日から<wbr>1か月です。<wbr>予約枠と<wbr>作成できる量は、<wbr>ご利用期間ごとに<wbr>数えます。<br>' +
     '上位プランへの<wbr>変更は<wbr>すぐに<wbr>適用され、<wbr>ご利用期間も<wbr>その日から<wbr>始まります。<br>下位プランへの<wbr>変更は、<wbr>次回更新日に<wbr>適用されます。</div>';
@@ -87,7 +87,7 @@
       if (r.status === 403 && r.json.error === 'suspended') return; // 覆いは app.js が出す
       box.textContent = '';
       if (r.status !== 200 || !r.json.ok || !valid(r.json)) {
-        box.appendChild(el('div', 'card error-card', 'プランの情報を取得できませんでした。「🔄 更新」を押して、もう一度お試しください。'));
+        box.appendChild(el('div', 'card error-card', 'プランの情報を取得できませんでした。お手数ですが、「🔄 更新」を押して、もう一度お試しください。'));
         return;
       }
       build(box, r.json);
@@ -106,13 +106,13 @@
     var cur = j.current;
     var trial = cur.code === 'TRIAL';
     if (trial) {
-      box.appendChild(el('div', 'pl-card lead', cur.canApply ? LEAD : 'このアカウントでは、<wbr>プランを<wbr>お申し込み<wbr>いただけません。'));
+      box.appendChild(el('div', 'pl-card lead', cur.canApply ? LEAD : '恐れ入りますが、この<wbr>アカウントでは、<wbr>プランを<wbr>お申し込みいただけません。'));
     } else if (cur.period && ymd(cur.period.start) && ymd(cur.period.end)) {
       var wd = j.withdraw; // 退会の予定（6-4）
       var paid = cur.code !== 'FREE';
       var ends = !!(j.change && j.change.pending === 'FREE'); // 次の更新は無い
       if (wd) {
-        var bye = el('div', 'pl-card lead', heading('pl-card-title', '📄', '退会の^予定が^あります') + day(wd.last) + b('まで^ご利用^いただけます。^プランの^変更は、^退会を^取り消すと^できます。') +
+        var bye = el('div', 'pl-card lead', heading('pl-card-title', '📄', '退会の^予定が^あります') + day(wd.last) + b('まで^ご利用いただけます。^プランを^変更する^場合は、^先に^退会を^取り消してください。') +
           '<button type="button" class="sheet-btn sheet-btn-cancel ch-cancel">' + b('退会を^取り消す') + '</button>');
         bye.querySelector('.ch-cancel').addEventListener('click', function () {
           if (busy) return;
@@ -120,9 +120,9 @@
         });
         box.appendChild(bye);
       } else if (j.change && j.change.checking) {
-        box.appendChild(el('div', 'pl-card lead', heading('pl-card-title', '⏱', (j.change.checkingKind === 'withdraw' ? '退会の^手続き' : 'プラン変更') + 'を^確認しています') + b('3分ほど^おいて、^右上の^「🔄 更新」を^押してください。')));
+        box.appendChild(el('div', 'pl-card lead', heading('pl-card-title', '⏱', (j.change.checkingKind === 'withdraw' ? '退会の^手続き' : 'プラン変更') + 'を^確認しています') + b('お手数ですが、^3分ほどおいて、^右上の^「🔄 更新」を^押してください。')));
       } else if (j.change && j.change.pending) {
-        var plan = el('div', 'pl-card lead', heading('pl-card-title', '🔁', 'プラン変更の^予定が^あります') + day(j.change.next) + b('から^' + j.change.pending + 'プランに^切り替わります。') +
+        var plan = el('div', 'pl-card lead', heading('pl-card-title', '🔁', 'プラン変更の^予定が^あります') + day(j.change.next) + b('から^' + j.change.pending + 'プランに^変更されます。') +
           '<button type="button" class="sheet-btn sheet-btn-cancel ch-cancel">' + b('プラン変更を^取り消す') + '</button>');
         plan.querySelector('.ch-cancel').addEventListener('click', function () { openCancelChange(j); });
         box.appendChild(plan);
@@ -189,7 +189,7 @@
         busy = false;
         btn.disabled = false;
         if (!document.body.contains(t)) return;
-        if (r.status !== 200 || !r.json.ok || !valid(r.json)) { MP.notice('プランの情報を取得できませんでした。もう一度お試しください。'); return; }
+        if (r.status !== 200 || !r.json.ok || !valid(r.json)) { MP.notice('プランの情報を取得できませんでした。お手数ですが、もう一度お試しください。'); return; }
         if (!usable(r.json)) { MP.go('plan'); return; }
         j = r.json;
         open(j);
@@ -222,7 +222,7 @@
   }
   // 更新しない場合の案内。last：ご利用期間の最後の日
   function stopHtml(last) {
-    return day(last) + b('までに、^次の^どちらかを^お選びください。<ul><li>プラン画面の^「FREEプランに^変更」<br>→ データは^残ります^（投稿履歴と^分析は^見られなくなります）。</li><li>設定画面の^「退会」<br>→ データは^削除します。</li></ul>') +
+    return day(last) + b('までに、^次の^どちらかを^お選びください。<ul><li>プラン画面の^「FREEプランに^変更」<br>→ データは^残ります^（投稿履歴と^分析は^ご覧いただけなくなります）。</li><li>設定画面の^「退会」<br>→ データは^削除されます。</li></ul>') +
       '<button type="button" class="safe-b left" data-more="data">' + b('データの^取り扱いを^詳しく^見る') + '</button>';
   }
   // 「ご確認ください」の枠。項目の見せ方を同じ形にそろえる。items：[見出しのアイコン, 見出し, 中身, 目立たせるか]
@@ -232,8 +232,8 @@
     }).join('') + '</div>';
   }
   var INFO_LINK = '<button type="button" class="safe-b left" data-more="info">' + b('お預かりする情報と^守り方を^見る') + '</button>';
-  var SAFE_CARD = ['🔒', 'カード情報は^お預かりしません', b('カード番号は^Stripe（決済サービス）の^画面で^入力します。^当社には^届きません。') + INFO_LINK, true];
-  var SAFE_PASS = ['🔒', 'パスワードは^お預かりしません', b('SNSの^連携は、^各SNSの^画面で^許可します。^パスワードは^当社に^届きません。') + INFO_LINK, true];
+  var SAFE_CARD = ['🔒', 'カード情報は^お預かりしません', b('カード番号は、^Stripe（決済サービス）の^画面で^ご入力いただきます。^当社に^届くことはありません。') + INFO_LINK, true];
+  var SAFE_PASS = ['🔒', 'パスワードは^お預かりしません', b('SNSの^連携は、^各SNSの^画面で^許可していただきます。^パスワードが^当社に^届くことはありません。') + INFO_LINK, true];
   function usItem(paid) {
     return ['🌐', '米国の^事業者への^送信', '<ul class="usl">' + b('<li>投稿文の^作成の^ため、^入力内容・^画像・^店舗情報を^OpenAI^（米国）に^送信します。</li><li>投稿・^データの^保存' + (paid ? '・^お支払い' : '') + 'の^ため、^必要な^情報を^X・^Meta・^Google' + (paid ? '・^Stripe' : '') + '^（いずれも^米国）に^送信します。</li>') + '</ul>', false];
   }
@@ -263,13 +263,13 @@
       '<div class="ap-foot">' + b('詳しくは、^プライバシーポリシーを^ご覧ください。') + '</div>');
   }
   function openData(d) {
-    var keep = ['店舗情報と^予約は、^そのまま^残ります。', 'これまでの^投稿履歴は、^今月と^過去12か月分を^保存します。^FREEプランの^間は^表示されませんが、^LITEプラン以上に^戻すと^見られます。', 'FREEプランの^間に^投稿した分の^履歴は^残りません。', '分析は^ご利用^いただけなくなります。'];
+    var keep = ['店舗情報と^予約は、^そのまま^残ります。', 'これまでの^投稿履歴は、^今月と^過去12か月分を^保存します。^FREEプランの^間は^表示されませんが、^LITEプラン以上に^戻すと^ご覧いただけます。', 'FREEプランの^間に^投稿した分の^履歴は^残りません。', '分析は^ご利用^いただけなくなります。'];
     if (d.xAllowed) keep.push('Xの^連携は^解除されます。^' + day(d.next) + '^以降の^予約は、^Xには^投稿されません。');
     openMore(heading('sheet-title', '🗂️', '更新しない^場合の^データ') +
       '<div class="sheet-note pl-wrap">' + day(d.last) + b('までは、^今の^プランの^まま^ご利用^いただけます。^それまでは、^取り消しも^できます。') + '</div>' +
       listHtml('FREEプランに^変更した^場合', keep) +
       listHtml('退会した^場合', ['店舗情報・^予約・^投稿履歴・^分析データ・^画像・^SNS連携の^許可を、^' + day(d.next) + 'に^削除します。^削除した^データは^元に^戻せません。', day(d.next) + '^以降の^予約は^取り消されます。', 'SNSに^投稿済みの^投稿は、^SNSに^残ります。', '退会の^記録^（1年）や^お支払いの^記録^（7年）など、^一部の^情報は、^決められた^期間^保管します。']) +
-      '<div class="ap-foot">' + b('詳しくは、^利用規約と^プライバシー^ポリシーを^ご覧ください。') + '</div>');
+      '<div class="ap-foot">' + b('詳しくは、^利用規約と^プライバシーポリシーを^ご覧ください。') + '</div>');
   }
 
   // ── お申し込みの窓（同意のチェック・押せる／押せない・失敗の知らせは、無料と有料で同じ） ──
@@ -296,7 +296,7 @@
       busy = true;
       q('pl-error').classList.remove('show');
       draw();
-      send().catch(function () { return 'お申し込みできませんでした。もう一度お試しください。'; }).then(function (msg) {
+      send().catch(function () { return 'お申し込みできませんでした。お手数ですが、もう一度お試しください。'; }).then(function (msg) {
         busy = false;
         if (msg === true) { wrap.remove(); return; }
         if (msg) { q('pl-error').textContent = msg; q('pl-error').classList.add('show'); }
@@ -305,7 +305,7 @@
     });
     return wrap;
   }
-  function failText(r) { return r.json.message || (r.status === 0 ? '通信がうまくいきませんでした。もう一度お試しください。' : 'お申し込みできませんでした。時間をおいて、もう一度お試しください。'); }
+  function failText(r) { return r.json.message || (r.status === 0 ? '通信エラーが発生しました。お手数ですが、もう一度お試しください。' : 'お申し込みできませんでした。お手数ですが、時間をおいて、もう一度お試しください。'); }
 
   function openApply() {
     if (busy || document.querySelector('.pl-sheet')) return;
@@ -337,9 +337,9 @@
     applySheet(heading('sheet-title', '📄', p.code + (trial ? 'プランの^お申し込み' : 'プランへの^変更')) +
       '<div class="ap-list"><div><b>料金</b><span class="big">' + num(p.priceYenTaxIncluded) + '円/月<wbr>（税込）</span></div>' +
       row('お支払い', b('クレジットカード^（本日と、^毎月の^更新日）')) +
-      row('ご利用期間', b('本日^<span class="nowrap">（' + shortDate(j.ifToday.today) + '）</span>から^1か月' + (trial ? '' : '^<span class="nowrap">（お支払い後、</span>^すぐに^切り替わります）'))) +
+      row('ご利用期間', b('本日^<span class="nowrap">（' + shortDate(j.ifToday.today) + '）</span>から^1か月' + (trial ? '' : '^<span class="nowrap">（お支払い後、</span>^すぐに^変更されます）'))) +
       row('次回更新日', day(d.next) + b('^（以降、^毎月^自動で^更新）')) +
-      row('返金', b('途中で^プランの^変更や^退会を^されても、^返金は^ありません。')) + '</div>' +
+      row('返金', b('恐れ入りますが、^途中で^プランの^変更や^退会をされた^場合も、^返金はいたしかねます。')) + '</div>' +
       checkBox([['📅', '更新しない場合', stopHtml(d.last), false], SAFE_CARD, usItem(true)]) + AGREE,
       '💳 お支払いへ進む', '準備しています…', b('ブラウザで^Stripeの^画面が^開きます。'), d, function () { return goPay({ plan: p, trial: trial }); });
   }
@@ -372,7 +372,7 @@
   function showPaying() {
     if (!paying) return;
     var wrap = swap(heading('sheet-title', '💳', 'お支払いの^画面を^開きました') +
-      '<div class="sheet-note pl-wrap">' + b('お支払いが^完了すると、^プランは^自動で^切り替わります。') + '</div>', '<div class="pl-error center" id="pl-error" role="alert"></div>' +
+      '<div class="sheet-note pl-wrap">' + b('お支払いが^完了すると、^プランは^自動で^変更されます。') + '</div>', '<div class="pl-error center" id="pl-error" role="alert"></div>' +
       '<button type="button" class="sheet-btn sheet-btn-primary" id="pl-check">お支払いの<wbr>状況を<wbr>確認する</button><button type="button" class="sheet-btn sheet-btn-cancel" id="pl-close">閉じる</button>');
     wrap.querySelector('#pl-check').addEventListener('click', checkPay);
     wrap.querySelector('#pl-close').addEventListener('click', function () { if (!busy) { endPay(); MP.go('plan'); } });
@@ -387,7 +387,7 @@
       busy = true;
       go.disabled = true;
       go.textContent = '準備しています…';
-      goPay(paying).catch(function () { return 'お支払いの画面を開けませんでした。もう一度お試しください。'; }).then(function (msg) {
+      goPay(paying).catch(function () { return 'お支払いの画面を開けませんでした。お手数ですが、もう一度お試しください。'; }).then(function (msg) {
         busy = false;
         if (msg === true) { wrap.remove(); return; }
         go.disabled = false;
@@ -421,7 +421,7 @@
       btn.innerHTML = label;
       if (r.status === 503 && r.json.maintenance) { endPay(); MP.showCover('maintenance', r.json.message); return; }
       if (r.status !== 200 || !r.json.ok || !r.json.current) {
-        payError(r.status === 429 && r.json.message ? r.json.message : 'お支払いの状況を確認できませんでした。もう一度お試しください。');
+        payError(r.status === 429 && r.json.message ? r.json.message : 'お支払いの状況を確認できませんでした。お手数ですが、もう一度お試しください。');
         return;
       }
       if (r.json.state === 'rejected') { showRejected(); return; }
@@ -432,7 +432,7 @@
   // 二重のお申し込みなどで、今回の分を取り消した時
   function showRejected() {
     var wrap = swap(heading('sheet-title', '⚠️', 'お申し込みを^取り消しました') +
-      '<div class="sheet-note pl-wrap">' + b('このアカウントでは、^今回の^お申し込みを^受け付けられませんでした。^お支払い^いただいた分は、^運営で^確認して^返金します。') + '</div>',
+      '<div class="sheet-note pl-wrap">' + b('恐れ入りますが、この^アカウントでは、^今回の^お申し込みを^承ることができませんでした。^お支払いいただいた^分は、^運営で^確認のうえ、^返金いたします。') + '</div>',
       '<button type="button" class="sheet-btn sheet-btn-cancel" id="pl-close">閉じる</button>');
     wrap.querySelector('#pl-close').addEventListener('click', function () { endPay(); MP.go('plan'); });
   }
@@ -468,7 +468,7 @@
         // 上の帯をまだ新しくできない時は、前のプランの画面に見えてしまうため、プラン画面に残る
         if (MP.planCode() !== cur.code && screen !== 'plan') {
           MP.go('plan');
-          MP.notice('お申し込みは完了しています。\n情報を読み込めなかったため、右上の「🔄 更新」を押してください。');
+          MP.notice('お申し込みは完了しています。\n情報を読み込めなかったため、お手数ですが、右上の「🔄 更新」を押してください。');
           return;
         }
         MP.go(screen);
@@ -504,10 +504,10 @@
       '<div class="sum"><span>' + b('本日の^お支払い^（税込）') + '</span><b>' + pay + '</b></div></div>' +
       '<div class="ap-foot">' + b('残り' + q.restDays + '日分は、^お支払い済みの^' + num(now.priceYenTaxIncluded) + '円を^日割りで^計算し、^差し引きます。') + '</div>' +
       '<div class="ap-list">' + row('お支払い', b('登録済みの^クレジットカード')) +
-      row('切り替わる日', '本日' + nw('（' + shortDate(c.today) + '）') + b('^お支払い後^すぐ')) +
+      row('変更される日', '本日' + nw('（' + shortDate(c.today) + '）') + b('^お支払い後^すぐ')) +
       row('ご利用期間', nw(shortDate(c.today) + '〜') + '<wbr>' + nw(shortDate(d.last))) +
       row('次回更新日', day(d.next) + b('^（以降、^毎月^' + num(q.price) + '円で^自動更新）')) +
-      row('返金', b('途中で^プランの^変更や^退会を^されても、^返金は^ありません。')) + '</div>' +
+      row('返金', b('恐れ入りますが、^途中で^プランの^変更や^退会をされた^場合も、^返金はいたしかねます。')) + '</div>' +
       checkBox((c.pending ? [['🔁', 'プラン変更の^予定', b('予定していた^' + c.pending + 'プランへの^変更は^取り消されます。'), false]] : []).concat([
         ['🗓️', '予約枠と^作成できる量', b('本日から、^予約枠' + num(p.slots) + '件・^作成できる量100%で^始まります。^本日以降の^予約は、^新しい^予約枠に^数えます。'), false],
         ['📅', '更新しない場合', stopHtml(d.last), false]])),
@@ -532,10 +532,10 @@
     var items = [['🗓️', '予約枠と^作成できる量', '<ul>' + li('予約枠', num(now.slots), num(p.slots), '件') + li('作成できる量', '約' + num(now.generations), '約' + num(p.generations), '回分') +
       (now.commentsPerPeriod && p.commentsPerPeriod ? li('コメントを^確認する^上限', '月' + num(now.commentsPerPeriod), '月' + num(p.commentsPerPeriod), '件') : '') + '</ul>', false]];
     if (now.xAllowed && !p.xAllowed) items.push(['🔗', 'Xの^連携と^予約', b('連携は^解除されます。^') + day(d.next) + b('以降の^予約は^残りますが、^Xには^投稿されません。'), false]);
-    items.push(['📊', '使えなくなる^機能', b(lostFeatures(now.code, p.code).join('・^')), false]);
+    items.push(['📊', 'ご利用いただけなくなる^機能', b(lostFeatures(now.code, p.code).join('・^')), false]);
     if (free) items.push(['🗂️', 'データ', b('店舗情報・^予約・^これまでの^投稿履歴は^残ります。') + '<button type="button" class="safe-b left" data-more="data">' + b('データの^取り扱いを^詳しく^見る') + '</button>', false]);
     var wrap = openSheet(heading('sheet-title', '📄', p.code + 'プランへの^変更') +
-      '<div class="ap-list">' + row('切り替わる日', day(d.next) + b('^（次回更新日）')) + row('それまで', b(now.code + 'プランの^まま^ご利用^いただけます。')) +
+      '<div class="ap-list">' + row('変更される日', day(d.next) + b('^（次回更新日）')) + row('それまで', b(now.code + 'プランの^まま^ご利用^いただけます。')) +
       (free ? row('お支払い', b('次回からの^お支払いは^ありません。')) : row('お支払い', b('本日の^お支払いは^ありません。')) + row('変更後の料金', b(num(p.priceYenTaxIncluded) + '円/月^（税込）'))) + '</div>' +
       checkBox(items, day(d.next) + b('から^変わること')), twoFoot('やめる', p.code + 'プランに^変更する', '', nw(shortDate(d.last)) + 'まで、^取り消しできます。'));
     wire(wrap, d);
@@ -583,7 +583,7 @@
       if (r.status === 409 && r.json.error === 'changed') { wrap.remove(); MP.go('plan'); MP.notice(r.json.message); return; }
       ok.disabled = no.disabled = false;
       ok.innerHTML = label;
-      showError(wrap, r.json.message || 'プランを変更できませんでした。時間をおいて、もう一度お試しください。');
+      showError(wrap, r.json.message || 'プランを変更できませんでした。お手数ですが、時間をおいて、もう一度お試しください。');
     });
   }
   function changeResult(x, body, sentAt) {
@@ -603,7 +603,7 @@
   function openChecking(body, sentAt) {
     var up = body.amount !== undefined;
     var wrap = openSheet(heading('sheet-title', '⏱', up ? 'お支払いを^確認できませんでした' : '変更を^確認できませんでした') +
-      '<div class="sheet-note pl-wrap">' + b('通信が^途切れたため、^' + (up ? 'お支払い' : '変更') + 'が^済んでいるか^分かりません。^下の^ボタンで^ご確認ください。') + '</div>',
+      '<div class="sheet-note pl-wrap">' + b('通信が^途切れたため、^' + (up ? 'お支払い' : '変更') + 'が^完了しているか^確認できませんでした。^お手数ですが、^下の^ボタンで^ご確認ください。') + '</div>',
       '<div class="pl-error center" id="pl-error" role="alert"></div><button type="button" class="sheet-btn sheet-btn-primary" id="pl-check">状況を確認する</button><button type="button" class="sheet-btn sheet-btn-cancel" id="pl-close">閉じる</button>');
     var go = wrap.querySelector('#pl-check');
     wrap.querySelector('#pl-close').addEventListener('click', function () { if (!busy) { wrap.remove(); MP.go('plan'); } });
@@ -619,8 +619,8 @@
         go.textContent = '状況を確認する';
         if (r.status === 503 && r.json.maintenance) { wrap.remove(); MP.showCover('maintenance', r.json.message); return; }
         var x = r.json;
-        if (r.status !== 200 || !x.ok) { showError(wrap, r.status === 429 && x.message ? x.message : '確認できませんでした。もう一度お試しください。'); return; }
-        if (x.state === 'checking') { showError(wrap, 'まだ確認できません。3分ほどおいて、もう一度お試しください。'); return; }
+        if (r.status !== 200 || !x.ok) { showError(wrap, r.status === 429 && x.message ? x.message : '確認できませんでした。お手数ですが、もう一度お試しください。'); return; }
+        if (x.state === 'checking') { showError(wrap, 'まだ確認が取れていません。お手数ですが、3分ほどおいて、もう一度お試しください。'); return; }
         wrap.remove();
         if (x.state === 'done') { afterChange(x); return; }
         if (x.state === 'card') { openCardFailed(body); return; }
@@ -646,7 +646,7 @@
           '<div class="sheet-note pl-wrap">' + b('本日の^お支払いは^' + num(x.amount) + '円です。^次回更新日は^') + day(x.current.nextRenewal) + 'です。</div>',
           '<button type="button" class="sheet-btn sheet-btn-primary" id="pl-go">📝 投稿文を<wbr>作成する</button><button type="button" class="sheet-btn sheet-btn-cancel" id="pl-close">閉じる</button>')
         : openSheet(heading('sheet-title', '✅', 'プラン変更を^受け付けました。') +
-          '<div class="sheet-note pl-wrap">' + day(x.current.nextRenewal) + b('から^' + x.plan + 'プランに^切り替わります。^それまでは、^' + x.current.code + 'プランの^まま^ご利用^いただけます。^') + day(x.current.period.end) + b('まで、^プラン画面で^取り消しできます。') + '</div>',
+          '<div class="sheet-note pl-wrap">' + day(x.current.nextRenewal) + b('から^' + x.plan + 'プランに^変更されます。それまでは、' + x.current.code + 'プランの^まま^ご利用^いただけます。^') + day(x.current.period.end) + b('まで、^プラン画面で^取り消しできます。') + '</div>',
           '<button type="button" class="sheet-btn sheet-btn-primary" id="pl-close">閉じる</button>');
       wrap.querySelector('#pl-close').addEventListener('click', function () { wrap.remove(); });
       if (up) wrap.querySelector('#pl-go').addEventListener('click', function () { wrap.remove(); MP.go('textgen'); });
@@ -656,7 +656,7 @@
   // ── 利用規約・プライバシーポリシーを読む（窓の上に重ねる。戻っても、同意のチェックは残る） ──
   function openReader(kind) {
     var terms = kind === 'terms';
-    var r = el('div', 'pl-reader', '<div class="pl-reader-head"><span>' + (terms ? '利用規約' : 'プライバシー<wbr>ポリシー') + '</span></div><div class="pl-reader-body"><div class="loading">読み込んでいます。</div></div><div class="pl-reader-foot"><button type="button" class="sheet-btn sheet-btn-primary pl-reader-back">戻る</button></div>');
+    var r = el('div', 'pl-reader', '<div class="pl-reader-head"><span>' + (terms ? '利用規約' : 'プライバシーポリシー') + '</span></div><div class="pl-reader-body"><div class="loading">読み込んでいます。</div></div><div class="pl-reader-foot"><button type="button" class="sheet-btn sheet-btn-primary pl-reader-back">戻る</button></div>');
     r.querySelector('.pl-reader-back').addEventListener('click', function () { r.remove(); });
     document.body.appendChild(r);
     var body = r.querySelector('.pl-reader-body');
@@ -671,7 +671,7 @@
       Array.prototype.slice.call(c.childNodes).forEach(function (n) { body.appendChild(document.importNode(n, true)); });
     }).catch(function () {
       body.textContent = '';
-      body.appendChild(el('div', 'card error-card', '読み込めませんでした。「戻る」を押して、もう一度お試しください。'));
+      body.appendChild(el('div', 'card error-card', '読み込めませんでした。お手数ですが、「戻る」を押して、もう一度お試しください。'));
     });
   }
 

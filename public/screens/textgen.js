@@ -64,7 +64,7 @@
 
   // ── 画面の部品（固定の見出し・欄。利用者の値は入れない） ──
   // 投稿文を作った時の画像と、今の画像が違う時の注意（④と⑨の両方に出す。2026年12月22日 Kenさん指摘：目立たない・④では見えない）
-  var MISMATCH_HTML = '<b>⚠️ 画像が<wbr>変わりました</b>投稿文は、<wbr>前に<wbr>選んだ画像を<wbr>もとに<wbr>作成しています。<wbr>今の画像と<wbr>投稿文の<wbr>内容が<wbr>合っているか<wbr>確認し、<wbr>合わない場合は<wbr>投稿文を<wbr>修正するか、<wbr>作り直してください。';
+  var MISMATCH_HTML = '<b>⚠️ 画像が<wbr>変わりました</b>投稿文は、<wbr>前に<wbr>選んだ<wbr>画像をもとに<wbr>作成しています。<wbr>今の<wbr>画像と<wbr>投稿文の<wbr>内容が<wbr>合っているか<wbr>ご確認ください。<wbr>合わない<wbr>場合は、<wbr>お手数ですが、<wbr>投稿文を<wbr>修正するか、もう<wbr>一度作成してください。';
   function buildForm() {
     var f = el('div', 'tg-form');
     f.id = 'tg-form';
@@ -105,7 +105,7 @@
       '<div class="rc-blk"><div class="tg-lbl">賃金<span class="tg-tag">（必須）</span></div>' +
       '<div class="rc-line"><select class="tg-in rc-sel" id="rc-wage-type"><option value="時給">時給</option><option value="日給">日給</option><option value="月給">月給</option><option value="年収">年収</option></select>' +
       '<input type="text" class="tg-in rc-num" id="rc-wage-min" inputmode="decimal"><span id="rc-unit-1">円</span><span>〜</span><input type="text" class="tg-in rc-num" id="rc-wage-max" inputmode="decimal"><span id="rc-unit-2">円</span></div>' +
-      '<div class="rc-note" style="margin-top:3px;">時給・日給は<wbr>円、<wbr>月給・年収は<wbr>万円で<wbr>入力します。<wbr>数字だけを<wbr>入力してください。<wbr>「〜」の右は<wbr>空欄でもかまいません。</div></div>' +
+      '<div class="rc-note" style="margin-top:3px;">時給・日給は<wbr>円、<wbr>月給・年収は<wbr>万円で、<wbr>数字だけを<wbr>ご入力ください。<wbr>「〜」の<wbr>右は<wbr>空欄でもかまいません。</div></div>' +
       '<div class="rc-blk"><div class="tg-lbl">働く場所<span class="tg-tag">（必須）</span></div>' +
       '<button type="button" class="tg-check checked" id="rc-place-same"><span class="tg-box17">✓</span>所在地と<wbr>同じ</button>' +
       '<div class="tg-off" id="rc-place-wrap" style="margin-top:6px;"><input type="text" class="tg-in rc-free" id="rc-place" placeholder="例：大阪市北区梅田2-3-4"><div class="rc-left">あと<b class="rc-rest2">140</b>字まで<wbr>入力できます</div></div>' +
@@ -159,18 +159,18 @@
       '<div class="tg-busy-text">AIが<wbr>投稿文を<wbr>作成しています…<br>少々<wbr>お待ちください。</div></div></div>' +
 
       '<div class="card tg-off" id="tg-card-post"><div class="tg-title" id="tg-post-title">⑥ 投稿文を<wbr>確認・編集する</div>' +
-      '<div class="rc-note tg-off" id="rc-post-note" style="margin:0 0 8px;">人材募集の投稿文は、<wbr>ここでは<wbr>編集できません。<wbr>③④の内容を<wbr>修正してください。<wbr>どのSNSにも<wbr>同じ文が<wbr>載ります。</div>' +
-      '<div class="tg-caution" id="tg-post-caution" style="margin-bottom:8px;">⚠️ ハッシュタグ<wbr>（#）は<wbr>投稿文に<wbr>入れず、<wbr>⑧に<wbr>入力してください。<wbr>投稿文に<wbr>入れると<wbr>予約できません。</div>' +
+      '<div class="rc-note tg-off" id="rc-post-note" style="margin:0 0 8px;">人材募集の<wbr>投稿文は、③④の<wbr>内容から<wbr>作成されます。<wbr>変更する<wbr>場合は、③④の<wbr>内容を<wbr>修正してください。どの<wbr>SNSにも<wbr>同じ<wbr>文が<wbr>載ります。</div>' +
+      '<div class="tg-caution" id="tg-post-caution" style="margin-bottom:8px;">⚠️ ハッシュタグ（#）は、<wbr>投稿文ではなく⑧に<wbr>ご入力ください。<wbr>投稿文に<wbr>入っていると、<wbr>予約に<wbr>進めません。</div>' +
       '<textarea class="tg-post" id="tg-post" placeholder="AIで作成した投稿文がここに表示されます。直接入力することもできます。"></textarea>' +
       '<div class="tg-counter"><span class="tg-count" id="tg-count">0字</span><div class="tg-bar"><i id="tg-bar" style="width:0%;"></i></div>' +
       '<span class="tg-limit" id="tg-limit">上限140字<wbr>（半角280字）</span></div>' +
       '<div class="tg-total tg-off" id="tg-total"></div>' +
-      '<div class="tg-url" id="tg-url">🔗 <strong>投稿文に<wbr>URLが<wbr>含まれています。</strong><br>当サービスは<wbr>XへのURL付き投稿に<wbr>対応していないため、<wbr>Xは<wbr>自動的に<wbr>除外されます。</div></div>' +
+      '<div class="tg-url" id="tg-url">🔗 <strong>投稿文に<wbr>URLが<wbr>含まれています。</strong><br>恐れ入りますが、<wbr>当サービスは<wbr>Xへの<wbr>URL付き<wbr>投稿に<wbr>対応しておりません。<wbr>Xは<wbr>自動的に<wbr>投稿先から<wbr>外れます。</div></div>' +
 
       '<div class="card tg-off" id="tg-card-end"><div class="tg-title">⑦ 投稿文の<wbr>最後に<wbr>店名・所在地を<wbr>付ける</div>' +
       '<div class="tg-checks"><button type="button" class="tg-check" id="tg-end-shop"><span class="tg-box17"></span>店名を<wbr>付ける</button>' +
       '<button type="button" class="tg-check" id="tg-end-addr"><span class="tg-box17"></span>所在地を<wbr>付ける</button></div>' +
-      '<div class="tg-caution" style="margin-top:10px;">⚠️ 付けた後に<wbr>文字数の上限を<wbr>超えた場合は、<wbr>投稿文を<wbr>短くしてください。<wbr>上限を<wbr>超えたままでは<wbr>予約できません。</div></div>' +
+      '<div class="tg-caution" style="margin-top:10px;">⚠️ 付けた<wbr>後に<wbr>文字数の<wbr>上限を<wbr>超えた<wbr>場合は、<wbr>お手数ですが、<wbr>投稿文を<wbr>短くしてください。<wbr>上限を<wbr>超えていると、<wbr>予約に<wbr>進めません。</div></div>' +
 
       '<div class="card tg-off" id="tg-card-hashtag"><div class="tg-title">⑧ ハッシュタグ<button type="button" class="help-btn" id="tg-ht-help-btn" aria-label="ハッシュタグの説明">？</button></div>' +
       '<div class="tg-help tg-off" id="tg-ht-help"><p>AIが<wbr>作成した<wbr>ハッシュタグが<wbr>表示されます。<wbr>投稿文と<wbr>同じように<wbr>編集できます。<wbr>チェックした<wbr>SNSにだけ<wbr>付けます。<wbr>「#」は<wbr>自動で<wbr>付きます。</p>' +
@@ -194,7 +194,7 @@
       '<div class="tg-img-upload" id="tg-img-upload"><div class="tg-img-upload-icon">🖼️</div>' +
       '<div class="tg-img-upload-text">画像を<wbr>1枚選ぶと、<wbr>SNSごとに<wbr>合う形に<wbr>トリミング<wbr>できます。<wbr>Instagramへの<wbr>投稿には<wbr>画像が<wbr>必要です。</div>' +
       '<div class="tg-photo-btns"><button type="button" class="tg-photo-btn" id="tg-img-pick">📁 フォルダから<wbr>選ぶ</button><button type="button" class="tg-photo-btn tg-photo-cam" id="tg-img-shoot">📷 写真を<wbr>撮る</button></div>' +
-      '<p class="tg-img-limit">JPG・PNG対応　5MBまで</p></div>' +
+      '<p class="tg-img-limit">JPG・PNG対応　5MBまで<br><wbr>（超える場合は、<wbr>サイズを<wbr>小さくして<wbr>取り込めます）</p></div>' +
       '<div class="tg-img-preview tg-off" id="tg-img-preview"><div class="tg-img-src" id="tg-img-src"><img id="tg-img-big" alt="選んだ画像"></div>' +
       '<div class="tg-img-status" id="tg-img-status"></div>' +
       '<div id="tg-img-choose"><button type="button" class="tg-img-main-btn" id="tg-img-trim">✂️ SNSごとに<wbr>トリミングする</button>' +
@@ -212,7 +212,7 @@
       '<div class="tg-cal-grid"><div class="tg-cal-days"><div>日</div><div>月</div><div>火</div><div>水</div><div>木</div><div>金</div><div>土</div></div><div class="tg-cal-dates" id="tg-cal-dates"></div></div>' +
       '<div class="tg-cal-sel tg-off" id="tg-cal-sel">📌 <span id="tg-cal-sel-label"></span></div>' +
       '<div class="tg-time-row"><div class="tg-time-label">投稿時間を<wbr>選ぶ</div><select class="tg-in" id="tg-time"></select>' +
-      '<p class="tg-time-past tg-off" id="tg-time-past">⚠️ 本日は、<wbr>現在時刻より前の<wbr>時間帯は<wbr>選べません。</p>' +
+      '<p class="tg-time-past tg-off" id="tg-time-past">⚠️ 本日の<wbr>場合は、<wbr>現在時刻より<wbr>後の<wbr>時間帯から<wbr>お選びください。</p>' +
       '<p class="tg-time-note">💡 指定した<wbr>時間帯に<wbr>自動で<wbr>投稿されます。</p></div></div>' +
       '<p class="tg-reserve-hint tg-off" id="tg-reserve-hint">次の<wbr>確認画面で<wbr>「予約を<wbr>確定する」を<wbr>押すと、<wbr>予約が<wbr>完了します。</p>' +
       '<button type="button" class="tg-reserve-btn tg-off" id="tg-reserve-btn"><span>✅</span>内容を<wbr>確認する</button>' +
@@ -240,7 +240,7 @@
       '<div class="tg-reserving tg-off" id="tg-reserving"><div class="tg-reserving-box"><div class="tg-spin"></div><div id="tg-reserving-text"></div></div></div>' +
       '<div class="tg-modal" id="tg-done"><div class="tg-modal-box tg-modal-done"><div class="tg-modal-handle"></div><div class="tg-done-icon">✅</div>' +
       '<div class="tg-done-title">予約が<wbr>完了しました。</div><p class="tg-done-text" id="tg-done-msg"></p>' +
-      '<p class="tg-done-hint">予約の内容は「予約確認」で<wbr>確かめたり、直したり、<wbr>取り消したりできます。</p>' +
+      '<p class="tg-done-hint">予約の<wbr>内容は<wbr>「予約確認」で、<wbr>確認・修正・取り消しができます。</p>' +
       '<button type="button" class="tg-modal-btn tg-modal-cancel" id="tg-done-close">閉じる</button></div></div>';
       // トリミングの画面は共通の部品（trim.js）
     return f;
@@ -395,7 +395,7 @@
       if (s && s.status === 200 && s.json && s.json.ok) applyStatus(s.json);
       else if (st.profileOk === null) { st.profileOk = false; rcRenderReg(); }
       else if (s && s.status === 503 && s.json && s.json.maintenance) MP.showCover('maintenance', s.json.message);
-      else if (s && s.status !== 403) setQuotaText('作成できる量を確認できませんでした。右上の「🔄 更新」を押してください。');
+      else if (s && s.status !== 403) setQuotaText('作成できる量を確認できませんでした。お手数ですが、右上の「🔄 更新」を押してください。');
     });
   }
 
@@ -415,7 +415,7 @@
     st.canGenerate = j.canGenerate === true;
     renderPhotoStatus();
     if (j.canGenerate && j.gauge) setGauge(j.gauge);
-    else if (j.canGenerate) setQuotaText('作成できる量を確認できませんでした。右上の「🔄 更新」を押してください。');
+    else if (j.canGenerate) setQuotaText('作成できる量を確認できませんでした。お手数ですが、右上の「🔄 更新」を押してください。');
     else setQuotaText('');
     updateCharCount();
   }
@@ -482,7 +482,7 @@
     }
     var un = $('tg-sns-unconnected-note');
     if (plan.code === 'TRIAL') {
-      un.textContent = '⚠️ SNSの連携は、プランのお申し込み後に使えます。';
+      un.textContent = '⚠️ SNSの連携は、プランのお申し込み後にご利用いただけます。';
       show('tg-sns-unconnected-note', true);
     } else if (unconnected.length) {
       un.textContent = '⚠️ ' + unconnected.join('・') + 'は未連携です（設定画面で連携できます）。';
@@ -511,7 +511,7 @@
     if (b.classList.contains('disabled')) return;
     var on = !b.classList.contains('checked');
     if (on && checkedSns().length >= st.maxSns) {
-      MP.notice((st.planName || '現在の') + 'プランで選べる投稿先は' + st.maxSns + 'つまでです。\n別のSNSにする場合は、先にチェックを外してください。');
+      MP.notice((st.planName || '現在の') + 'プランで選べる投稿先は' + st.maxSns + 'つまでです。\n別のSNSにする場合は、先に選択中のSNSのチェックを外してください。');
       return;
     }
     setSnsChecked(b, on);
@@ -593,7 +593,7 @@
     if (which === 'from' && from.value && !to.value) to.value = from.value;
     if (from.value && to.value && to.value < from.value) {
       to.value = '';
-      MP.notice(which === 'from' ? '期間の終わりの日を選び直してください。' : '期間の終わりの日は、始まりの日より後の日を選んでください。');
+      MP.notice(which === 'from' ? 'お手数ですが、期間の終わりの日をもう一度お選びください。' : '期間の終わりの日は、始まりの日より後の日をお選びください。');
     }
     to.min = from.value || '';
     from.max = to.value || '';
@@ -606,21 +606,22 @@
   // ・画像は読み取りにだけ使う（3-3 では、どこにも保存しない）。
   var PHOTO = { url: null, img: null, token: 0, desc: '', state: '', pending: null };
   var PHOTO_MSG = {
-    bad: '画像を読み込めませんでした。別の画像を選んでください。',
-    unclear: '画像の内容を読み取れませんでした。\n別の画像にするか、④の「この画像の内容も文に使う」のチェックを外して作成してください。',
-    changed: '作成の途中で画像が変わりました。もう一度「投稿文・ハッシュタグを作成」を押してください。',
-    net: '通信エラーのため、画像の内容を読み取れませんでした。もう一度お試しください。',
+    bad: '画像を読み込めませんでした。お手数ですが、別の画像をお選びください。',
+    unclear: '画像の内容を読み取れませんでした。\nお手数ですが、別の画像にするか、④の「この画像の内容も文に使う」のチェックを外して作成してください。',
+    changed: '作成の途中で画像が変わりました。お手数ですが、もう一度「投稿文・ハッシュタグを作成」を押してください。',
+    net: '通信エラーのため、画像の内容を読み取れませんでした。お手数ですが、もう一度お試しください。',
     uncheck: '\n④の「この画像の内容も文に使う」のチェックを外すと、画像を使わずに作成できます。',
   };
-  var IMAGE_SIZE_LIMIT_BYTES = 5 * 1024 * 1024; // 予約で保存できる大きさの上限（デモと同じ5MB）
   function onPhotoFile(e) {
     var f = e.target.files && e.target.files[0];
     e.target.value = '';
     if (!f) return;
-    if (f.size > IMAGE_SIZE_LIMIT_BYTES) {
-      MP.notice('この画像は大きすぎるため、使えません。\n選んだ画像：' + (f.size / 1024 / 1024).toFixed(1) + 'MB（5MBまで使えます）\n別の画像を選んでください。');
-      return;
-    }
+    MPImage.pick(f).then(function (r) {
+      if (r.bad) MP.notice(PHOTO_MSG.bad);
+      else if (r.file && $('tg-photo-file')) openPhoto(r.file);
+    });
+  }
+  function openPhoto(f) {
     // 元の画像は文字にせず、スマホの中の場所（URL.createObjectURL）で持つ（大きな画像でも重くならないように）
     var url = URL.createObjectURL(f);
     var img = new Image();
@@ -677,7 +678,7 @@
     if (!photoUse()) { el.textContent = 'この画像は、投稿の画像にだけ使います。'; return; }
     if (PHOTO.state === 'loading') { el.textContent = '画像の内容を読み取っています…'; return; }
     if (PHOTO.state === 'ok') { el.textContent = '読み取った内容：' + PHOTO.desc; return; }
-    if (PHOTO.state === 'unclear') { el.textContent = '画像の内容を読み取れませんでした。別の画像にするか、チェックを外してください。'; return; }
+    if (PHOTO.state === 'unclear') { el.textContent = '画像の内容を読み取れませんでした。お手数ですが、別の画像にするか、チェックを外してください。'; return; }
     el.textContent = '「投稿文・ハッシュタグを作成」を押すと、画像の内容を読み取ります。';
   }
   function resizePhotoForAi() {
@@ -869,7 +870,7 @@
     c.value = t;
     if (countChars(rcBuildText()) > st.charLimit) {
       c.value = old;
-      MP.notice('残りの字数が足りないため、入れられません。\nほかの項目を短くしてください。');
+      MP.notice('文字数の上限を超えるため、追加できませんでした。\nお手数ですが、ほかの項目を短くしてください。');
       return;
     }
     rcUpdate();
@@ -928,10 +929,10 @@
     show('rc-reg-ok', !ng);
     if (failed) {
       $('rc-reg-ng-title').textContent = '⚠️ 登録している情報を確認できませんでした';
-      $('rc-reg-ng-text').textContent = '画面を開き直してから、もう一度お試しください。';
+      $('rc-reg-ng-text').textContent = 'お手数ですが、画面を開き直して、もう一度お試しください。';
     } else if (ng) {
       $('rc-reg-ng-title').textContent = '⚠️ 人材募集を作るには、登録が必要です';
-      $('rc-reg-ng-text').textContent = '求人の投稿には、店名・社名、所在地、連絡先を載せる必要があります。設定画面で登録してください。';
+      $('rc-reg-ng-text').textContent = '求人の投稿には、店名・社名、所在地、連絡先を載せる必要があります。お手数ですが、設定画面でご登録ください。';
     }
     $('rc-set-btn').textContent = (missing && missing.length) ? '⚙️ 設定画面で登録する' : '⚙️ 設定画面で変更する';
     var ready = !loading && !ng;
@@ -994,7 +995,7 @@
     // SNSごとに選んだ後で①のSNSが変わった時は、選び直してもらう（足したSNSが知らないうちに「画像なし」にならないように）
     if ((IMG.confirming || IMG.state === 'trimmed') && IMG.queue.join(',') !== checkedSns().filter(function (k) { return TRIM_CONFIG[k]; }).join(',')) {
       IMG.state = null; IMG.results = {}; IMG.choice = {}; IMG.confirming = false;
-      MP.notice('投稿先のSNSが変わったため、⑨のトリミングをやり直してください。');
+      MP.notice('投稿先のSNSが変わりました。お手数ですが、⑨のトリミングをもう一度お願いいたします。');
     }
     var has = !!PHOTO.url;
     var decided = IMG.state !== null;
@@ -1070,12 +1071,12 @@
     var names = [];
     if (c.indexOf('X') !== -1 && !hasUrl) names.push('X');
     if (c.indexOf('Threads') !== -1) names.push('Threads');
-    return names.length ? '（' + names.join('・') + 'のみ投稿されます）' : '（他に投稿できるSNSが無いため、このままでは予約できません）';
+    return names.length ? '（' + names.join('・') + 'のみ投稿されます）' : '（投稿できるSNSがほかに無いため、このままでは予約できません）';
   }
   // 「🚫 画像を載せない」（④と⑨の両方。確かめの窓。デモの selectNoImage）
   function selectNoImage() {
     var ig = checkedSns().indexOf('Instagram') !== -1;
-    var igNote = 'Instagramは画像が無いと投稿できないため、この予約はInstagramには反映されません' + otherSnsNoteForNoImage() + '。';
+    var igNote = 'Instagramへの投稿には画像が必要なため、この予約はInstagramには投稿されません' + otherSnsNoteForNoImage() + '。';
     var q = null;
     if (PHOTO.url) q = { title: '選んだ画像を外して、画像を載せずに投稿しますか？', note: ig ? igNote : '', ok: '画像を載せない' };
     else if (ig) q = { title: '画像を載せずに投稿しますか？', note: igNote, ok: '画像を載せない' };
@@ -1088,7 +1089,7 @@
   function startTrimFlow() {
     if (!PHOTO.img) return;
     IMG.queue = checkedSns().filter(function (k) { return TRIM_CONFIG[k]; });
-    if (!IMG.queue.length) { MP.notice('先に①で投稿先のSNSを選んでください。'); return; }
+    if (!IMG.queue.length) { MP.notice('先に、①で投稿先のSNSをお選びください。'); return; }
     IMG.results = {}; IMG.choice = {}; IMG.confirming = false;
     var token = PHOTO.token;
     MPTrim.open({
@@ -1232,38 +1233,38 @@
     var ta = $('tg-post');
     // 人材募集は、登録・必須の項目・字数を先に確かめる（4-3。デモの rcCheckBeforeReserve）
     if (isRecruit() && !rcCheckBeforeReserve()) return;
-    if (!ta.value.trim()) { MP.notice('投稿文を入力してください。'); return; }
+    if (!ta.value.trim()) { MP.notice('投稿文をご入力ください。'); return; }
     var bodyTags = String(ta.value).match(/[#＃][^\s#＃]+/g) || [];
     if (bodyTags.length) {
-      MP.notice('投稿文の中にハッシュタグ（' + bodyTags.slice(0, 3).join('、') + (bodyTags.length > 3 ? ' など' : '') + '）があります。\nハッシュタグは投稿文から消して、下の「ハッシュタグ」の欄に入力してください。');
+      MP.notice('投稿文の中にハッシュタグ（' + bodyTags.slice(0, 3).join('、') + (bodyTags.length > 3 ? ' など' : '') + '）があります。\nお手数ですが、投稿文から削除して、下の「ハッシュタグ」の欄にご入力ください。');
       return;
     }
     var c = checkedSns();
-    if (!c.length) { MP.notice('①で投稿先のSNSを選んでください。'); return; }
+    if (!c.length) { MP.notice('①で投稿先のSNSをお選びください。'); return; }
     // ハッシュタグ：SNSごとの数と、使える文字（処理と同じ決まり）
     for (var hi = 0; hi < c.length; hi++) {
       var hk = c[hi];
       var htags = tagsFor(hk);
       var hmax = HT_SNS.filter(function (h) { return h.key === hk; })[0].max;
       if (htags.length > hmax) {
-        MP.notice(hk + 'のハッシュタグは' + hmax + 'つまでです（今は' + htags.length + '個です）。\n⑧で' + hk + '用のチェックを外すか、タグを減らしてください（1つの欄に空白で区切って入れると、別のタグとして数えます）。');
+        MP.notice(hk + 'のハッシュタグは' + hmax + 'つまでです（今は' + htags.length + '個です）。\n⑧で' + hk + '用のチェックを外すか、ハッシュタグの数を減らしてください（1つの欄に空白で区切って入れると、別のハッシュタグとして数えます）。');
         return;
       }
       var hbad = htags.filter(function (t) { return !HASHTAG_OK.test(t) || Array.from(t).length > 30; })[0];
       if (hbad !== undefined) {
-        MP.notice('ハッシュタグ「' + hbad + '」に、ハッシュタグに使えない文字（記号・絵文字など）があります。\n⑧で直してください。');
+        MP.notice('ハッシュタグ「' + hbad + '」に、ハッシュタグにご利用いただけない文字（記号・絵文字など）があります。\nお手数ですが、⑧で修正してください。');
         return;
       }
     }
-    if (!CAL.sel) { MP.notice('投稿日を選んでください。'); return; }
+    if (!CAL.sel) { MP.notice('投稿日をお選びください。'); return; }
     var hour = Number($('tg-time').value);
     if (CAL.sel === todayYmd() && hour <= japanNow().h) {
-      MP.notice('選択した時間帯は既に過ぎています。\n投稿時間を選び直してください。');
+      MP.notice('お選びいただいた時間帯は、すでに過ぎています。\nお手数ですが、投稿時間をもう一度お選びください。');
       updateTimeOptions();
       return;
     }
     if (!isSelectable(CAL.sel)) {
-      MP.notice((RINFO && RINFO.withdrawing ? '退会の予定があるため、予約できるのは' : '予約できるのは') + mdOf(lastReservable()) + 'までです。\n投稿日を選び直してください。');
+      MP.notice((RINFO && RINFO.withdrawing ? '退会の予定があるため、予約できるのは' : '予約できるのは') + mdOf(lastReservable()) + 'までです。\nお手数ですが、投稿日をもう一度お選びください。');
       return;
     }
     var q = quotaFor(CAL.sel);
@@ -1275,7 +1276,7 @@
     var hasUrl = /https?:\/\//.test(ta.value);
     var xOn = c.indexOf('X') !== -1, igOn = c.indexOf('Instagram') !== -1, thOn = c.indexOf('Threads') !== -1;
     if (hasUrl && xOn && c.length === 1) {
-      MP.notice('投稿文にURLが含まれているため、Xへは投稿できません。\nXのみが選択されているため、このままでは予約できません。\nURLを削除するか、他のSNSも選択してください。');
+      MP.notice('投稿文にURLが含まれています。恐れ入りますが、XへのURL付き投稿には対応しておりません。\n投稿先がXのみのため、このままでは予約できません。\nお手数ですが、URLを削除するか、ほかのSNSもお選びください。');
       return;
     }
     var xOut = hasUrl && xOn;
@@ -1291,9 +1292,9 @@
     }
     if (!targets.length) {
       var why = [];
-      if (xOut) why.push('・Xは、投稿文にURLが含まれているため投稿できません。');
-      if (igOut) why.push(igWhy === 'skip' ? '・Instagramは、「画像なし」を選んだため投稿できません。' : '・Instagramは、画像が無いと投稿できません。');
-      MP.notice('投稿できるSNSがないため、このままでは予約できません。\n' + why.join('\n') + '\n内容を修正するか、他のSNSも選択してください。');
+      if (xOut) why.push('・X：投稿文にURLが含まれています（XへのURL付き投稿には対応しておりません）。');
+      if (igOut) why.push(igWhy === 'skip' ? '・Instagram：「画像なし」が選ばれています（投稿には画像が必要です）。' : '・Instagram：投稿には画像が必要です。');
+      MP.notice('投稿できるSNSがないため、このままでは予約できません。\n' + why.join('\n') + '\nお手数ですが、内容を修正するか、ほかのSNSもお選びください。');
       return;
     }
     var steps = Promise.resolve(true);
@@ -1312,8 +1313,8 @@
     // 画像を選んでいない時（デモと同じ確かめ）
     if (IMG.state === null) steps = steps.then(function (ok0) {
       if (!ok0) return false;
-      var note = igOut ? 'Instagramは画像が無いと投稿できないため、この予約はInstagramには反映されません（' + targets.join('・') + 'のみ投稿されます）。' : '';
-      if (PHOTO.url) note = '⑨で、SNSごとの画像の使い方（トリミング・そのまま使う）を決めていません。' + (note ? '\n' + note : '');
+      var note = igOut ? 'Instagramへの投稿には画像が必要なため、この予約はInstagramには投稿されません（' + targets.join('・') + 'のみ投稿されます）。' : '';
+      if (PHOTO.url) note = '⑨で、SNSごとの画像の使い方（トリミング・そのまま使う）をお選びください。' + (note ? '\n' + note : '');
       return MP.ask({ title: PHOTO.url ? '画像の使い方が決まっていません' : '画像が選択されていません', note: note, ok: '画像なしで進む', cancel: '画像を選ぶ' })
         .then(function (ok) { if (ok) { setPhoto(null); IMG.state = 'none'; renderImage(); } return ok; });
     });
@@ -1345,27 +1346,27 @@
   var RC_WARN_PASSED = '';
   var CHECK_CACHE = { key: '', result: null };
   function rcCheckBeforeReserve() {
-    if (st.profileOk === null || st.profileOk === undefined) { MP.notice('登録している情報を確認しています。\n少し待ってから、もう一度押してください。'); return false; }
-    if (st.profileOk === false) { MP.notice('登録している情報を確認できませんでした。\n画面を開き直してから、もう一度お試しください。'); return false; }
+    if (st.profileOk === null || st.profileOk === undefined) { MP.notice('登録している情報を確認しています。\n恐れ入りますが、少しお待ちいただいてから、もう一度押してください。'); return false; }
+    if (st.profileOk === false) { MP.notice('登録している情報を確認できませんでした。\nお手数ですが、画面を開き直して、もう一度お試しください。'); return false; }
     var missing = rcMissingReg() || [];
-    if (missing.length) { MP.notice(missing.join('・') + 'が未登録です。\n設定画面の「登録」タブで登録してください。'); return false; }
+    if (missing.length) { MP.notice(missing.join('・') + 'が未登録です。\nお手数ですが、設定画面の「登録」タブでご登録ください。'); return false; }
     var need = [];
     if (!rcVal('rc-job')) need.push('仕事の内容');
     if (!rcEmploy().length) need.push('雇用形態');
     if (!rcVal('rc-wage-min')) need.push('賃金');
     if (!isOn('rc-place-same') && !rcVal('rc-place')) need.push('働く場所');
-    if (need.length) { MP.notice('「' + need.join('」「') + '」を入力してください。'); return false; }
+    if (need.length) { MP.notice('「' + need.join('」「') + '」をご入力ください。'); return false; }
     var wmin = Number(rcVal('rc-wage-min')), wmax = rcVal('rc-wage-max') ? Number(rcVal('rc-wage-max')) : null;
-    if (!(wmin > 0) || (wmax !== null && !(wmax > wmin))) { MP.notice('賃金の金額を確認してください。\n「〜」の右に入れる時は、左より大きい金額にしてください。'); return false; }
-    if (!!rcVal('rc-time-from') !== !!rcVal('rc-time-to')) { MP.notice('勤務時間は、始まりと終わりの両方を選んでください。'); return false; }
+    if (!(wmin > 0) || (wmax !== null && !(wmax > wmin))) { MP.notice('賃金の金額をご確認ください。\n「〜」の右には、左より大きい金額をご入力ください。'); return false; }
+    if (!!rcVal('rc-time-from') !== !!rcVal('rc-time-to')) { MP.notice('勤務時間は、始まりと終わりの両方をお選びください。'); return false; }
     rcUpdate();
     var used = countChars($('tg-post').value);
-    if (used > st.charLimit) { MP.notice('投稿文が' + st.charLimit + '字を超えています（' + used + '字）。\n④の「仕事の内容」「勤務時間」「ひとこと」などを短くしてください。'); return false; }
+    if (used > st.charLimit) { MP.notice('投稿文が' + st.charLimit + '字を超えています（' + used + '字）。\nお手数ですが、④の「仕事の内容」「勤務時間」「ひとこと」などを短くしてください。'); return false; }
     return true;
   }
   function jobWarnAsk(words, text) {
     return new Promise(function (resolve) {
-      $('tg-jw-note').textContent = '投稿文に「' + words.slice(0, 3).join('」「') + '」があります。\n求人の投稿には、店名・社名、所在地、連絡先、仕事の内容、働く場所、賃金を載せる必要があります。求人は、目的「人材募集」から作成してください。';
+      $('tg-jw-note').textContent = '投稿文に「' + words.slice(0, 3).join('」「') + '」があります。\n求人の投稿には、店名・社名、所在地、連絡先、仕事の内容、働く場所、賃金を載せる必要があります。求人の場合は、お手数ですが、目的「人材募集」から作成してください。';
       $('tg-jw-text').textContent = text;
       var box = $('tg-jobwarn');
       var done = function (v) { box.classList.remove('open'); $('tg-jw-rec').onclick = $('tg-jw-go').onclick = $('tg-jw-back').onclick = null; resolve(v); };
@@ -1431,7 +1432,7 @@
     var groups = [];
     if (check && Array.isArray(check.sns)) check.sns.forEach(function (s) { if (s.warnings && s.warnings.length) groups.push({ name: s.name, items: s.warnings.map(function (w) { return { message: w }; }) }); });
     if (check && check.common && check.common.warnings && check.common.warnings.length) groups.push({ name: '共通（すべてのSNS）', items: check.common.warnings });
-    var note = !check ? '投稿の内容の確認は、今回できませんでした。' : (check.aiChecked === false ? 'AIによる内容の確認は、今回できませんでした。' : '');
+    var note = !check ? '恐れ入りますが、今回は、投稿の内容の確認ができませんでした。' : (check.aiChecked === false ? '恐れ入りますが、今回は、AIによる内容の確認ができませんでした。' : '');
     if (!groups.length && !note) { box.className = 'tg-off'; return; }
     if (!groups.length) { box.className = 'tg-chk-note'; box.textContent = note; return; }
     box.className = 'tg-chk-box';
@@ -1467,7 +1468,7 @@
       body.appendChild(g2);
     }
     if ((check.sns || []).some(function (s) { return (s.blocks || []).some(function (b) { return b.indexOf('文と同じです') !== -1; }); })) {
-      body.appendChild(el('div', 'tg-chk-note', '同じ文をくり返し投稿すると、SNSの決まりに反するおそれがあります。'));
+      body.appendChild(el('div', 'tg-chk-note', '同じ文をくり返し投稿すると、SNSのルールに抵触するおそれがあります。'));
     }
     $('tg-block-advice').textContent = check.advice || '';
     $('tg-block').classList.add('open');
@@ -1480,9 +1481,9 @@
     confirmedTargets = targets.slice();
     $('tg-cf-sns').textContent = targets.join('・');
     var notes = [];
-    if (xOut) notes.push('🐦 投稿文にURLが含まれているため、Xは自動的に除外されました。');
-    if (igWhy === 'noimage') notes.push('📱 画像が選択されていないため、Instagramは自動的に除外されました。');
-    if (igWhy === 'skip') notes.push('📱 Instagramは「画像なし」を選んだため、自動的に除外されました（Instagramは画像が無いと投稿できません）。');
+    if (xOut) notes.push('🐦 投稿文にURLが含まれているため、Xは自動的に投稿先から外れました。');
+    if (igWhy === 'noimage') notes.push('📱 画像が選ばれていないため、Instagramは自動的に投稿先から外れました（Instagramへの投稿には画像が必要です）。');
+    if (igWhy === 'skip') notes.push('📱 「画像なし」が選ばれているため、Instagramは自動的に投稿先から外れました（Instagramへの投稿には画像が必要です）。');
     $('tg-cf-note').textContent = notes.join('\n');
     show('tg-cf-note', notes.length > 0);
     var sel = $('tg-time');
@@ -1520,28 +1521,12 @@
     if (kind === 'original' && PHOTO.url) return 'original';
     return null;
   }
-  // 元画像：選んだファイルの中身をそのまま送る（JPEG・PNG で5MBまで）。それ以外の形や大きすぎる時は、長い辺4096pxまでの JPEG に描き直す
+  // 元画像：選んだファイルの中身をそのまま送る（JPG・PNG で5MBまで。それ以外の形は JPEG にする。trim.js の MPImage）
   function originalData() {
     if (ORIGINAL_DATA) return Promise.resolve(ORIGINAL_DATA);
-    return fetch(PHOTO.url).then(function (r) { return r.blob(); }).then(function (blob) {
-      // 3MBまでの JPG・PNG はそのまま。ほかは小さくする（予約の送り物が大きくなりすぎないように。元の画像はいつも送るため）
-      if ((blob.type === 'image/jpeg' || blob.type === 'image/png') && blob.size <= ORIGINAL_KEEP_BYTES) {
-        return new Promise(function (ok, ng) { var fr = new FileReader(); fr.onload = function () { ok(String(fr.result)); }; fr.onerror = ng; fr.readAsDataURL(blob); });
-      }
-      var img = PHOTO.img;
-      var sc = Math.min(1, 4096 / Math.max(img.naturalWidth, img.naturalHeight));
-      var c = document.createElement('canvas');
-      c.width = Math.round(img.naturalWidth * sc); c.height = Math.round(img.naturalHeight * sc);
-      var ctx = c.getContext('2d');
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, c.width, c.height);
-      ctx.drawImage(img, 0, 0, c.width, c.height);
-      var d = c.toDataURL('image/jpeg', 0.85);
-      if (d.length > ORIGINAL_KEEP_BYTES * 4 / 3) d = c.toDataURL('image/jpeg', 0.7);
-      return d;
-    }).then(function (d) { ORIGINAL_DATA = d; return d; });
+    return fetch(PHOTO.url).then(function (r) { return r.blob(); }).then(function (blob) { return MPImage.originalOf(blob, PHOTO.img); })
+      .then(function (d) { ORIGINAL_DATA = d; return d; });
   }
-  var ORIGINAL_KEEP_BYTES = 3 * 1024 * 1024;
   var ORIGINAL_DATA = null;
   var REQUEST_ID = null;
   var REQUEST_SIG = null;
@@ -1599,13 +1584,13 @@
       if (r.status === 503 && r.json && r.json.maintenance) { MP.showCover('maintenance', r.json.message); return; }
       // 決まりに当たった時は、内容を直すので次は新しい予約番号にする
       if (r.status === 400 || r.status === 409) REQUEST_ID = null;
-      MP.notice(r.status === 0 ? '通信がうまくいきませんでした。もう一度「予約を確定する」を押してください（予約が二重になることはありません）。'
-        : (r.json && r.json.message ? r.json.message : '予約できませんでした。時間をおいて、もう一度お試しください。'));
+      MP.notice(r.status === 0 ? '通信エラーが発生しました。お手数ですが、もう一度「予約を確定する」を押してください（予約が二重になることはありません）。'
+        : (r.json && r.json.message ? r.json.message : '予約できませんでした。お手数ですが、時間をおいて、もう一度お試しください。'));
       if (r.status === 409) refresh();
     }).catch(function () {
       reserveBusy = false;
       show('tg-reserving', false);
-      MP.notice('予約できませんでした。もう一度お試しください。');
+      MP.notice('予約できませんでした。お手数ですが、もう一度お試しください。');
     });
   }
   // 予約できたら、画面を最初の状態に戻して、完了の窓を出す（デモの resetAllForm と同じ）
@@ -1670,9 +1655,9 @@
     var ta = $('tg-post');
     if (turningOn) {
       var v = kind === 'shop' ? st.shopName : st.address;
-      if (v === null) { MP.notice(label + 'を確認できませんでした。右上の「🔄 更新」を押してから、もう一度お試しください。'); return; }
-      if (v === '') { MP.notice(label + 'が未登録です。設定画面から登録してください。'); return; }
-      if (ta.value.trim() === '') { MP.notice('投稿文が空のため、' + label + 'は付けられません。\n先に投稿文を作成するか、⑥に入力してください。'); return; }
+      if (v === null) { MP.notice(label + 'を確認できませんでした。お手数ですが、右上の「🔄 更新」を押してから、もう一度お試しください。'); return; }
+      if (v === '') { MP.notice(label + 'が未登録です。お手数ですが、設定画面からご登録ください。'); return; }
+      if (ta.value.trim() === '') { MP.notice('投稿文がまだ入力されていないため、' + label + 'を付けられませんでした。\n先に投稿文を作成するか、⑥にご入力ください。'); return; }
     }
     var want = { shop: isOn('tg-end-shop'), address: isOn('tg-end-addr') };
     want[kind] = turningOn;
@@ -1718,7 +1703,7 @@
     bar.style.width = Math.min(ratio * 100, 100) + '%';
     if (n > st.charLimit) {
       c.classList.add('over'); bar.classList.add('over'); ta.classList.add('over');
-      c.textContent = n + '字（' + (n - st.charLimit) + '字オーバー）';
+      c.textContent = n + '字（' + (n - st.charLimit) + '字超えています）';
     } else if (ratio > 0.8) {
       c.classList.add('warn'); bar.classList.add('warn'); ta.classList.add('warn');
     }
@@ -1796,8 +1781,8 @@
   }
   function overText(total) {
     var body = countChars($('tg-post').value);
-    if (body > st.charLimit) return '本文が' + st.charLimit + '字を超えています（' + body + '字）。本文を短くしてください。';
-    return '本文とハッシュタグを合わせると' + st.charLimit + '字を超えています（' + total + '字）。本文を短くするか、ハッシュタグを減らしてください。';
+    if (body > st.charLimit) return '本文が' + st.charLimit + '字を超えています（' + body + '字）。お手数ですが、本文を短くしてください。';
+    return '本文とハッシュタグを合わせると' + st.charLimit + '字を超えています（' + total + '字）。お手数ですが、本文を短くするか、ハッシュタグを減らしてください。';
   }
   // ⑥の下の「ハッシュタグを含めた合計」と、⑧の上の「本文とハッシュタグ」
   function updateTotals() {
@@ -1851,10 +1836,10 @@
   function confirmAndGenerate() {
     if (st.busy) return;
     var p = purpose();
-    if (!p) { MP.notice('目的を選んでください。'); return; }
-    if (isAreaAppeal() && !$('tg-area').value.trim()) { MP.notice('「地域名」を入力してください。'); $('tg-area').focus(); return; }
+    if (!p) { MP.notice('目的をお選びください。'); return; }
+    if (isAreaAppeal() && !$('tg-area').value.trim()) { MP.notice('「地域名」をご入力ください。'); $('tg-area').focus(); return; }
     var req = REQUIRED[p];
-    if (req && !$(req[0]).value.trim()) { MP.notice('「' + req[1] + '」を入力してください。'); $(req[0]).focus(); return; }
+    if (req && !$(req[0]).value.trim()) { MP.notice('「' + req[1] + '」をご入力ください。'); $(req[0]).focus(); return; }
     if ($('tg-post').value.trim() !== '') {
       MP.ask({ title: '入力中の投稿文があります', note: 'AIが作成した投稿文で上書きします。入力中の投稿文は消えますが、よろしいですか？', ok: '上書きして作成する' })
         .then(function (ok) { if (ok) executeGenerate(); });
@@ -1925,8 +1910,8 @@
       if (r.status === 503 && j.maintenance) { MP.showCover('maintenance', j.message); return; }
       if (j.error === 'plan_required') show('tg-plan-note', true);
       if (typeof j.message === 'string' && j.message) { MP.notice(j.message); return; }
-      MP.notice(r.status === 0 ? '通信がうまくいきませんでした。もう一度お試しください。' : '投稿文を作成できませんでした（' + r.status + '）。時間をおいて、もう一度お試しください。');
-       }).catch(function () { setBusy(false); MP.notice('投稿文を作成できませんでした。もう一度お試しください。'); });
+      MP.notice(r.status === 0 ? '通信エラーが発生しました。お手数ですが、もう一度お試しください。' : '投稿文を作成できませんでした（' + r.status + '）。お手数ですが、時間をおいて、もう一度お試しください。');
+       }).catch(function () { setBusy(false); MP.notice('投稿文を作成できませんでした。お手数ですが、もう一度お試しください。'); });
   }
 
   // 作った文を⑥に入れる（所在地は処理が空けた分の行・⑦の店名はここで付ける。デモと同じ）
@@ -1937,7 +1922,7 @@
       var withShop = text + '\n' + endLineText('shop') + (addressLine ? '\n' + addressLine : '');
       if (countChars(withShop) > st.charLimit) {
         setCheck($('tg-end-shop'), false);
-        MP.notice('店名を付けると文字数の上限（' + st.charLimit + '字）を超えるため、付けませんでした。\n投稿文を短くしてから、もう一度⑦の「店名を付ける」にチェックを付けてください。');
+        MP.notice('店名を付けると文字数の上限（' + st.charLimit + '字）を超えるため、付けませんでした。\nお手数ですが、投稿文を短くしてから、もう一度⑦の「店名を付ける」にチェックを付けてください。');
       } else {
         ta.value = withShop;
       }
@@ -1950,15 +1935,15 @@
   var GUIDE = [
     ['① 投稿先の<wbr>SNSを<wbr>選ぶ', '<div class="tg-g-text">連携したSNSから、<wbr>投稿先を<wbr>選びます。</div><div class="tg-g-head">📌 プランごとに<wbr>選べる数</div><div class="tg-g-sub">FREE・LITEは<wbr>2つ（Instagramと<wbr>Threads）、<wbr>STANDARD・PROは<wbr>3つです。</div>'],
     ['② 目的を<wbr>選ぶ', '<div class="tg-g-text">目的によって、<wbr>表示される項目が<wbr>変わります。</div><div class="tg-g-head">📌 人材募集</div><div class="tg-g-sub">AIを<wbr>使わず、<wbr>入力した内容を<wbr>決まった形の<wbr>投稿文にします。<wbr>求人は、<wbr>法律（職業安定法）により正確な表示が<wbr>必要なためです。</div>' +
-      '<div class="tg-g-box"><b>③ 登録している<wbr>情報</b>設定画面で<wbr>登録した店名・所在地・求人の<wbr>連絡先を<wbr>使います。1つでも<wbr>未登録の場合は<wbr>作成できません。</div>' +
+      '<div class="tg-g-box"><b>③ 登録している<wbr>情報</b>設定画面で<wbr>登録した<wbr>店名・所在地・求人の<wbr>連絡先を<wbr>使います。<wbr>作成の<wbr>前に、すべて<wbr>ご登録ください。</div>' +
       '<div class="tg-g-box"><b>④ 求人の<wbr>内容</b>仕事の内容・雇用形態・賃金・働く場所は<wbr>必須です。<wbr>勤務時間・ひとことは<wbr>任意です。<wbr>各項目は、<wbr>文字数の上限まで<wbr>入力できます。</div>' +
-      '<div class="tg-g-box"><b>⑤ 投稿文を<wbr>確認する</b>ここでは<wbr>編集できません。<wbr>③④を<wbr>直してください。<wbr>ハッシュタグは<wbr>付きません。</div>'],
+      '<div class="tg-g-box"><b>⑤ 投稿文を<wbr>確認する</b>③④の<wbr>内容から<wbr>作成されます。<wbr>変更する<wbr>場合は、③④の<wbr>内容を<wbr>修正してください。<wbr>ハッシュタグは<wbr>付きません。</div>'],
     ['③ 作り方を<wbr>選ぶ', '<div class="tg-g-text">「AIで<wbr>作る」は、<wbr>④の内容をもとに<wbr>AIが<wbr>投稿文を<wbr>作成します。<wbr>「自分で<wbr>書く」は、<wbr>⑥に<wbr>直接入力します。</div>'],
-    ['④ 投稿の<wbr>内容・画像・キーワード', '<div class="tg-g-head">📌 投稿の<wbr>内容</div><div class="tg-g-sub">目的に<wbr>必要な項目だけが<wbr>表示されます。<wbr>期間が<wbr>1日だけの場合は、<wbr>開始日だけを<wbr>選んでください。</div><div class="tg-g-head">📌 訴求パターン（商品・メニューの<wbr>紹介）</div><div class="tg-g-sub">8つの伝え方から選べます（それぞれの意味は<wbr>「？」で<wbr>確認できます）。<wbr>「おまかせ」を<wbr>選ぶと、<wbr>AIが<wbr>決めます。<wbr>「地域密着」を<wbr>選んだ場合は、<wbr>地域名（例：中央区・梅田）を<wbr>入力してください。<wbr>都道府県だけでは、<wbr>範囲が<wbr>広すぎるためです。</div><div class="tg-g-head">📌 画像から作る（任意）</div><div class="tg-g-sub">画像に<wbr>写っているものを<wbr>AIが<wbr>読み取り、<wbr>投稿文に<wbr>反映します。<wbr>読み取りは<wbr>画像1枚につき<wbr>1回だけで、<wbr>同じ画像で<wbr>作り直しても、<wbr>読み取りの分は<wbr>減りません。<wbr>画像の内容を<wbr>投稿文に<wbr>使わない場合は、<wbr>「この画像の内容も<wbr>文に<wbr>使う」のチェックを<wbr>外してください。<wbr>選んだ画像は、<wbr>⑨ができた後、<wbr>投稿の画像にもなります。</div><div class="tg-g-head">📌 キーワード（任意・3つ・1つ10字まで）</div><div class="tg-g-sub">入力したキーワードは、<wbr>必ず投稿文に<wbr>入ります。<wbr>多すぎると<wbr>不自然な文になるため、<wbr>3つまでです。</div>'],
+    ['④ 投稿の<wbr>内容・画像・キーワード', '<div class="tg-g-head">📌 投稿の<wbr>内容</div><div class="tg-g-sub">目的に<wbr>必要な<wbr>項目だけが<wbr>表示されます。<wbr>期間が<wbr>1日だけの<wbr>場合は、<wbr>開始日だけを<wbr>お選びください。</div><div class="tg-g-head">📌 訴求パターン（商品・メニューの<wbr>紹介）</div><div class="tg-g-sub">8つの伝え方から選べます（それぞれの意味は<wbr>「？」で<wbr>確認できます）。<wbr>「おまかせ」を<wbr>選ぶと、<wbr>AIが<wbr>決めます。<wbr>「地域密着」を<wbr>選んだ場合は、<wbr>地域名（例：中央区・梅田）を<wbr>入力してください。<wbr>都道府県だけでは、<wbr>範囲が<wbr>広すぎるためです。</div><div class="tg-g-head">📌 画像から作る（任意）</div><div class="tg-g-sub">画像に<wbr>写っているものを<wbr>AIが<wbr>読み取り、<wbr>投稿文に<wbr>反映します。<wbr>読み取りは<wbr>画像1枚につき<wbr>1回だけで、<wbr>同じ画像で<wbr>作り直しても、<wbr>読み取りの分は<wbr>減りません。<wbr>画像の内容を<wbr>投稿文に<wbr>使わない場合は、<wbr>「この画像の内容も<wbr>文に<wbr>使う」のチェックを<wbr>外してください。<wbr>選んだ画像は、<wbr>⑨ができた後、<wbr>投稿の画像にもなります。</div><div class="tg-g-head">📌 キーワード（任意・3つ・1つ10字まで）</div><div class="tg-g-sub">入力したキーワードは、<wbr>必ず投稿文に<wbr>入ります。<wbr>多すぎると<wbr>不自然な文になるため、<wbr>3つまでです。</div>'],
     ['⑤ 店名を<wbr>文章に<wbr>含める', '<div class="tg-g-text">登録した店名を、<wbr>AIが<wbr>投稿文に<wbr>入れます。</div><div class="tg-g-head">📌 ⑦との<wbr>違い</div><div class="tg-g-sub">⑤は<wbr>AIが<wbr>文章の流れに<wbr>合わせて店名を<wbr>入れます。<wbr>⑦は<wbr>登録した表記のまま、<wbr>投稿文の最後に<wbr>付けます。</div>'],
     ['⑥ 投稿文を<wbr>確認・編集する', '<div class="tg-g-text">作成した投稿文は、<wbr>自由に<wbr>編集できます。もう一度作成すると、<wbr>上書きしてよいかの確認が<wbr>表示されます。</div><div class="tg-g-head">📌 作成できる量</div><div class="tg-g-sub">プランごとに、<wbr>ご利用期間の中で<wbr>作成できる量が<wbr>決まっています。<wbr>残りは、<wbr>作成ボタンの下の<wbr>バーで<wbr>確認できます。</div><div class="tg-g-head">📌 文字数</div><div class="tg-g-sub">全角140字までです。<wbr>半角は<wbr>0.5字、<wbr>絵文字は<wbr>1字です。<wbr>上限を<wbr>超えると<wbr>文字数が<wbr>赤く表示されます。</div><div class="tg-g-head">📌 140字の<wbr>理由</div><div class="tg-g-sub">すべてのSNSに<wbr>同じ投稿文を<wbr>使うため、<wbr>上限が<wbr>最も<wbr>短いX（全角140字）に<wbr>合わせています。</div>'],
     ['⑦ 投稿文の<wbr>最後に<wbr>店名・所在地を<wbr>付ける', '<div class="tg-g-text">登録した店名・所在地を、<wbr>AIを<wbr>使わず投稿文の最後にそのまま付けます。<wbr>140字を<wbr>超えた場合は、<wbr>投稿文を<wbr>短くしてください。</div><div class="tg-g-head">📌 チェックできる時</div><div class="tg-g-sub">投稿文がある時だけチェックできます。<wbr>投稿文をすべて消すと、<wbr>チェックも<wbr>外れます。</div><div class="tg-g-head">📌 AIを<wbr>使わない理由</div><div class="tg-g-sub">AIを<wbr>使うと、<wbr>番地や<wbr>ビル名が<wbr>省かれたり、<wbr>変わったりするおそれがあるためです。</div>'],
-    ['⑧ ハッシュタグ', '<div class="tg-g-text">AIが<wbr>作成したハッシュタグを、<wbr>SNSごとに<wbr>選んで付けます。<wbr>手で<wbr>直すことも<wbr>できます<wbr>（1つ10文字まで）。</div><div class="tg-g-head">📌 付けられる数</div><div class="tg-g-sub">Xは3つ、<wbr>Instagramは5つ、<wbr>Threadsは1つまでです。<wbr>多く<wbr>チェックすると、<wbr>先に<wbr>チェックした物から<wbr>外れます。</div><div class="tg-g-head">📌 文字数</div><div class="tg-g-sub">本文と<wbr>ハッシュタグを<wbr>合わせて<wbr>140字までです。<wbr>AIで<wbr>作った時に<wbr>超えるSNSは、<wbr>下のタグから<wbr>チェックを<wbr>外して<wbr>収めます。</div>'],
+    ['⑧ ハッシュタグ', '<div class="tg-g-text">AIが<wbr>作成した<wbr>ハッシュタグを、<wbr>SNSごとに<wbr>選んで<wbr>付けます。<wbr>ご自身で<wbr>編集することもできます<wbr>（1つ<wbr>10文字まで）。</div><div class="tg-g-head">📌 付けられる数</div><div class="tg-g-sub">Xは<wbr>3つ、<wbr>Instagramは<wbr>5つ、<wbr>Threadsは<wbr>1つまでです。<wbr>上限を<wbr>超えて<wbr>チェックすると、<wbr>先に<wbr>チェックしたものから<wbr>外れます。</div><div class="tg-g-head">📌 文字数</div><div class="tg-g-sub">本文と<wbr>ハッシュタグを<wbr>合わせて<wbr>140字までです。<wbr>AIで<wbr>作った時に<wbr>超えるSNSは、<wbr>下のタグから<wbr>チェックを<wbr>外して<wbr>収めます。</div>'],
     ['⑨ 画像・<wbr>⑩ 投稿日', '<div class="tg-g-sub">準備中です。</div>'],
   ];
   function renderGuide(box) {

@@ -237,9 +237,9 @@
     $('sheet-wrap').classList.remove('open');
     var maint = kind === 'maintenance';
     $('cover-icon').textContent = maint ? '🔧' : '🚫';
-    $('cover-title').textContent = maint ? 'メンテナンス中' : 'ご利用を停止しています';
+    $('cover-title').textContent = maint ? 'メンテナンス中' : 'ご利用を停止しております';
     // 「。」ごとに行を変える
-    $('cover-msg').textContent = String(msg || (maint ? 'ただいまメンテナンス中です。' : 'まるっとポストのご利用を停止しました。'))
+    $('cover-msg').textContent = String(msg || (maint ? 'ただいまメンテナンスを行っております。' : 'まるっとポストのご利用を停止しております。'))
       .replace(/。(?!\n|$)/g, '。\n');
     $('cover-btn').style.display = maint ? '' : 'none';
     $('cover').classList.add('open');

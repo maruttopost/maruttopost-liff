@@ -14,11 +14,11 @@
     '  <div class="form-group"><label class="form-label" for="f-shop">店舗名</label>' +
     '    <input type="text" class="form-input" id="f-shop" maxlength="50" placeholder="例：山田カフェ" autocomplete="off"></div>' +
     '  <div class="form-group"><label class="form-label" for="f-major">業種（大分類）<button type="button" class="help-btn" id="f-genre-help-btn" aria-label="説明">？</button></label>' +
-    '    <div class="help-box" id="f-genre-help" hidden>大分類と<wbr>小分類の両方を<wbr>登録すると、<wbr>AIがお店に<wbr>合った投稿文と<wbr>ハッシュタグを<wbr>作ります。</div>' +
+    '    <div class="help-box" id="f-genre-help" hidden>大分類と<wbr>小分類の<wbr>両方を<wbr>登録すると、<wbr>AIが<wbr>お店に<wbr>合った<wbr>投稿文と<wbr>ハッシュタグを<wbr>作成します。</div>' +
     '    <div class="select-wrap"><select class="form-select" id="f-major"></select></div></div>' +
     '  <div class="form-group"><label class="form-label" for="f-minor">業種（小分類）</label>' +
     '    <div class="select-wrap"><select class="form-select" id="f-minor"></select></div>' +
-    '    <div class="hint" id="f-minor-hint" hidden>小分類も選んでください。</div></div>' +
+    '    <div class="hint" id="f-minor-hint" hidden>小分類もお選びください。</div></div>' +
     '  <div class="form-group"><label class="form-label" for="f-pref">エリア（都道府県）</label>' +
     '    <div class="select-wrap"><select class="form-select" id="f-pref"></select></div></div>' +
     '  <div class="form-group"><label class="form-label" for="f-address">所在地（任意。人材募集では必須）</label>' +
@@ -27,7 +27,7 @@
     '  <div class="form-group"><label class="form-label" for="f-contact">求人の連絡先（任意。人材募集では必須）</label>' +
     '    <div class="row-inline"><div class="select-wrap"><select class="form-select" id="f-contact-type" aria-label="連絡先の種類"><option value="tel">電話</option><option value="mail">メール</option></select></div>' +
     '    <input type="text" class="form-input" id="f-contact" maxlength="60" autocomplete="off"></div>' +
-    '    <p class="form-note">人材募集の<wbr>投稿に、<wbr>そのまま<wbr>載ります。<wbr>電話番号<wbr>（数字のみ・<wbr>ハイフンなし）か、<wbr>メールアドレスを<wbr>入力してください。<br>下の「連絡先メールアドレス」は、<wbr>運営からの連絡に<wbr>使います。<wbr>投稿には<wbr>載りません。</p></div>' +
+    '    <p class="form-note">人材募集の<wbr>投稿に、そのまま<wbr>載ります。<wbr>電話番号（数字のみ・ハイフンなし）か、<wbr>メールアドレスを<wbr>ご入力ください。<br>下の「連絡先メールアドレス」は、<wbr>運営からの連絡に<wbr>使います。<wbr>投稿には<wbr>載りません。</p></div>' +
     '  <button type="button" class="btn btn-primary" id="f-shop-save" disabled>店舗情報を保存する</button>' +
     '</div>' +
     '<div class="card">' +
@@ -47,14 +47,14 @@
     '<div class="save-fixed" id="f-shop-save-fixed"><button type="button" class="btn btn-primary" id="f-shop-save-fixed-btn">店舗情報を保存する</button></div>';
 
   var ERROR_TEXT = {
-    job_contact_tel: '求人の連絡先の電話番号を確認してください。\n0で始まる10〜11けたの数字で入力してください（例：0612345678）。',
-    job_contact_mail: '求人の連絡先のメールアドレスを確認してください。\n（例：recruit@example.com）',
-    email: 'メールアドレスを確認してください。\n（例：info@example.com）',
-    shop_name: '店舗名は50文字までで入力してください。',
-    address: '所在地は50文字までで入力してください。',
-    industry: '業種を選び直してください。',
-    prefecture: 'エリアを選び直してください。',
-    bad_choice: '業種かエリアが一覧にありません。画面を更新して、選び直してください。',
+    job_contact_tel: '求人の連絡先の電話番号をご確認ください。\n0で始まる10〜11けたの数字でご入力ください（例：0612345678）。',
+    job_contact_mail: '求人の連絡先のメールアドレスをご確認ください。\n（例：recruit@example.com）',
+    email: 'メールアドレスをご確認ください。\n（例：info@example.com）',
+    shop_name: '店舗名は50文字以内でご入力ください。',
+    address: '所在地は50文字以内でご入力ください。',
+    industry: '業種をもう一度お選びください。',
+    prefecture: 'エリアをもう一度お選びください。',
+    bad_choice: '業種またはエリアが一覧に見つかりませんでした。お手数ですが、画面を更新して、もう一度お選びください。',
   };
 
   function toHalf(s) {
@@ -104,7 +104,7 @@
       var m = r[0]; var p = r[1];
       if (m.status !== 200 || p.status !== 200) {
         if (m.status === 403 || p.status === 403) return;
-        MP.showMessage('読み込めませんでした（' + (m.status !== 200 ? m.status : p.status) + '）。\n右上の「🔄 更新」を押してください。', true);
+        MP.showMessage('読み込めませんでした（' + (m.status !== 200 ? m.status : p.status) + '）。\nお手数ですが、右上の「🔄 更新」を押してください。', true);
         return;
       }
       build(box, m.json, p.json);
@@ -186,7 +186,7 @@
       };
       var last = '<span class="nowrap">' + short(o.last) + '</span>';
       card.innerHTML = '<div class="card-title">退会</div>' + (x.changing
-        ? '<p class="wd-lead">お手続きを<wbr>確認しています。<wbr>3分ほど<wbr>おいて、<wbr>右上の<wbr>「🔄 更新」を<wbr>押してください。</p>'
+        ? '<p class="wd-lead">お手続きを<wbr>確認しています。<wbr>お手数ですが、<wbr>3分ほどおいて、<wbr>右上の<wbr>「🔄 更新」を<wbr>押してください。</p>'
         : wd && wd.on <= x.today
           ? '<p class="wd-lead">退会の<wbr>処理中です。<wbr>まもなく<wbr>データを<wbr>削除します。</p>'
         : wd
@@ -274,7 +274,7 @@
       if (shopSaving || !shopChanged()) { update(); return; }
       var v = readShop();
       if (v.major && !v.industryId) {
-        MP.notice('業種は、小分類まで選んでください。');
+        MP.notice('業種は、小分類までお選びください。');
         return;
       }
       var contact = normalizeContact(v.jobContactType, v.jobContact);
@@ -293,7 +293,7 @@
           savedShop = readShop();
           MP.toast('店舗情報を保存しました。');
         } else if (r.status !== 403) {
-          MP.notice(ERROR_TEXT[r.json.error] || ('保存できませんでした（' + r.status + '）。もう一度お試しください。'));
+          MP.notice(ERROR_TEXT[r.json.error] || ('保存できませんでした（' + r.status + '）。お手数ですが、もう一度お試しください。'));
         }
       }).then(function () { shopSaving = false; update(); });
     }
@@ -309,9 +309,9 @@
       MPAPI.put('/profile/email', { email: email }).then(function (r) {
         if (r.status === 200) {
           savedEmail = email;
-          MP.toast(email ? '連絡先メールアドレスを保存しました。' : '連絡先メールアドレスを消しました。');
+          MP.toast(email ? '連絡先メールアドレスを保存しました。' : '連絡先メールアドレスを削除しました。');
         } else if (r.status !== 403) {
-          MP.notice(ERROR_TEXT[r.json.error] || ('保存できませんでした（' + r.status + '）。もう一度お試しください。'));
+          MP.notice(ERROR_TEXT[r.json.error] || ('保存できませんでした（' + r.status + '）。お手数ですが、もう一度お試しください。'));
         }
       }).then(function () { emailSaving = false; update(); });
     }

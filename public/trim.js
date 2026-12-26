@@ -260,7 +260,7 @@
     var k = T.queue[T.idx];
     var go = function () { delete T.results[k]; T.choice[k] = 'none'; nextTrim(); };
     if (k !== 'Instagram') { go(); return; }
-    MP.ask({ title: '画像なしにしますか？', note: 'Instagramは画像が無いと投稿できません。画像なしを選ぶと、この予約はInstagramには投稿されません。', ok: '画像なしにする' })
+    MP.ask({ title: '画像なしにしますか？', note: 'Instagramへの投稿には画像が必要です。画像なしを選ぶと、この予約はInstagramには投稿されません。', ok: '画像なしにする' })
       .then(function (ok) { if (ok) go(); });
   }
   // 枠のとおりに切り抜く（横の大きさはSNSごと。デモと同じ）
@@ -286,6 +286,70 @@
     T.choice[k] = 'trim';
     nextTrim();
   }
+
+  // ── 大きい画像（投稿文作成・予約確認で使う。2026年12月27日 Kenさん決定） ──
+  // ・5MB（500万バイト）までの JPG・PNG は、画質を落とさずそのまま使う（X の上限が5MBのため、これより大きくはしない）。
+  // ・5MBを超える時は確認の窓を出し、承認された時だけ、5MBに収まる範囲でなるべく高い画質の JPEG にする（長い辺は4096まで）。
+  var IMAGE_MAX_BYTES = 5000000;
+  var IMAGE_MAX_SIDE = 4096;
+  // img を JPEG の文字（data:）にする
+  function toJpeg(img) {
+    var iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+    var side = IMAGE_MAX_SIDE;
+    for (;;) {
+      var sc = Math.min(1, side / Math.max(iw, ih));
+      var c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(iw * sc)); c.height = Math.max(1, Math.round(ih * sc));
+      var ctx = c.getContext('2d');
+      ctx.fillStyle = '#ffffff'; // 透過のある画像は白の上に描く
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      var qs = [0.95, 0.9, 0.85, 0.75, 0.65];
+      for (var i = 0; i < qs.length; i++) {
+        var d = c.toDataURL('image/jpeg', qs[i]);
+        if (d.indexOf('data:image/jpeg') !== 0) return ''; // 描けない大きさ・端末の記憶が足りない時
+        if ((d.length - d.indexOf(',') - 1) * 3 / 4 <= IMAGE_MAX_BYTES) return d;
+      }
+      if (side <= 1024) return '';
+      side = Math.round(side * 0.75);
+    }
+  }
+  function toBlob(dataUrl) {
+    var b = atob(dataUrl.slice(dataUrl.indexOf(',') + 1)), u = new Uint8Array(b.length);
+    for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+    return new Blob([u], { type: 'image/jpeg' });
+  }
+  // 選んだ画像を受け取る。答え：{ file }＝使う画像／{ cancelled:true }＝やめた／{ bad:true }＝開けない
+  function pick(f) {
+    if (!f || f.size <= IMAGE_MAX_BYTES) return Promise.resolve(f ? { file: f } : { cancelled: true });
+    return MP.ask({
+      title: '画像の\u200bサイズが\u200b上限の\u200b5MBを\u200b超えています',
+      note: '選んだ画像：' + (Math.ceil(f.size / 100000) / 10).toFixed(1) + 'MB\nサイズを\u200b小さくして\u200b取り込みますか？\u200b画質が\u200b少し下がる\u200b場合があります。',
+      ok: '小さくして取り込む', cancel: '別の画像を選ぶ',
+    }).then(function (yes) {
+      if (!yes) return { cancelled: true };
+      return new Promise(function (resolve) {
+        var url = URL.createObjectURL(f), img = new Image();
+        function end(v) { URL.revokeObjectURL(url); resolve(v); }
+        img.onload = function () {
+          var d = '';
+          try { d = toJpeg(img); } catch (e) { d = ''; }
+          end(d ? { file: toBlob(d) } : { bad: true });
+        };
+        img.onerror = function () { end({ bad: true }); };
+        img.src = url;
+      });
+    });
+  }
+  // 予約に送る元の画像（data:）。JPG・PNG で5MBまでなら、そのまま。ほかの形（WebP など）は JPEG にする
+  function originalOf(blob, img) {
+    if ((blob.type === 'image/jpeg' || blob.type === 'image/png') && blob.size <= IMAGE_MAX_BYTES) {
+      return new Promise(function (ok, ng) { var fr = new FileReader(); fr.onload = function () { ok(String(fr.result)); }; fr.onerror = ng; fr.readAsDataURL(blob); });
+    }
+    var d = toJpeg(img);
+    return d ? Promise.resolve(d) : Promise.reject(new Error('image'));
+  }
+  window.MPImage = Object.freeze({ pick: pick, originalOf: originalOf });
 
   window.MPTrim = Object.freeze({ CONFIG: CONFIG, open: open, isOpen: function () { var o = $('trim-overlay'); return !!(o && o.classList.contains('open')); }, cancel: function () { if ($('trim-overlay')) cancelTrim(); } });
 })();

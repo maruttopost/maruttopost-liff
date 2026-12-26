@@ -57,7 +57,7 @@
       if (!s.ready) {
         info.appendChild(el('div', 'sns-state', '準備中'));
       } else if (s.needsX && !plan.xAllowed && !conn) {
-        info.appendChild(el('div', 'sns-state', '🔒 STANDARD・PRO のプランで使えます'));
+        info.appendChild(el('div', 'sns-state', '🔒 STANDARDプラン以上でご利用いただけます'));
       } else if (conn && conn.status === 'connected') {
         info.appendChild(el('div', 'sns-state ok', '✓ 連携済み'));
         if (conn.username) info.appendChild(el('div', 'sns-user', '@' + conn.username));
@@ -78,13 +78,13 @@
       card.appendChild(row);
     });
 
-    card.appendChild(el('p', 'form-note sns-foot', '※連携がうまくいかない場合は、もう一度「連携」を押してください。'));
+    card.appendChild(el('p', 'form-note sns-foot', '※連携できなかった場合は、お手数ですが、もう一度「連携」を押してください。'));
     box.appendChild(card);
   }
 
   var START_ERRORS = {
-    plan_not_allowed: 'X とつなげるのは STANDARD・PRO のプランです。',
-    sns_limit: 'つなげる SNS の数を超えています。ほかの SNS の連携を解除してから、もう一度お試しください。',
+    plan_not_allowed: 'Xの連携は、STANDARDプラン以上でご利用いただけます。',
+    sns_limit: '連携できるSNSの数の上限に達しています。お手数ですが、ほかのSNSの連携を解除してから、もう一度お試しください。',
   };
 
   function connect(s) {
@@ -98,7 +98,7 @@
         return;
       }
       if (r.status === 403 && r.json && r.json.error === 'suspended') return;
-      MP.notice(START_ERRORS[r.json && r.json.error] || ('連携を始められませんでした（' + r.status + '）。少し時間をおいて、もう一度お試しください。'));
+      MP.notice(START_ERRORS[r.json && r.json.error] || ('連携を始められませんでした（' + r.status + '）。お手数ですが、少し時間をおいて、もう一度お試しください。'));
     }).then(function () { busy = false; }, function () { busy = false; });
   }
 
@@ -106,7 +106,7 @@
     if (busy) return;
     MP.ask({
       title: s.name + ' の連携を解除しますか？',
-      note: '解除すると、' + s.name + ' への予約投稿はできなくなります。',
+      note: '解除すると、' + s.name + ' への予約投稿はご利用いただけなくなります。',
       ok: '解除する',
       danger: true,
     }).then(function (ok) {
@@ -120,7 +120,7 @@
           return;
         }
         if (r.status === 403) return;
-        MP.notice('解除できませんでした（' + r.status + '）。もう一度お試しください。');
+        MP.notice('解除できませんでした（' + r.status + '）。お手数ですが、もう一度お試しください。');
       }, function () { busy = false; });
     });
   }

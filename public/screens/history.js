@@ -42,11 +42,11 @@
       if (c === 'url') return { ok: false, text: '本文にURLが含まれていたため、投稿できませんでした。' };
       if (c === 'too_long') return { ok: false, text: '文字数が上限を超えていたため、投稿できませんでした。' };
       if (c === 'no_image') return { ok: false, text: '画像がなかったため、投稿できませんでした。' };
-      if (c.indexOf('plan:') === 0) return { ok: false, text: c.slice(5) + 'プランでは投稿できないため、投稿できませんでした。' };
+      if (c.indexOf('plan:') === 0) return { ok: false, text: c.slice(5) + 'プランの対象外のため、投稿できませんでした。' };
       return { ok: false, text: '投稿できませんでした。' };
     }
     if (r.result === '不明') return { ok: false, text: '送信中に通信が途切れました。お手数ですが、SNSで投稿されたかご確認ください。' };
-    if (c === 'policy') return { ok: false, text: 'SNSの決まりに合わない内容と判断され、投稿できませんでした。' };
+    if (c === 'policy') return { ok: false, text: 'SNSのルールに合わない内容と判断され、投稿できませんでした。' };
     if (c === 'no_credit') return { ok: false, text: 'システム障害により、投稿できませんでした。' };
     return { ok: false, text: '投稿できませんでした。お手数ですが、設定画面の「SNS連携」で連携の状態をご確認ください。' };
   }
@@ -114,7 +114,7 @@
       fail(box);
     });
   }
-  function fail(box) { box.appendChild(el('div', 'card error-card', '投稿履歴を取得できませんでした。「🔄 更新」を押して、もう一度お試しください。')); }
+  function fail(box) { box.appendChild(el('div', 'card error-card', '投稿履歴を取得できませんでした。お手数ですが、「🔄 更新」を押して、もう一度お試しください。')); }
   function gate(box) {
     var c = el('div', 'card rs-gate');
     c.appendChild(el('div', 'rs-gate-text', '投稿履歴は、LITEプラン以上でご利用いただけます。'));

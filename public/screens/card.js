@@ -55,7 +55,7 @@
         liff.openWindow({ url: r.json.url, external: true });
         return;
       }
-      MP.notice(r.json.message || 'お支払いの画面を開けませんでした。時間をおいて、もう一度お試しください。');
+      MP.notice(r.json.message || 'お支払いの画面を開けませんでした。お手数ですが、時間をおいて、もう一度お試しください。');
     });
   }
 

@@ -5,7 +5,7 @@
 // ・言葉を変える時は api の docs/承認された言葉.md を見て、承認を受ける。
 (function () {
   'use strict';
-  var FAIL = 'お知らせを読み込めませんでした。\n時間をおいて、もう一度お試しください。';
+  var FAIL = 'お知らせを読み込めませんでした。\nお手数ですが、時間をおいて、もう一度お試しください。';
   var data = null;   // { asOf, unread, items }
   var failed = false;
   var box = null;    // 開いている一覧
@@ -175,7 +175,7 @@
         busy = false;
         turn++;
         if (r.status === 503 && r.json.maintenance) { MP.showCover('maintenance', r.json.message); return; }
-        if (r.status !== 200 || !r.json.ok) { draw('お知らせを削除できませんでした。もう一度お試しください。'); return; }
+        if (r.status !== 200 || !r.json.ok) { draw('お知らせを削除できませんでした。お手数ですが、もう一度お試しください。'); return; }
         if (Array.isArray(r.json.items)) data = r.json;
         else data.items = data.items.filter(function (n) { return gone.indexOf(n.id) < 0; });
         picked = {};

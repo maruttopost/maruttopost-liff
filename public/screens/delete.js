@@ -70,7 +70,7 @@
       fail(box);
     });
   }
-  function fail(box) { box.appendChild(el('div', 'card error-card', '削除できる投稿を取得できませんでした。「🔄 更新」を押して、もう一度お試しください。')); }
+  function fail(box) { box.appendChild(el('div', 'card error-card', '削除できる投稿を取得できませんでした。お手数ですが、「🔄 更新」を押して、もう一度お試しください。')); }
   function gate(box) {
     var c = el('div', 'card rs-gate');
     c.appendChild(el('div', 'rs-gate-text', '投稿の削除は、LITEプラン以上でご利用いただけます。'));
@@ -153,7 +153,7 @@
       body.appendChild(t);
     }
     c.appendChild(body);
-    if (!it.deletable) c.appendChild(el('div', 'dl-note', 'この投稿は、まるっとポストから削除できません（SNSの投稿の記録がありません）。'));
+    if (!it.deletable) c.appendChild(el('div', 'dl-note', '恐れ入りますが、この投稿は、まるっとポストからは削除できません（SNSの投稿の記録がありません）。'));
     if (ST.fail[key(it)]) c.appendChild(el('div', 'dl-fail', ST.fail[key(it)]));
     cb.addEventListener('change', function () {
       if (ST.busy) { cb.checked = !cb.checked; return; }
@@ -332,13 +332,13 @@
         j.failed.forEach(function (f) { if (f && f.id) ST.fail[sns + ':' + f.id] = f.message || '削除できませんでした。お手数ですが、少し時間をおいてもう一度お試しください。'; });
         rebuild();
         var msg = j.deleted.length ? j.deleted.length + '件の投稿を' + SNS_NAME[sns] + 'から削除しました。' : '';
-        if (j.failed.length) msg += (msg ? '\n' : '') + j.failed.length + '件は削除できませんでした。理由は一覧に出ています。';
+        if (j.failed.length) msg += (msg ? '\n' : '') + j.failed.length + '件は削除できませんでした。理由は、一覧でご確認いただけます。';
         MP.notice(msg);
       }, function () {
         cover.remove();
         ST.busy = false;
         updateBar();
-        MP.notice('通信が途切れたため、削除できたか確かめられませんでした。\nお手数ですが、「🔄 更新」を押して一覧を確かめてください。');
+        MP.notice('通信が途切れたため、削除できたか確認できませんでした。\nお手数ですが、「🔄 更新」を押して、一覧をご確認ください。');
       });
     });
   }

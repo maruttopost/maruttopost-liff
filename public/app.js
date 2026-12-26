@@ -107,7 +107,7 @@
     },
   });
 
-  var SUSPENDED_MSG = '利用規約に違反する行為があったため、まるっとポストのご利用を停止しました。お問い合わせは、利用規約の「事業者情報」のメールアドレスへお送りください。';
+  var SUSPENDED_MSG = '利用規約に違反する行為が確認されたため、まるっとポストのご利用を停止しております。ご不明な点がございましたら、利用規約の「事業者情報」のメールアドレスまでお問い合わせください。';
 
   // 本人の情報（プラン・残り予約枠・連携状況）を読んで、サブバーに出す
   function loadMe() {
@@ -125,7 +125,7 @@
           MP.showCover('suspended', SUSPENDED_MSG);
           return null;
         }
-        MP.showMessage('情報を読み込めませんでした（' + res.status + '）。\n右上の「🔄 更新」を押してください。', true);
+        MP.showMessage('情報を読み込めませんでした（' + res.status + '）。\nお手数ですが、右上の「🔄 更新」を押してください。', true);
         return null;
       });
     });
@@ -133,7 +133,7 @@
 
   function start() {
     if (!window.liff) {
-      MP.showMessage('ログインできませんでした。\nLINE の部品を読み込めませんでした。', true);
+      MP.showMessage('ログインできませんでした。\nLINEの情報を読み込めませんでした。', true);
       return;
     }
     var route = MP.initialRoute(); // LINE から「?screen=」付きで開いた時は、初期化の前は liff.state に入っている
@@ -153,8 +153,8 @@
             return null;
           }
           MP.showMessage('ログインできませんでした。\n' + (r.status
-            ? '処理が本人の確認を断りました（' + r.status + '）。'
-            : 'LINE から本人の証明を受け取れませんでした。'), true);
+            ? 'ご本人の確認ができませんでした（' + r.status + '）。'
+            : 'LINEからご本人の情報を受け取れませんでした。'), true);
           return null;
         }
         return loadMe().then(function (me) {
@@ -162,7 +162,7 @@
         });
       })
       .catch(function () {
-        MP.showMessage('ログインできませんでした。\n通信がうまくいきませんでした。', true);
+        MP.showMessage('ログインできませんでした。\n通信エラーが発生しました。', true);
       });
 
     // 「🔄 更新」：本人の情報を読み直して、今の画面を出し直す
@@ -175,7 +175,7 @@
       }).then(function (me) {
         if (me) MP.go(now.screen, now.tab);
       }).catch(function () {
-        MP.notice('通信がうまくいきませんでした。もう一度お試しください。');
+        MP.notice('通信エラーが発生しました。お手数ですが、もう一度お試しください。');
       });
     });
   }
