@@ -164,7 +164,7 @@
     h += '<tr class="b"><td class="k">' + (trial ? 'プランの<wbr>お申し込み' : 'プランの<wbr>変更') + '</td>' + plans.map(function (p) {
       if (p.code === cur.code) return '<td' + now(p) + '><button type="button" class="pl-btn off" disabled>ご利用中</button></td>';
       if (trial && p.code === 'FREE') return '<td><button type="button" class="pl-btn" id="pl-apply"' + (cur.canApply ? '' : ' disabled') + '>申し込む</button></td>';
-      if (j.withdraw) return '<td><button type="button" class="pl-btn" disabled>変更する</button></td>';
+      if (j.withdraw || j.unpaid) return '<td><button type="button" class="pl-btn" disabled>変更する</button></td>';
       if (j.change && j.change.checking) return '<td><button type="button" class="pl-btn off" disabled>確認中</button></td>';
       if (j.change && p.code === j.change.pending) return '<td><button type="button" class="pl-btn off" disabled>予定</button></td>';
       if (j.change) return '<td><button type="button" class="pl-btn" data-change="' + p.code + '">変更する</button></td>';
@@ -595,8 +595,9 @@
   function openCardFailed(body) {
     var wrap = openSheet(heading('sheet-title', '⚠️', 'お支払いが^できませんでした') +
       '<div class="sheet-note pl-wrap">' + b('プランは^変わっていません。^カードの^有効期限や^ご利用限度額を^ご確認の^うえ、^もう一度^お試しください。') + '</div>',
-      '<div class="pl-error center" id="pl-error" role="alert"></div><button type="button" class="sheet-btn sheet-btn-primary" id="pl-ok">' + b('もう一度^お支払いする') + '</button><button type="button" class="sheet-btn sheet-btn-cancel" id="pl-no">閉じる</button>');
+      '<div class="pl-error center" id="pl-error" role="alert"></div><button type="button" class="sheet-btn sheet-btn-primary" id="pl-ok">' + b('もう一度^お支払いする') + '</button><button type="button" class="sheet-btn sheet-btn-cancel" id="pl-card">' + b('お支払い方法を^変更する') + '</button><button type="button" class="sheet-btn sheet-btn-cancel" id="pl-no">閉じる</button>');
     changeButtons(wrap, body, 'お支払い中です…');
+    wrap.querySelector('#pl-card').addEventListener('click', function () { if (!busy) MPCard.change(this); });
   }
   // 済んだか分からない時（通信が切れたなど）。払えているかもしれないので、処理に確かめてもらう
   function openChecking(body, sentAt) {

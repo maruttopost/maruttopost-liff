@@ -42,6 +42,7 @@
     '  <div class="form-group" style="margin-bottom:0;"><input type="email" class="form-input" id="f-email" maxlength="254" placeholder="例：info@example.com" aria-label="連絡先メールアドレス" autocomplete="email"></div>' +
     '  <button type="button" class="btn btn-primary" id="f-email-save" style="margin-top:10px;" disabled>保存する</button>' +
     '</div>' +
+    '<div class="card wd" id="f-billing" hidden></div>' +
     '<div class="card wd" id="f-withdraw" hidden></div>' +
     '<div class="save-fixed" id="f-shop-save-fixed"><button type="button" class="btn btn-primary" id="f-shop-save-fixed-btn">店舗情報を保存する</button></div>';
 
@@ -150,6 +151,7 @@
     $('f-registered').textContent = prof.registeredAt ? jpDate(prof.registeredAt) : '-';
 
     drawPlan(prof);
+    if (prof.current) MPCard.drawCard($('f-billing')); // お支払い方法・お支払い履歴（6-5）
     // ご利用中のプランと退会の枠。退会の後は、入力の途中の物を消さないよう、ここだけを新しくする
     function drawPlan(x) {
       var c = x.current; var wd = x.withdraw;

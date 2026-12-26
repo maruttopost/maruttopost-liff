@@ -830,3 +830,20 @@ body:has(.rs-bar.show) .content { padding-bottom: 130px; }
 .wd-q label { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--c-border); border-radius: 8px; margin-bottom: 6px; cursor: pointer; }
 .wd-q label.on { border-color: var(--c-primary); background: var(--c-checked-bg); }
 .wd-q input { width: 17px; height: 17px; margin: 0; accent-color: var(--c-primary); flex-shrink: 0; }
+/* お支払い方法・お支払いができなかった時（6-5） */
+.pay-bar { padding: 14px 14px 0; }
+.pay-bar[hidden] { display: none; }
+.py-bar { background: var(--c-ng-bg); border: 1px solid var(--c-danger); border-radius: var(--radius-card); padding: 12px 14px; font-size: 13px; line-height: 1.8; word-break: keep-all; overflow-wrap: anywhere; }
+.py-bar b.t { display: block; font-size: 14px; color: var(--c-danger); margin-bottom: 2px; }
+.py-bar .sheet-btn { margin: 10px 0 0; }
+.py-bar.ok { background: var(--c-checked-bg); border-color: var(--c-plan-line); }
+.py-bar.ok b.t { color: var(--c-primary); }
+#f-billing .btn { margin-top: 12px; }
+.py-h { font-size: 12px; font-weight: 700; color: var(--c-primary); margin: 18px 0 2px; }
+.py-r { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; padding: 10px 0; border-bottom: 1px solid var(--c-border); font-size: 13px; }
+.py-r:last-child { border-bottom: 0; }
+.py-r span { flex: 1 0 auto; }
+.py-r b { white-space: nowrap; }
+.py-r button { border: 0; background: none; padding: 4px 0; color: var(--c-primary); font-weight: 700; font-size: 12px; text-decoration: underline; cursor: pointer; }
+.py-r em { font-style: normal; font-weight: 700; font-size: 12px; color: var(--c-danger); }
+.py-n { font-size: 11px; color: var(--c-text-sub); line-height: 1.7; margin: 6px 0 0; word-break: keep-all; overflow-wrap: anywhere; }

@@ -88,12 +88,14 @@
     // 次回請求日（有料プランをお支払い中の人だけ。作る順番の6-2）
     var nb = /^\d{4}-(\d{2})-(\d{2})$/.exec((me && me.nextBillingOn) || '');
     var ld = /^\d{4}-(\d{2})-(\d{2})$/.exec((me && me.lastDay) || ''); // 退会の予定がある人の、使える最後の日（6-4）
-    if (nb || ld) {
+    var bad = !!(me && me.unpaid); // お支払いができていない（6-5）
+    if (nb || ld || bad) {
       var n = document.createElement('span');
       n.className = 'subbar-next';
-      n.textContent = ld ? 'ご利用は' + Number(ld[1]) + '月' + Number(ld[2]) + '日まで' : '次回請求日 ' + Number(nb[1]) + '月' + Number(nb[2]) + '日';
+      n.textContent = bad ? 'お支払いエラー' : ld ? 'ご利用は' + Number(ld[1]) + '月' + Number(ld[2]) + '日まで' : '次回請求日 ' + Number(nb[1]) + '月' + Number(nb[2]) + '日';
       sns.appendChild(n);
     }
+    if (window.MPCard) MPCard.drawBar(me);
   }
 
   // ── お知らせのベル（お知らせの機能を作るまでは件数を出さない） ──
