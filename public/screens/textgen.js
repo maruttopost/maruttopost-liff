@@ -143,7 +143,7 @@
       '<input type="file" id="tg-photo-file" accept="image/*" hidden><input type="file" id="tg-photo-cam" accept="image/*" capture="environment" hidden>' +
       '<div class="tg-photo-btns" id="tg-photo-btns"><button type="button" class="tg-photo-btn" id="tg-photo-pick">📁 フォルダから<wbr>選ぶ</button><button type="button" class="tg-photo-btn tg-photo-cam" id="tg-photo-shoot">📷 写真を<wbr>撮る</button></div>' +
       '<div class="tg-photo-sel tg-off" id="tg-photo-sel"><div class="tg-photo-row"><img class="tg-photo-thumb" id="tg-photo-thumb" alt="選んだ画像">' +
-      '<div class="tg-photo-side"><button type="button" class="tg-check checked" id="tg-photo-use"><span class="tg-box17">✓</span>この<wbr>画像の<wbr>内容も<wbr>文に<wbr>使う</button><div class="tg-photo-status" id="tg-photo-status"></div><div class="tg-photo-cost tg-off" id="tg-photo-cost">画像の<wbr>内容を<wbr>使うと、<wbr>作成できる<wbr>量が<wbr>多く<wbr>減ります。</div></div></div>' +
+      '<div class="tg-photo-side"><button type="button" class="tg-check checked" id="tg-photo-use"><span class="tg-box17">✓</span>この<wbr>画像の<wbr>内容も<wbr>文に<wbr>使う</button><div class="tg-photo-status" id="tg-photo-status"></div></div></div><div class="tg-photo-cost tg-off" id="tg-photo-cost">画像の読み取りにも<wbr>AIの使用量（トークン）を<wbr>消費するため、<wbr>1回の作成で<wbr>減る量が<wbr>多くなります。<wbr>その分、<wbr>ご利用期間中に<wbr>作成できる回数が<wbr>少なくなります。</div>' +
       '<div class="tg-photo-acts"><button type="button" class="tg-small-btn" id="tg-photo-again">画像を<wbr>選び直す</button><button type="button" class="tg-small-btn tg-cancel" id="tg-photo-none">🚫 画像を<wbr>載せない</button></div></div>' +
       '<button type="button" class="tg-small-btn tg-img-wide tg-restore tg-off" id="tg-photo-restore">↩️ 最初の<wbr>画像に戻す</button>' +
       '<div class="tg-caution tg-mismatch tg-off" id="tg-photo-mismatch">' + MISMATCH_HTML + '</div>' +
@@ -437,8 +437,8 @@
       '<span class="tg-gauge-left">' + label + '</span></div>' +
       '<div class="tg-gauge-bar"><i style="width:' + pct + '%"></i></div>' +
       (g.state === 'zero' ? '<div class="tg-gauge-msg">' + next + 'から、<wbr>また<wbr>作成できます。</div>' : '') +
-      '<div class="tg-help tg-off" id="tg-gauge-help"><p>1回の<wbr>作成で<wbr>減る量は、<wbr>入力した<wbr>内容や<wbr>作られる<wbr>文の<wbr>長さで<wbr>変わります。</p>' +
-      '<p>画像の<wbr>内容を<wbr>文に<wbr>使う時は、<wbr>多く<wbr>減ります。</p><p>' + next + 'に<wbr>100%に<wbr>戻ります。</p></div>';
+      '<div class="tg-help tg-off" id="tg-gauge-help"><p>作成できる量は、<wbr>AIの使用量（トークン）で<wbr>決まります。</p><p>1回の<wbr>作成で<wbr>減る量は、<wbr>入力した<wbr>内容や<wbr>作られる<wbr>文の<wbr>長さで<wbr>変わります。</p>' +
+      '<p>画像の内容を<wbr>文に使う場合は、<wbr>画像の読み取りにも<wbr>トークンを<wbr>消費するため、<wbr>1回の作成で<wbr>減る量が<wbr>多くなり、<wbr>作成できる回数が<wbr>少なくなります。</p><p>' + next + 'に<wbr>100%に<wbr>戻ります。</p></div>';
     var toggle = function () {
       var open = $('tg-gauge-help').classList.toggle('tg-off') === false;
       $('tg-gauge-help-btn').classList.toggle('on', open);

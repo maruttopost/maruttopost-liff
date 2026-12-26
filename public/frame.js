@@ -268,6 +268,22 @@
     return { screen: SCREENS[screen] ? screen : 'textgen', tab: q ? null : (h[1] || null) };
   }
 
+  // キーボードが出て画面が低くなった間は、下のメニューを隠す（Android では、メニューがキーボードの上に乗って入力欄に重なるため）
+  var tall = {}; // 幅ごとの、いちばん高かった時の高さ
+  function keyboard() {
+    var w = window.innerWidth, h = window.innerHeight, a = document.activeElement;
+    tall[w] = Math.max(tall[w] || 0, h);
+    var typing = !!a && (a.nodeName === 'TEXTAREA' || (a.nodeName === 'INPUT' && !/^(checkbox|radio|file|button|date)$/.test(a.type)));
+    var on = typing && tall[w] - h > 150;
+    if (on === document.body.classList.contains('kb')) return;
+    document.body.classList.toggle('kb', on);
+    if (on) setTimeout(function () { if (document.activeElement === a) a.scrollIntoView({ block: 'nearest' }); }, 100);
+  }
+  window.addEventListener('resize', keyboard);
+  document.addEventListener('focusin', keyboard);
+  document.addEventListener('focusout', function () { setTimeout(keyboard, 0); });
+  keyboard();
+
   window.MP = Object.freeze({
     go: go,
     ask: ask,

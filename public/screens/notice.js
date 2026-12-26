@@ -20,25 +20,7 @@
 
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
-  // 言葉の途中で折れないように、切れてよい所に印（wbr）を入れて書く。中身は文字として出す（HTML として扱わない）
-  var KEEP = /(取り消|使い切|焼き上|これ以上|その分|引き続|恐れ入|問い合|受け付)/;
-  function write(e, text) {
-    var t = String(text);
-    var from = 0;
-    for (var i = 1; i < t.length; i++) {
-      var a = t[i - 1];
-      var ok = /[ぁ-んー、。）」：]/.test(a) && (/[一-龠ァ-ヶA-Za-z0-9「（]/.test(t[i]) && !(/[おご]/.test(a) && !/[ぁ-ん]/.test(t[i - 2] || '') ) || /^[おご][一-龠]/.test(t.slice(i, i + 2)));
-      if (ok && /[おご]/.test(a) && /[一-龠]/.test(t[i])) ok = false; // 「お支払い」「ご利用」の途中
-      if (ok && a === 'ー' && /[ァ-ヶ]/.test(t[i])) ok = false; // 「サービス」「カード」の途中
-      if (ok && KEEP.test(t.slice(Math.max(0, i - 2), i + 2))) ok = false;
-      if (!ok) continue;
-      e.appendChild(document.createTextNode(t.slice(from, i)));
-      e.appendChild(document.createElement('wbr'));
-      from = i;
-    }
-    e.appendChild(document.createTextNode(t.slice(from)));
-    return e;
-  }
+  var write = MPText.write; // 折り返しは text.js
   function when(ms) {
     var d = new Date(ms + 9 * 3600000);
     return d.getUTCFullYear() + '年' + (d.getUTCMonth() + 1) + '月' + d.getUTCDate() + '日 ' + d.getUTCHours() + ':' + ('0' + d.getUTCMinutes()).slice(-2);
@@ -189,5 +171,4 @@
   $('header-bell').addEventListener('click', open);
   $('notice-band').addEventListener('click', open);
   window.MPNotice = Object.freeze({ load: load });
-  window.MPText = Object.freeze({ write: write }); // ほかの画面（AIサポート）でも同じ折り返しで書く
 })();

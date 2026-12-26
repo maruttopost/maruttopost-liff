@@ -159,7 +159,7 @@
       h += '<tr class="d"><td class="k">' + w(r.k) + (r.s ? sub(r.s) : '') +
         (r.help ? '<button type="button" class="help-btn" id="pl-help-btn" aria-label="作成できる量の説明">？</button>' : '') + '</td>' +
         plans.map(function (p) { return '<td' + now(p) + '>' + r.f(p) + '</td>'; }).join('') + '</tr>';
-      if (r.help) h += '<tr id="pl-help" hidden><td colspan="5" class="pl-help">画像を<wbr>使わずに<wbr>作成した<wbr>時の<wbr>目安です。<wbr>画像の<wbr>内容を<wbr>文に<wbr>使うと、<wbr>少なくなります。</td></tr>';
+      if (r.help) h += '<tr id="pl-help" hidden><td colspan="5" class="pl-help">画像を<wbr>使わずに<wbr>作成した<wbr>場合の<wbr>目安です。<wbr>画像の内容を<wbr>文に使う場合は、<wbr>画像の読み取りにも<wbr>AIの使用量（トークン）を<wbr>消費するため、<wbr>作成できる回数が<wbr>少なくなります。</td></tr>';
     });
     h += '<tr class="b"><td class="k">' + (trial ? 'プランの<wbr>お申し込み' : 'プランの<wbr>変更') + '</td>' + plans.map(function (p) {
       if (p.code === cur.code) return '<td' + now(p) + '><button type="button" class="pl-btn off" disabled>ご利用中</button></td>';

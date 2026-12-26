@@ -1,4 +1,4 @@
-// AIサポート（作る順番の8-2。画面見本_問い合わせ_02 と言葉を2026年12月27日 3時45分 Kenさん承認）。
+// AIサポート（作る順番の8-2。画面見本_問い合わせ_02 と言葉を2026年12月27日 3時45分、_改行と言葉_04 を5時35分 Kenさん承認）。
 // ・よくある質問：言葉で探す（全角・半角・大文字・小文字は同じとみなす。空白で区切ると全部を含む物）。「Q11」で番号。1つ開くと前のは閉じる。
 // ・お問い合わせ：書きかけは、別のタブ・画面へ移っても残す（アプリを閉じるまで）。同じ内容の送り直しは、処理が1件だけにする。
 // ・文字はすべて文字として出す（HTML として扱わない）。言葉を変える時は api の docs/承認された言葉.md を見て、承認を受ける。
@@ -133,7 +133,7 @@
       note.hidden = !draft.kind;
       note.className = 'sp-note ' + (draft.kind === NO_REPLY ? 'none' : 'reply');
       note.textContent = '';
-      if (draft.kind) MPText.write(note, draft.kind === NO_REPLY ? 'いただいたご意見は、今後のサービス改善の参考にさせていただきます。恐れ入りますが、個別のご返信はいたしかねますので、あらかじめご了承ください。' : '画面右上のベル（お知らせ）でご回答いたします。');
+      if (draft.kind) MPText.write(note, draft.kind === NO_REPLY ? 'いただいたご意見は、今後のサービス改善の参考にさせていただきます。恐れ入りますが、個別のご返信はいたしかねますので、あらかじめご了承ください。' : '回答は、画面右上のベル🔔にお届けします。回答が届くと、ベルに赤い数字が付きます。');
       if (t.value !== draft.text) t.value = draft.text;
       t.disabled = sending;
       n.textContent = len.toLocaleString('ja-JP') + ' / 1,000字';
@@ -176,7 +176,7 @@
     s.appendChild(el('div', 'mark', '✅'));
     s.appendChild(el('div', 'sheet-title', x.willReply ? 'お問い合わせを受け付けました' : '送信が完了しました'));
     s.appendChild(el('div', 'sheet-note', x.willReply
-      ? 'お問い合わせいただき、ありがとうございます。内容を確認のうえ、画面右上のベル（お知らせ）でご回答いたします。'
+      ? 'お問い合わせいただき、ありがとうございます。内容を確認のうえ、回答いたします。回答は、画面右上のベル🔔にお届けします。'
       : '貴重なご意見をいただき、ありがとうございます。今後のサービス改善の参考にさせていただきます。'));
     s.appendChild(el('div', 'sp-receipt', '受付番号：' + x.receipt));
     var b = button('sheet-btn sheet-btn-cancel', '閉じる');
