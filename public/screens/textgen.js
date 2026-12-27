@@ -190,6 +190,7 @@
       '<div class="card tg-img-card tg-off" id="tg-card-image"><div class="tg-img-head"><span class="tg-title" style="margin:0;"><span id="tg-img-no">⑨</span> 画像<wbr>アップロード</span></div>' +
       '<div class="tg-caution tg-mismatch tg-off" id="tg-img-mismatch">' + MISMATCH_HTML + '</div>' +
       '<div class="tg-img-bar tg-off" id="tg-img-bar"><span class="tg-img-bar-icon" id="tg-img-bar-icon"></span><div class="tg-img-bar-name" id="tg-img-bar-name"></div></div>' +
+      '<div class="tg-img-preview tg-img-kept tg-off" id="tg-img-kept"><div class="tg-img-src"><img id="tg-img-kept-img" alt="選んだ画像"></div></div>' +
       '<div class="tg-img-acts tg-off" id="tg-img-acts"><button type="button" class="tg-small-btn" id="tg-img-act-re">📁 画像を<wbr>選び直す</button><button type="button" class="tg-small-btn" id="tg-img-act-retrim">✂️ トリミングを<wbr>やり直す</button></div>' +
       '<div class="tg-img-upload" id="tg-img-upload"><div class="tg-img-upload-icon">🖼️</div>' +
       '<div class="tg-img-upload-text">画像を<wbr>1枚選ぶと、<wbr>SNSごとに<wbr>合う形に<wbr>トリミング<wbr>できます。<wbr>Instagramへの<wbr>投稿には<wbr>画像が<wbr>必要です。</div>' +
@@ -1011,6 +1012,10 @@
     show('tg-img-acts', decided);
     show('tg-img-none-wrap', true);
     show('tg-img-none', IMG.state !== 'none'); // もう「載せない」に決めた時は出さない
+    // 「トリミングせずにそのまま使う」に決めた後も、選んだ画像を大きく出したままにする（消えると、選べていないように見えるため。2026-12-27 Kenさん）
+    var kept = has && IMG.state === 'raw';
+    show('tg-img-kept', kept);
+    if (kept) $('tg-img-kept-img').src = PHOTO.url; else $('tg-img-kept-img').removeAttribute('src');
     if (has && !decided) {
       $('tg-img-big').src = PHOTO.url;
       show('tg-img-src', !IMG.confirming);
