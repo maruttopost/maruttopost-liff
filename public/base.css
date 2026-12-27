@@ -881,6 +881,9 @@ body:has(.rs-bar.show) .content { padding-bottom: 130px; }
 .nt-item h3 { font-size: 14px; margin: 4px 0 0; color: var(--c-text); line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere; }
 .nt-item time { display: block; font-size: 11px; color: var(--c-text-light); margin-top: 2px; }
 .nt-item p { font-size: 13px; color: var(--c-text); line-height: 1.7; margin: 6px 0 0; white-space: pre-wrap; line-break: strict; overflow-wrap: anywhere; }
+.nt-q { background: var(--c-surface); border-left: 3px solid var(--c-border); color: var(--c-text-sub); font-size: 12px; line-height: 1.6; padding: 6px 10px; margin-top: 8px; overflow-wrap: anywhere; }
+.nt-q b { display: block; font-size: 11px; }
+.nt-see { border: 0; background: none; color: var(--c-primary); font-family: inherit; font-size: 13px; font-weight: 700; padding: 8px 0 2px; cursor: pointer; }
 .nt-empty { padding: 28px 14px; text-align: center; font-size: 13px; color: var(--c-text-sub); white-space: pre-line; line-height: 1.8; word-break: keep-all; }
 
 /* AIサポート（作る順番の8-2） */
@@ -895,6 +898,21 @@ body:has(.rs-bar.show) .content { padding-bottom: 130px; }
 .sp-q b { color: var(--c-text-light); font-size: 10px; }
 .sp-q[aria-expanded="true"] b { transform: rotate(180deg); }
 .sp-a { padding: 0 14px 14px; font-size: 13px; line-height: 1.8; color: var(--c-text); white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere; line-break: strict; }
+.sp-log { display: block; width: 100%; border: 0; background: none; padding: 12px 14px; font-family: inherit; text-align: left; color: var(--c-text); cursor: pointer; }
+.sp-log .top { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--c-text-light); }
+.sp-log .top i { font-style: normal; margin-left: auto; font-size: 10px; }
+.sp-log[aria-expanded="true"] .top i { transform: rotate(180deg); }
+.sp-log .one { display: block; font-size: 14px; font-weight: 700; margin-top: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sp-log[aria-expanded="true"] .one { display: none; }
+.sp-st { font-weight: 700; white-space: nowrap; border-radius: 6px; padding: 1px 7px; background: var(--c-bg); color: var(--c-text-sub); }
+.sp-st.done { background: var(--c-sp-reply-bg); color: var(--c-sp-reply); }
+.sp-st.wait { background: var(--c-band-bg); color: var(--c-band-text); }
+.sp-full { padding: 0 14px 12px; font-size: 14px; line-height: 1.7; }
+.sp-full b { display: block; font-size: 12px; color: var(--c-text-sub); }
+.sp-full p { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; line-break: strict; }
+.sp-re { background: var(--c-notice-new); border-radius: 10px; padding: 10px 12px; margin-top: 10px; }
+.sp-re b { color: var(--c-primary); }
+.sp-no { font-size: 11px; color: var(--c-text-light); margin-top: 10px; }
 .sp-check { padding: 12px 14px; }
 .sp-check b { display: block; font-size: 12px; color: var(--c-text-sub); }
 .sp-check p { margin: 2px 0 10px; font-size: 14px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }

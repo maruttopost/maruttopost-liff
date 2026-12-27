@@ -226,12 +226,76 @@
     s.appendChild(el('div', 'sheet-note', x.willReply
       ? 'お問い合わせいただき、ありがとうございます。内容を確認のうえ、回答いたします。回答は、画面右上のベル🔔にお届けします。'
       : '貴重なご意見をいただき、ありがとうございます。今後のサービス改善の参考にさせていただきます。'));
-    s.appendChild(el('div', 'sp-receipt', '受付番号：' + x.receipt));
+    s.appendChild(el('div', 'sp-receipt', '受付番号：' + x.receipt + (x.willReply ? '\n内容と回答は、「お問い合わせ履歴」でもご確認いただけます。' : '')));
     var b = button('sheet-btn sheet-btn-cancel', '閉じる');
     b.addEventListener('click', function () { w.remove(); });
     w.addEventListener('click', function (ev) { if (ev.target === w) w.remove(); });
     s.appendChild(b); w.appendChild(s); document.body.appendChild(w);
   }
+
+  // ── お問い合わせ履歴（_05 を2026年12月28日 3時37分 承認）── 開くたびに読み直す。target：ベルから開く時の番号
+  var target = 0;
+  function when(ms) {
+    var d = new Date(ms + 9 * 3600000);
+    return d.getUTCFullYear() + '年' + (d.getUTCMonth() + 1) + '月' + d.getUTCDate() + '日 ' + d.getUTCHours() + ':' + ('0' + d.getUTCMinutes()).slice(-2);
+  }
+  function log(box) {
+    var my = ++view, want = target, list = el('div'), more = el('div'), last = null, pages = 0;
+    target = 0;
+    box.appendChild(list); box.appendChild(more);
+    load();
+    function load() {
+      more.textContent = '';
+      more.appendChild(el('div', 'loading', '読み込んでいます…'));
+      limit(MPAPI.get('/support/history' + (last ? '?before=' + last : ''))).then(function (r) {
+        if (my !== view || !document.body.contains(box)) return;
+        if (r.status === 503 && r.json.maintenance) { MP.showCover('maintenance', r.json.message); return; }
+        more.textContent = '';
+        if (r.status !== 200 || !r.json.ok || !Array.isArray(r.json.items)) {
+          var c = more.appendChild(el('div', 'card'));
+          c.appendChild(el('div', 'sp-none', 'お問い合わせ履歴を読み込めませんでした。お手数ですが、もう一度お試しください。'));
+          next(c, 'sheet-btn-primary', 'もう一度読み込む');
+          return;
+        }
+        var items = r.json.items, hit = null;
+        if (!last && !items.length) { list.appendChild(el('div', 'sp-none', 'お問い合わせはまだありません。')); return; }
+        if (!last) list.appendChild(el('div', 'sp-lead', 'お問い合わせを押すと、内容と回答が表示されます。'));
+        items.forEach(function (x) { var i = entry(x); list.appendChild(i); if (x.id === want) hit = i; last = x.id; });
+        if (hit) { want = 0; hit.firstChild.click(); hit.scrollIntoView({ block: 'center' }); }
+        if (!r.json.more) return;
+        if (want && ++pages < 10) { load(); return; } // ベルから開いた物が古い時は、出てくるまで続きを読む
+        next(more, 'sheet-btn-cancel', 'もっと見る');
+      });
+    }
+    function next(c, cls, text) { var b = button('sheet-btn ' + cls, text); b.addEventListener('click', load); c.appendChild(b); }
+  }
+  function entry(x) {
+    var c = el('div', 'sp-item'), h = button('sp-log'), top = h.appendChild(document.createElement('span'));
+    top.className = 'top';
+    top.appendChild(el('span', 'sp-st' + (x.state === '回答済み' ? ' done' : x.state === '確認中' ? ' wait' : ''), x.state));
+    top.appendChild(document.createElement('span')).textContent = when(x.at);
+    top.appendChild(document.createElement('i')).textContent = '▼';
+    var one = h.appendChild(document.createElement('span')); one.className = 'one'; one.textContent = x.text.replace(/\s+/g, ' ');
+    h.setAttribute('aria-expanded', 'false');
+    c.appendChild(h);
+    function part(box, title, text) { box.appendChild(document.createElement('b')).textContent = title; box.appendChild(document.createElement('p')).textContent = text; }
+    h.addEventListener('click', function () {
+      var open = h.getAttribute('aria-expanded') === 'true';
+      h.setAttribute('aria-expanded', String(!open));
+      if (open) { h.nextSibling.remove(); return; }
+      var f = c.appendChild(el('div', 'sp-full'));
+      part(f, 'お問い合わせ内容（' + x.kind + '）', x.text);
+      x.replies.forEach(function (r) { part(f.appendChild(el('div', 'sp-re')), '回答　' + when(r.at), r.text); });
+      f.appendChild(el('div', 'sp-no')).textContent = '受付番号：' + x.no;
+    });
+    return c;
+  }
+  // ベルから開く
+  window.MPInquiry = Object.freeze({ show: function (id) {
+    target = id;
+    var here = MP.current();
+    if (here.screen === 'support' && here.tab === 'log') MP.go('support', 'log'); else MP.navigate('support', 'log');
+  } });
 
   // メンテナンスの案内の「再読み込み」などで画面を読み直しても、書きかけを残す（アプリを閉じると消える）
   var KEEP = 'mp-inquiry';
@@ -240,4 +304,5 @@
 
   MP.register('support/faq', faq);
   MP.register('support/inquiry', inquiry);
+  MP.register('support/log', log);
 })();

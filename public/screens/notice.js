@@ -142,7 +142,16 @@
       });
       write(d.appendChild(el('h3')), n.title);
       d.appendChild(el('time', '', when(n.at)));
+      if (n.inquiry) { // お問い合わせへの回答：どの質問への回答か（_05 の3枚目）
+        var q = d.appendChild(el('div', 'nt-q'));
+        q.appendChild(el('b', '', 'お問い合わせ内容')); q.appendChild(document.createTextNode(n.inquiry.text));
+      }
       d.appendChild(el('p', '', n.body)); // 本文は文を続けて出す。改行は、書いた人が入れた所だけ（2026年12月28日 Kenさん承認。_03 の6枚目）
+      if (n.inquiry) {
+        var see = d.appendChild(el('button', 'nt-see', 'お問い合わせ履歴で見る ›'));
+        see.type = 'button'; see.disabled = busy;
+        see.addEventListener('click', function () { close(); MPInquiry.show(n.inquiry.id); });
+      }
     });
     list.scrollTop = top;
   }

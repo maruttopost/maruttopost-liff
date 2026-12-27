@@ -38,6 +38,7 @@
       tabs: [
         { id: 'faq', icon: '❓', label: 'よくある\u200b質問' },
         { id: 'inquiry', icon: '✉️', label: 'お問い合わせ' },
+        { id: 'log', icon: '📋', label: 'お問い合わせ\u200b履歴' },
       ],
     },
     plan: { icon: '💎', title: 'プラン' },
@@ -286,6 +287,7 @@
 
   window.MP = Object.freeze({
     go: go,
+    navigate: navigate, // 保存していない入力を確かめてから移る
     ask: ask,
     notice: notice,
     showCover: showCover,
