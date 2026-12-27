@@ -140,7 +140,10 @@
   function openResume(o) {
     if (busy || document.querySelector('.pl-sheet')) return;
     var w = sheet(heading('↩️', '退会を^取り消しますか？') +
-      note(b(o.code + 'プランの^まま、^') + day(o.next) + b('に^更新します') + (o.paid && o.yen > 0 ? b('^（' + Number(o.yen).toLocaleString('ja-JP') + '円）') : '') + '。'), two('戻る', '退会を^取り消す'));
+      // 無料の人（8-5）：始まる予定の人は無料が始まり、無料が終わる人は FREE になる
+      note(o.free && o.free.soon ? day(o.next) + b('から、^予定どおり、^' + o.free.plan + 'プランを^無料で^ご利用いただけます。')
+        : o.free && !o.free.keep && o.free.until && o.next > o.free.until ? b('無料期間の^終了後は、^') + day(o.next) + b('に^FREEプランへ^変更されます。')
+        : b(o.code + 'プランの^まま、^') + day(o.next) + b('に^更新します') + (o.paid && o.yen > 0 ? b('^（' + Number(o.yen).toLocaleString('ja-JP') + '円）') : '') + '。'), two('戻る', '退会を^取り消す'));
     w.querySelector('[data-ok]').addEventListener('click', function () { apply(o, w, 'resume', '取り消しています…'); });
   }
 

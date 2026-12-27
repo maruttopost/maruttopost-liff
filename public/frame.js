@@ -70,7 +70,8 @@
         else drawTabs(current.screen, d);
       }
     }
-    $('plan-price').textContent = paid && typeof plan.priceYenTaxIncluded === 'number' ? yen(plan.priceYenTaxIncluded) : ''; // 税込（設計書 第12章）
+    var free = paid && me && me.free; // 無料でご利用中（8-5）
+    $('plan-price').textContent = free ? '無料でご利用中' : paid && typeof plan.priceYenTaxIncluded === 'number' ? yen(plan.priceYenTaxIncluded) : ''; // 税込（設計書 第12章）
     $('plan-quota').textContent = paid && typeof me.remainingSlots === 'number'
       ? '残り予約枠 ' + Math.max(0, me.remainingSlots) + '件' : '';
     var sns = $('plan-sns');
@@ -96,10 +97,11 @@
     var nb = /^\d{4}-(\d{2})-(\d{2})$/.exec((me && me.nextBillingOn) || '');
     var ld = /^\d{4}-(\d{2})-(\d{2})$/.exec((me && me.lastDay) || ''); // 退会の予定がある人の、使える最後の日（6-4）
     var bad = !!(me && me.unpaid); // お支払いができていない（6-5）
-    if (nb || ld || bad) {
+    var fu = /^\d{4}-(\d{2})-(\d{2})$/.exec((free && free.until) || '');
+    if (nb || ld || bad || fu) {
       var n = document.createElement('span');
       n.className = 'subbar-next';
-      n.textContent = bad ? 'お支払いエラー' : ld ? 'ご利用は' + Number(ld[1]) + '月' + Number(ld[2]) + '日まで' : '次回請求日 ' + Number(nb[1]) + '月' + Number(nb[2]) + '日';
+      n.textContent = bad ? 'お支払いエラー' : ld ? 'ご利用は' + Number(ld[1]) + '月' + Number(ld[2]) + '日まで' : fu ? '無料期間 ' + Number(fu[1]) + '月' + Number(fu[2]) + '日まで' : '次回請求日 ' + Number(nb[1]) + '月' + Number(nb[2]) + '日';
       sns.appendChild(n);
     }
     if (window.MPCard) MPCard.drawBar(me);

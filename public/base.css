@@ -958,3 +958,7 @@ body:has(.rs-bar.show) .content { padding-bottom: 130px; }
 /* 入力中の内容がある時の案内（投稿文作成。画面見本_下書き_02） */
 .tg-draft { background: var(--c-tip-bg); border: 1px solid var(--c-tip-border); border-radius: var(--radius-card); padding: 12px; margin-bottom: 14px; font-size: 13px; line-height: 1.7; color: var(--c-tip-text); }
 .tg-draft button { display: block; margin: 8px 0 0 auto; padding: 7px 14px; border-radius: 8px; border: 1px solid var(--c-primary); background: var(--c-surface); color: var(--c-primary); font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+/* 無料でご利用中（8-5 の3） */
+.nw-top b.free { color: #00695c; }
+.pl-free { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--c-border); }
+.pl-free .sheet-btn { margin-top: 10px; }
