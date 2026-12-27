@@ -895,6 +895,10 @@ body:has(.rs-bar.show) .content { padding-bottom: 130px; }
 .sp-q b { color: var(--c-text-light); font-size: 10px; }
 .sp-q[aria-expanded="true"] b { transform: rotate(180deg); }
 .sp-a { padding: 0 14px 14px; font-size: 13px; line-height: 1.8; color: var(--c-text); white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere; line-break: strict; }
+.sp-check { padding: 12px 14px; }
+.sp-check b { display: block; font-size: 12px; color: var(--c-text-sub); }
+.sp-check p { margin: 2px 0 10px; font-size: 14px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+.sp-check p:last-child { margin-bottom: 0; }
 .sp-a.near { word-break: normal; }
 .sp-none { padding: 28px 10px; text-align: center; font-size: 13px; color: var(--c-text-sub); line-height: 1.8; white-space: pre-line; word-break: keep-all; overflow-wrap: anywhere; }
 .sp-title { font-size: 15px; font-weight: 700; color: var(--c-primary); }

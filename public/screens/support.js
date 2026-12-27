@@ -1,7 +1,7 @@
 // AIサポート（作る順番の8-2。画面見本_問い合わせ_02 と言葉を2026年12月27日 3時45分、_改行と言葉_04 を5時35分 Kenさん承認）。
 // ・よくある質問：言葉で探す（全角・半角・大文字・小文字は同じとみなす。空白で区切ると全部を含む物）。「Q11」で番号。1つ開くと前のは閉じる。
 // ・お問い合わせ：書きかけは、別のタブ・画面へ移っても残す（アプリを閉じるまで）。同じ内容の送り直しは、処理が1件だけにする。
-// ・「送信する」の後、内容の近い回答（よくある質問と、一覧に出さない回答集）があれば先に見せる（8-4。画面見本_お問い合わせとメンテナンス_03 の5枚目を2026年12月28日 1時11分 承認）。選べない時・「ご意見・ご要望」は、そのまま送る。
+// ・「入力内容を確認する」の後、内容の近い回答（よくある質問と、一覧に出さない回答集）があれば先に見せる（8-4。画面見本_お問い合わせとメンテナンス_03 の5枚目・_04 を2026年12月28日 1時11分・2時50分 承認）。無い時・選べない時・「ご意見・ご要望」は、書いた内容を確かめる窓を出す。
 // ・文字はすべて文字として出す（HTML として扱わない）。言葉を変える時は api の docs/承認された言葉.md を見て、承認を受ける。
 (function () {
   'use strict';
@@ -17,7 +17,7 @@
   var request = null;                   // { id, key }：同じ内容を送り直す時は同じ印を使う
   var sending = false;
   var checking = false;                 // 近い質問を探している間
-  var suggested = '';                   // 近い質問を見せた内容（同じ内容では、もう一度見せない）
+  var found = null;                     // { key, hits }：その内容で見つけた近い回答
   var error = '';
   var view = 0;
 
@@ -145,7 +145,7 @@
       n.classList.toggle('over', len > MAX);
       e.textContent = ''; e.hidden = !error;
       if (error) MPText.write(e, error);
-      go.textContent = checking ? '確認しています…' : sending ? '送信しています…' : '送信する';
+      go.textContent = checking ? '確認しています…' : sending ? '送信しています…' : '入力内容を確認する';
       go.disabled = sending || !draft.kind || !len || len > MAX;
     }
     repaint = function () { if (document.body.contains(c)) paint(); };
@@ -153,38 +153,46 @@
   }
   var repaint = function () {};
 
-  // 送る前：内容の近い「よくある質問」を探す。無い時・探せない時は、そのまま送る
+  // 「入力内容を確認する」：近い回答があれば見せ、無い時・探せない時は、書いた内容を見せる。どちらも、窓の「送信する」を押すまで送らない
   function before() {
     var len = count(draft.text);
     if (sending || !draft.kind || !len || len > MAX) return;
     var key = draft.kind + '\n' + draft.text.trim();
-    if (draft.kind === NO_REPLY || suggested === key) { send(); return; }
+    if (draft.kind === NO_REPLY) { confirm([]); return; }
+    if (found && found.key === key) { confirm(found.hits); return; } // 同じ内容は、探し直さない
     sending = checking = true; error = ''; repaint();
     limit(MPAPI.post('/support/suggest', { kind: draft.kind, text: draft.text.trim() }), SUGGEST_MS).then(function (r) {
       sending = checking = false; repaint();
       if (r.status === 503 && r.json.maintenance) return;
-      var hits = r.status === 200 && r.json.ok && Array.isArray(r.json.items) ? r.json.items : [];
+      var ok = r.status === 200 && r.json.ok && Array.isArray(r.json.items);
+      if (ok) found = { key: key, hits: r.json.items };
       var here = MP.current();
-      // 無い時・探している間にほかの画面へ移った時は、そのまま送る（「送信する」は押してあるので）
-      if (!hits.length || here.screen !== 'support' || here.tab !== 'inquiry') { send(); return; }
-      suggested = key;
-      near(hits);
+      if (here.screen !== 'support' || here.tab !== 'inquiry') return; // 探している間にほかの画面へ移った時は、何もしない（書いた内容は残る）
+      confirm(ok ? r.json.items : []);
     });
   }
-  function near(hits) {
+  function confirm(hits) {
     var w = el('div', 'sheet-wrap open pl-sheet');
     w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true');
-    var s = el('div', 'sheet'), sc = el('div', 'sheet-scroll'), list = el('div'), ft = el('div', 'sheet-foot');
-    sc.appendChild(el('div', 'sheet-title', 'お問い合わせに近い回答があります'));
-    sc.appendChild(el('div', 'sheet-note', '解決しない場合は、このまま送信してください。'));
-    hits.forEach(function (f) { list.appendChild(item(f, list, true)); });
-    list.querySelector('.sp-q').click(); // いちばん近い物は、回答を開いておく
-    sc.appendChild(list);
-    var go = button('sheet-btn sheet-btn-primary', 'このまま送信する'), no = button('sheet-btn sheet-btn-cancel', '解決したので、送信しない');
-    go.addEventListener('click', function () { w.remove(); send(); });
-    no.addEventListener('click', function () { w.remove(); draft = { kind: '', text: '' }; request = null; suggested = ''; repaint(); });
+    var s = el('div', 'sheet'), sc = el('div', 'sheet-scroll'), ft = el('div', 'sheet-foot');
+    function add(cls, text, fn) { var b = button('sheet-btn ' + cls, text); b.addEventListener('click', function () { w.remove(); if (fn) fn(); }); ft.appendChild(b); }
+    if (hits.length) {
+      var list = el('div');
+      sc.appendChild(el('div', 'sheet-title', 'お問い合わせに近い回答があります'));
+      hits.forEach(function (f) { list.appendChild(item(f, list, true)); });
+      list.querySelector('.sp-q').click(); // いちばん近い物は、回答を開いておく
+      sc.appendChild(list);
+      // うっかり送らないように、送る方を下の目立たないボタンにする
+      add('sheet-btn-primary', '解決したので、送信しない', function () { draft = { kind: '', text: '' }; request = found = null; repaint(); });
+      add('sheet-btn-cancel', '解決しないので、送信する', send);
+    } else {
+      var c = el('div', 'sp-item sp-check');
+      [['種類', draft.kind], ['内容', draft.text.trim()]].forEach(function (x) { c.appendChild(el('b', '', x[0])); c.appendChild(document.createElement('p')).textContent = x[1]; });
+      sc.appendChild(el('div', 'sheet-title', 'この内容で送信しますか？')); sc.appendChild(c);
+      add('sheet-btn-primary', '送信する', send);
+      add('sheet-btn-cancel', '戻って修正する');
+    }
     w.addEventListener('click', function (ev) { if (ev.target === w) w.remove(); }); // 外を押した時は、書いた内容に戻る
-    ft.appendChild(go); ft.appendChild(no);
     s.appendChild(el('div', 'sheet-handle')); s.appendChild(sc); s.appendChild(ft); w.appendChild(s); document.body.appendChild(w);
   }
 
@@ -197,7 +205,7 @@
     limit(MPAPI.post('/support/inquiry', { requestId: request.id, kind: kind, text: text })).then(function (r) {
       sending = false;
       if (r.status === 200 && r.json.ok) {
-        request = null; suggested = ''; draft = { kind: '', text: '' }; repaint();
+        request = found = null; draft = { kind: '', text: '' }; repaint();
         done(r.json);
         return;
       }
