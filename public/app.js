@@ -87,6 +87,7 @@
     return authFetch(path, o).then(function (res) {
       return res.json().catch(function () { return {}; }).then(function (j) {
         if (res.status === 403 && j && j.error === 'suspended') MP.showCover('suspended', SUSPENDED_MSG);
+        if (res.status === 503 && j && j.maintenance) MP.showCover('maintenance', j.message); // どの問い合わせでも同じ（8-4）
         return { status: res.status, json: j || {} };
       });
     }, function () { return { status: 0, json: {} }; });

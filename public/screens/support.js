@@ -1,6 +1,7 @@
 // AIサポート（作る順番の8-2。画面見本_問い合わせ_02 と言葉を2026年12月27日 3時45分、_改行と言葉_04 を5時35分 Kenさん承認）。
 // ・よくある質問：言葉で探す（全角・半角・大文字・小文字は同じとみなす。空白で区切ると全部を含む物）。「Q11」で番号。1つ開くと前のは閉じる。
 // ・お問い合わせ：書きかけは、別のタブ・画面へ移っても残す（アプリを閉じるまで）。同じ内容の送り直しは、処理が1件だけにする。
+// ・「送信する」の後、内容の近い「よくある質問」があれば先に見せる（8-4。画面見本_お問い合わせとメンテナンス_02 の5枚目を2026年12月27日 23時35分 承認）。選べない時・「ご意見・ご要望」は、そのまま送る。
 // ・文字はすべて文字として出す（HTML として扱わない）。言葉を変える時は api の docs/承認された言葉.md を見て、承認を受ける。
 (function () {
   'use strict';
@@ -8,18 +9,21 @@
   var NO_REPLY = 'ご意見・ご要望';
   var MAX = 1000;
   var WAIT_MS = 45000;
+  var SUGGEST_MS = 9000;
   var FAIL = '送信できませんでした。お手数ですが、時間をおいて、もう一度お試しください。';
   var faqs = null;                      // 読めた質問（この画面を開いている間は使い回す）
   var word = '';                        // 探している言葉
   var draft = { kind: '', text: '' };   // 書きかけ
   var request = null;                   // { id, key }：同じ内容を送り直す時は同じ印を使う
   var sending = false;
+  var checking = false;                 // 近い質問を探している間
+  var suggested = '';                   // 近い質問を見せた内容（同じ内容では、もう一度見せない）
   var error = '';
   var view = 0;
 
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) MPText.write(e, text); return e; }
   function button(cls, text) { var b = el('button', cls, text); b.type = 'button'; return b; }
-  function limit(p) { return Promise.race([p, new Promise(function (ok) { setTimeout(function () { ok({ status: 0, json: {} }); }, WAIT_MS); })]); }
+  function limit(p, ms) { return Promise.race([p, new Promise(function (ok) { setTimeout(function () { ok({ status: 0, json: {} }); }, ms || WAIT_MS); })]); }
   function plain(s) { s = String(s); return (s.normalize ? s.normalize('NFKC') : s).toLowerCase(); }
   function count(s) { return Array.from(s.trim()).length; }
   function newId() {
@@ -123,7 +127,7 @@
     var e = el('div', 'sp-error');
     e.setAttribute('role', 'alert');
     var go = button('sheet-btn sheet-btn-primary sp-send');
-    go.addEventListener('click', function () { t.blur(); send(); });
+    go.addEventListener('click', function () { t.blur(); before(); });
     c.appendChild(e); c.appendChild(go);
     c.appendChild(el('div', 'sp-foot', 'お問い合わせは、1日10件まで承ります。'));
     box.appendChild(c);
@@ -140,13 +144,47 @@
       n.classList.toggle('over', len > MAX);
       e.textContent = ''; e.hidden = !error;
       if (error) MPText.write(e, error);
-      go.textContent = sending ? '送信しています…' : '送信する';
+      go.textContent = checking ? '確認しています…' : sending ? '送信しています…' : '送信する';
       go.disabled = sending || !draft.kind || !len || len > MAX;
     }
     repaint = function () { if (document.body.contains(c)) paint(); };
     paint();
   }
   var repaint = function () {};
+
+  // 送る前：内容の近い「よくある質問」を探す。無い時・探せない時は、そのまま送る
+  function before() {
+    var len = count(draft.text);
+    if (sending || !draft.kind || !len || len > MAX) return;
+    var key = draft.kind + '\n' + draft.text.trim();
+    if (draft.kind === NO_REPLY || suggested === key) { send(); return; }
+    sending = checking = true; error = ''; repaint();
+    limit(MPAPI.post('/support/suggest', { kind: draft.kind, text: draft.text.trim() }), SUGGEST_MS).then(function (r) {
+      sending = checking = false; repaint();
+      if (r.status === 503 && r.json.maintenance) return;
+      var hits = r.status === 200 && r.json.ok && Array.isArray(r.json.items) ? r.json.items : [];
+      var here = MP.current();
+      // 無い時・探している間にほかの画面へ移った時は、そのまま送る（「送信する」は押してあるので）
+      if (!hits.length || here.screen !== 'support' || here.tab !== 'inquiry') { send(); return; }
+      suggested = key;
+      near(hits);
+    });
+  }
+  function near(hits) {
+    var w = el('div', 'sheet-wrap open pl-sheet');
+    w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true');
+    var s = el('div', 'sheet'), sc = el('div', 'sheet-scroll'), list = el('div'), ft = el('div', 'sheet-foot');
+    sc.appendChild(el('div', 'sheet-title', '近い内容の「よくある質問」があります'));
+    sc.appendChild(el('div', 'sheet-note', '質問を押すと、回答が表示されます。解決しない場合は、このまま送信してください。'));
+    hits.forEach(function (f) { list.appendChild(item(f, list)); });
+    sc.appendChild(list);
+    var go = button('sheet-btn sheet-btn-primary', 'このまま送信する'), no = button('sheet-btn sheet-btn-cancel', '解決したので、送信しない');
+    go.addEventListener('click', function () { w.remove(); send(); });
+    no.addEventListener('click', function () { w.remove(); draft = { kind: '', text: '' }; request = null; suggested = ''; repaint(); });
+    w.addEventListener('click', function (ev) { if (ev.target === w) w.remove(); }); // 外を押した時は、書いた内容に戻る
+    ft.appendChild(go); ft.appendChild(no);
+    s.appendChild(el('div', 'sheet-handle')); s.appendChild(sc); s.appendChild(ft); w.appendChild(s); document.body.appendChild(w);
+  }
 
   function send() {
     var len = count(draft.text);
@@ -157,7 +195,7 @@
     limit(MPAPI.post('/support/inquiry', { requestId: request.id, kind: kind, text: text })).then(function (r) {
       sending = false;
       if (r.status === 200 && r.json.ok) {
-        request = null; draft = { kind: '', text: '' }; repaint();
+        request = null; suggested = ''; draft = { kind: '', text: '' }; repaint();
         done(r.json);
         return;
       }
@@ -184,6 +222,11 @@
     w.addEventListener('click', function (ev) { if (ev.target === w) w.remove(); });
     s.appendChild(b); w.appendChild(s); document.body.appendChild(w);
   }
+
+  // メンテナンスの案内の「再読み込み」などで画面を読み直しても、書きかけを残す（アプリを閉じると消える）
+  var KEEP = 'mp-inquiry';
+  try { var k0 = JSON.parse(sessionStorage.getItem(KEEP) || 'null'); if (k0 && typeof k0.text === 'string') draft = { kind: String(k0.kind || ''), text: k0.text.slice(0, 5000) }; sessionStorage.removeItem(KEEP); } catch (e) { /* 残せないスマホでは、残さないまま動く */ }
+  window.addEventListener('pagehide', function () { try { if (draft.text.trim()) sessionStorage.setItem(KEEP, JSON.stringify(draft)); } catch (e) { /* 同じ */ } });
 
   MP.register('support/faq', faq);
   MP.register('support/inquiry', inquiry);
