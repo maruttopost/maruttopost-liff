@@ -1,7 +1,7 @@
 // AIサポート（作る順番の8-2。画面見本_問い合わせ_02 と言葉を2026年12月27日 3時45分、_改行と言葉_04 を5時35分 Kenさん承認）。
 // ・よくある質問：言葉で探す（全角・半角・大文字・小文字は同じとみなす。空白で区切ると全部を含む物）。「Q11」で番号。1つ開くと前のは閉じる。
 // ・お問い合わせ：書きかけは、別のタブ・画面へ移っても残す（アプリを閉じるまで）。同じ内容の送り直しは、処理が1件だけにする。
-// ・「送信する」の後、内容の近い「よくある質問」があれば先に見せる（8-4。画面見本_お問い合わせとメンテナンス_02 の5枚目を2026年12月27日 23時35分 承認）。選べない時・「ご意見・ご要望」は、そのまま送る。
+// ・「送信する」の後、内容の近い回答（よくある質問と、一覧に出さない回答集）があれば先に見せる（8-4。画面見本_お問い合わせとメンテナンス_03 の5枚目を2026年12月28日 1時11分 承認）。選べない時・「ご意見・ご要望」は、そのまま送る。
 // ・文字はすべて文字として出す（HTML として扱わない）。言葉を変える時は api の docs/承認された言葉.md を見て、承認を受ける。
 (function () {
   'use strict';
@@ -83,17 +83,18 @@
     box.appendChild(i); box.appendChild(lead); box.appendChild(list);
     draw();
   }
-  function item(f, list) {
+  // near：送る前の窓。番号は出さず（一覧に無い回答集も混ざるため）、回答は文を続けて出す
+  function item(f, list, near) {
     var c = el('div', 'sp-item');
     var q = button('sp-q');
     q.setAttribute('aria-expanded', 'false');
-    q.appendChild(el('i', '', 'Q' + f.no)); q.appendChild(el('span', '', f.q)); q.appendChild(el('b', '', '▼'));
+    q.appendChild(el('i', '', near ? 'Q' : 'Q' + f.no)); q.appendChild(el('span', '', f.q)); q.appendChild(el('b', '', '▼'));
     c.appendChild(q);
     q.addEventListener('click', function () {
       var open = q.getAttribute('aria-expanded') === 'true';
       var top = q.getBoundingClientRect().top;
       Array.prototype.forEach.call(list.querySelectorAll('.sp-q[aria-expanded="true"]'), function (x) { x.setAttribute('aria-expanded', 'false'); x.nextSibling.remove(); });
-      if (!open) { q.setAttribute('aria-expanded', 'true'); c.appendChild(el('div', 'sp-a', f.a)); }
+      if (!open) { q.setAttribute('aria-expanded', 'true'); if (near) c.appendChild(el('div', 'sp-a near')).textContent = f.a; else c.appendChild(el('div', 'sp-a', f.a)); }
       window.scrollBy(0, q.getBoundingClientRect().top - top); // 上の質問が閉じても、押した質問の場所を動かさない
     });
     return c;
@@ -174,9 +175,10 @@
     var w = el('div', 'sheet-wrap open pl-sheet');
     w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true');
     var s = el('div', 'sheet'), sc = el('div', 'sheet-scroll'), list = el('div'), ft = el('div', 'sheet-foot');
-    sc.appendChild(el('div', 'sheet-title', '近い内容の「よくある質問」があります'));
-    sc.appendChild(el('div', 'sheet-note', '質問を押すと、回答が表示されます。解決しない場合は、このまま送信してください。'));
-    hits.forEach(function (f) { list.appendChild(item(f, list)); });
+    sc.appendChild(el('div', 'sheet-title', 'お問い合わせに近い回答があります'));
+    sc.appendChild(el('div', 'sheet-note', '解決しない場合は、このまま送信してください。'));
+    hits.forEach(function (f) { list.appendChild(item(f, list, true)); });
+    list.querySelector('.sp-q').click(); // いちばん近い物は、回答を開いておく
     sc.appendChild(list);
     var go = button('sheet-btn sheet-btn-primary', 'このまま送信する'), no = button('sheet-btn sheet-btn-cancel', '解決したので、送信しない');
     go.addEventListener('click', function () { w.remove(); send(); });
