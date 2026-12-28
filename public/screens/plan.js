@@ -504,7 +504,7 @@
     limit(MPAPI.quietMe()).catch(function () {}).then(function () {
       busy = false;
       if (!keep) { openDone(cur); return; }
-      MP.go('plan'); MP.notice('お申し込みが完了しました。\n無料期間の終了後も、' + cur.code + 'プランを継続してご利用いただけます。料金は、' + shortDate(keep) + 'からかかります。');
+      MP.go('plan'); MP.notice('お申し込みが完了しました。\n無料期間の終了後も、' + cur.code + 'プランを継続してご利用いただけます。お支払いは' + shortDate(keep) + 'からです。');
     });
   }
 
