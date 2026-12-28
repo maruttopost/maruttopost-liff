@@ -960,5 +960,13 @@ body:has(.rs-bar.show) .content { padding-bottom: 130px; }
 .tg-draft button { display: block; margin: 8px 0 0 auto; padding: 7px 14px; border-radius: 8px; border: 1px solid var(--c-primary); background: var(--c-surface); color: var(--c-primary); font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
 /* 無料でご利用中（8-5 の3） */
 .nw-top b.free { color: #00695c; }
-.pl-free { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--c-border); }
+.fr-steps { list-style: none; margin: 4px 0 0; padding: 0; }
+.fr-steps li { position: relative; padding: 0 0 14px 26px; }
+.fr-steps li:last-child { padding-bottom: 4px; }
+.fr-steps li::before { content: ""; position: absolute; left: 4px; top: 6px; width: 11px; height: 11px; box-sizing: border-box; border-radius: 50%; background: #00897b; }
+.fr-steps li + li::before { width: 13px; height: 13px; left: 3px; background: #fff; border: 3px solid #9aa3b8; }
+.fr-steps li:not(:last-child)::after { content: ""; position: absolute; left: 9px; top: 19px; bottom: -5px; width: 2px; background: #cfd6e4; }
+.fr-steps b { display: block; font-size: 16px; }
+.fr-steps li:first-child b { color: #00695c; }
+.fr-foot { margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--c-border); font-size: 12px; color: var(--c-text-sub); }
 .pl-free .sheet-btn { margin-top: 10px; }

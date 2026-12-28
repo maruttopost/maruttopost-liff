@@ -135,12 +135,11 @@
       var idx = CODES.indexOf(cur.code);
       var yen = j.plans[idx] ? j.plans[idx].priceYenTaxIncluded : 0;
       var card = el('div', 'pl-card', (idx < 0 ? '' : '<div class="nw-top"><small>ご利用中のプラン</small><span class="pl-badge b' + idx + '">' + CODES[idx] + '</span><b class="nowrap' + (fr ? ' free' : '') + '">' + (fr ? '無料でご利用中' : num(yen) + '円/月') + (!fr && yen > 0 ? '（税込）' : '') + '</b></div>') +
-        (fr ? '<div class="pl-row"><b>無料期間</b><span><span class="nowrap">' + longDate(fr.from) + '〜</span><wbr><span class="nowrap">' + (fr.until ? longDate(fr.until) : '（期限なし）') + '</span></span></div>' : '') +
+        (fr ? '' :
         '<div class="pl-row"><b>ご利用期間</b><span><span class="nowrap">' + longDate(cur.period.start) + '〜</span><wbr><span class="nowrap">' + longDate(cur.period.end) + '</span></span></div>' +
         '<div class="pl-row"><b>' + (wd ? '退会する日' : '次回更新日') + '</b><span class="nowrap">' + longDate(wd ? wd.on : cur.nextRenewal) + '</span></div>' +
-        (paid && !ends && !wd ? '<div class="pl-row"><b>更新しない場合</b><span class="pl-stop">' + stopHtml(cur.period.end) + '</span></div>' : ''));
-      // 退会・プラン変更の予定がある時は、上の案内と食い違うので出さない
-      if (fr && !wd && !(j.change && j.change.pending)) card.appendChild(freeNote(fr, cur.code, j));
+        (paid && !ends && !wd ? '<div class="pl-row"><b>更新しない場合</b><span class="pl-stop">' + stopHtml(cur.period.end) + '</span></div>' : '')));
+      if (fr) card.appendChild(freeNote(fr, cur, j));
       if (paid) wire(card, { last: cur.period.end, next: cur.nextRenewal, xAllowed: cur.code !== 'LITE' });
       box.appendChild(card);
     }
@@ -153,17 +152,35 @@
     box.appendChild(el('div', 'pl-card', ABOUT));
   }
 
-  // 無料でご利用中の案内。終わりの7日前から、続けるためのボタンを出す
-  function freeNote(fr, code, j) {
+  // 無料でご利用中の案内。日付は「いつまで無料か」と「その後どうなるか」の2つだけ（画面見本_プラン変更と無料_03 を2026年12月28日 12時11分 Kenさん承認）
+  // 終わりの7日前から、継続するためのボタンを出す
+  function freeNote(fr, cur, j) {
     var n = el('div', 'pl-free');
-    n.innerHTML = fr.keep && fr.until ? b('お申し込みは^完了しています。^無料期間の^終了後も、^' + code + 'プランを^ご利用いただけます。^料金は、^') + day(next1(fr.until)) + b('から^かかります。')
-      : fr.until ? b('無料期間の^終了後は、^<span class="nowrap">FREEプラン</span>に^自動的に^変更されます。^自動的に^料金が^請求されることは^ありません。') : b('期間中、^ご利用料金は^かかりません。^終了する^場合は、^7日前までに^お知らせします。');
-    if (j.canPay && ymd(fr.keepFrom)) {
-      var k = el('button', 'sheet-btn sheet-btn-primary', b('引き続き^' + code + 'プランを^利用する'));
+    var code = cur.code, wd = j.withdraw, pend = j.change && j.change.pending;
+    var step = function (head, body) { return '<li><b>' + head + '</b>' + body + '</li>'; };
+    var use = b(code + 'プランを^無料で^ご利用^いただけます。');
+    var yen = num(j.plans[CODES.indexOf(code)].priceYenTaxIncluded);
+    var on = fr.until ? next1(fr.until) : null; // 無料が終わった次の日
+    var h = '', foot = [];
+    if (wd) h = step(day(wd.last) + 'まで', use);
+    else if (!fr.until) h = step('期限なし', use + b('^終了する^場合は、^7日前までに^お知らせします。'));
+    else {
+      h = step(day(fr.until) + 'まで', use) + step(day(on) + 'から',
+        fr.keep && !pend ? '<span class="nowrap">' + yen + '円/月（税込）</span>' + b('で、^' + code + 'プランを^継続して^ご利用^いただけます。^お支払いは^') + day(on) + b('からです。')
+          : pend && pend !== 'FREE' ? b(pend + 'プランに^変わります。')
+          : b('FREEプランに^変わります。^料金は^かかりません。'));
+      if (fr.keep && !pend) foot.push(b('継続しない^場合は、^') + day(fr.until) + b('までに、^下の表の^「FREE」の列の^「変更する」を^押してください。^料金は^かかりません。'));
+    }
+    // 予約枠と作成できる量は、無料の間も毎月新しくなる
+    if (!wd && (!on || cur.nextRenewal < on)) foot.push(b('予約枠と^作成できる量は、^') + day(cur.nextRenewal) + b('に^新しくなります。'));
+    n.innerHTML = '<ul class="fr-steps">' + h + '</ul>' + (wd ? '<div class="pl-row"><b>退会する日</b><span class="nowrap">' + longDate(wd.on) + '</span></div>' : '');
+    if (!wd && !pend && j.canPay && ymd(fr.keepFrom)) {
+      var k = el('button', 'sheet-btn sheet-btn-primary', b(code + 'プランを^継続する'));
       k.type = 'button'; k.id = 'pl-keep';
       k.addEventListener('click', function () { openKeep(j.plans[CODES.indexOf(code)], fr); });
       n.appendChild(k);
     }
+    foot.forEach(function (t) { n.appendChild(el('div', 'fr-foot', t)); });
     return n;
   }
   function next1(s) { return new Date(Date.parse(s) + 24 * 3600 * 1000).toISOString().slice(0, 10); }
@@ -365,7 +382,7 @@
       checkBox((j.free ? [['🎁', '無料期間', b('お支払いが^完了すると、^無料期間は^終了します。^本日から^料金が^かかります。'), false]] : []).concat([['📅', '更新しない場合', stopHtml(d.last), false], SAFE_CARD, usItem(true)])) + AGREE,
       '💳 お支払いへ進む', '準備しています…', b('ブラウザで^Stripeの^画面が^開きます。'), d, function () { return goPay({ plan: p, trial: trial, sure: !!j.free }); });
   }
-  // 無料の後も続ける：料金は、無料期間の終わりの翌日から（本日は0円）
+  // 無料の後も継続する：料金は、無料期間の終わりの翌日から（本日は0円）
   function openKeep(p, fr) {
     if (busy || document.querySelector('.pl-sheet')) return;
     var on = fr.keepFrom, last = ymd(on), d = { last: prev1(oneMonth(on)), next: oneMonth(on), xAllowed: p.xAllowed };
@@ -376,7 +393,7 @@
       row('無料期間', day(fr.until) + b('まで^（変わりません）')) +
       row('ご利用期間', day(on) + b('から^1か月^（以降、^毎月^自動で^更新）')) +
       row('返金', b('恐れ入りますが、^途中で^プランの^変更や^退会をされた^場合も、^返金はいたしかねます。')) + '</div>' +
-      checkBox([['📅', '更新しない場合', stopHtml(fr.until), false], SAFE_CARD, usItem(true)]) + AGREE,
+      checkBox([['📅', '継続しない場合', stopHtml(fr.until), false], SAFE_CARD, usItem(true)]) + AGREE,
       '💳 カードの<wbr>登録へ<wbr>進む', '準備しています…', b('ブラウザで^Stripeの^画面が^開きます。'), d, function () { return goPay({ plan: p, trial: false, sure: true, keep: on }); });
   }
   function prev1(s) { return new Date(Date.parse(s) - 24 * 3600 * 1000).toISOString().slice(0, 10); }
@@ -485,7 +502,7 @@
     limit(MPAPI.quietMe()).catch(function () {}).then(function () {
       busy = false;
       if (!keep) { openDone(cur); return; }
-      MP.go('plan'); MP.notice('お申し込みが完了しました。\n無料期間の終了後も、' + cur.code + 'プランをご利用いただけます。料金は、' + shortDate(keep) + 'からかかります。');
+      MP.go('plan'); MP.notice('お申し込みが完了しました。\n無料期間の終了後も、' + cur.code + 'プランを継続してご利用いただけます。料金は、' + shortDate(keep) + 'からかかります。');
     });
   }
 
@@ -536,7 +553,7 @@
     if (busy || document.querySelector('.pl-sheet')) return;
     var p = j.plans[i];
     var now = j.plans[CODES.indexOf(j.current.code)];
-    if (j.change.up[p.code]) openUp(p, now, j.change); else openDown(p, now, j.change);
+    if (j.change.up[p.code]) openUp(p, now, j.change); else openDown(p, now, j.change, !!j.free);
   }
   function openUp(p, now, c) {
     var q = c.up[p.code];
@@ -568,7 +585,7 @@
     if (a >= 2 && t < 2) { if (!free) out.push('投稿平均との^比較', '目的別の^反応'); out.push('コメントの^確認と^まとめ'); }
     return out;
   }
-  function openDown(p, now, c) {
+  function openDown(p, now, c, noFee) { // noFee：無料でご利用中（「次回更新日」とは書かない）
     var free = p.code === 'FREE';
     var d = { last: c.last, next: c.next, xAllowed: now.xAllowed };
     var li = function (k, x, y, u) { return '<li>' + b(k + '：^' + x + u + '^ → ^' + y + u) + '</li>'; };
@@ -578,7 +595,7 @@
     items.push(['📊', 'ご利用いただけなくなる^機能', b(lostFeatures(now.code, p.code).join('・^')), false]);
     if (free) items.push(['🗂️', 'データ', b('店舗情報・^予約・^これまでの^投稿履歴は^残ります。') + '<button type="button" class="safe-b left" data-more="data">' + b('データの^取り扱いを^詳しく^見る') + '</button>', false]);
     var wrap = openSheet(heading('sheet-title', '📄', p.code + 'プランへの^変更') +
-      '<div class="ap-list">' + row('変更される日', day(d.next) + b('^（次回更新日）')) + row('それまで', b(now.code + 'プランの^まま^ご利用^いただけます。')) +
+      '<div class="ap-list">' + row('変更される日', day(d.next) + (noFee ? '' : b('^（次回更新日）'))) + row('それまで', b(now.code + 'プランの^まま^ご利用^いただけます。')) +
       (free ? row('お支払い', b('次回からの^お支払いは^ありません。')) : row('お支払い', b('本日の^お支払いは^ありません。')) + row('変更後の料金', b(num(p.priceYenTaxIncluded) + '円/月^（税込）'))) + '</div>' +
       checkBox(items, day(d.next) + b('から^変わること')), twoFoot('やめる', p.code + 'プランに^変更する', '', nw(shortDate(d.last)) + 'まで、^取り消しできます。'));
     wire(wrap, d);

@@ -179,9 +179,9 @@
       var short = function (s) { return long(s).replace(/^\d+年/, ''); };
       var fr = x.free && !x.free.soon ? x.free : null; // 無料でご利用中（8-5）
       add('ご利用中のプラン', fr ? [c.code, '（無料でご利用中）'] : [c.code]);
-      if (fr) add('無料期間', [long(fr.from) + '〜', fr.until ? long(fr.until) : '（期限なし）']);
-      add('ご利用期間', [long(c.period.start) + '〜', long(c.period.end)]);
-      add(wd ? '退会する日' : '次回更新日', [long(wd ? wd.on : c.nextRenewal)]);
+      if (fr) add('無料期間', [fr.until ? long(fr.until) + 'まで' : '期限なし']);
+      if (!fr) add('ご利用期間', [long(c.period.start) + '〜', long(c.period.end)]);
+      if (!fr || wd) add(wd ? '退会する日' : '次回更新日', [long(wd ? wd.on : c.nextRenewal)]);
       var o = {
         code: c.code, yen: x.priceYen, today: x.today, paid: x.paid === true, free: x.free || null, pending: x.pending || '',
         last: wd ? wd.last : c.period.end, next: wd ? wd.on : c.nextRenewal, after: reload,
