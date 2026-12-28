@@ -88,13 +88,13 @@
     var c = el('div', 'sp-item');
     var q = button('sp-q');
     q.setAttribute('aria-expanded', 'false');
-    q.appendChild(el('i', '', near ? 'Q' : 'Q' + f.no)); q.appendChild(el('span', '', f.q)); q.appendChild(el('b', '', '▼'));
+    q.appendChild(el('i', '', near ? 'Q' : 'Q' + f.no)); MPText.flow(q.appendChild(el('span')), f.q); /* 折り方は text.js の flow（2026年12月29日 Kenさん）*/ q.appendChild(el('b', '', '▼'));
     c.appendChild(q);
     q.addEventListener('click', function () {
       var open = q.getAttribute('aria-expanded') === 'true';
       var top = q.getBoundingClientRect().top;
       Array.prototype.forEach.call(list.querySelectorAll('.sp-q[aria-expanded="true"]'), function (x) { x.setAttribute('aria-expanded', 'false'); x.nextSibling.remove(); });
-      if (!open) { q.setAttribute('aria-expanded', 'true'); if (near) c.appendChild(el('div', 'sp-a near')).textContent = f.a; else c.appendChild(el('div', 'sp-a', f.a)); }
+      if (!open) { q.setAttribute('aria-expanded', 'true'); MPText.flow(c.appendChild(el('div', near ? 'sp-a near' : 'sp-a')), f.a, true); }
       window.scrollBy(0, q.getBoundingClientRect().top - top); // 上の質問が閉じても、押した質問の場所を動かさない
     });
     return c;

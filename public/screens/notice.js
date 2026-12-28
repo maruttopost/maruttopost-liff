@@ -146,7 +146,7 @@
         var q = d.appendChild(el('div', 'nt-q'));
         q.appendChild(el('b', '', 'お問い合わせ内容')); q.appendChild(document.createTextNode(n.inquiry.text));
       }
-      d.appendChild(el('p', '', n.body)); // 本文は文を続けて出す。改行は、書いた人が入れた所だけ（2026年12月28日 Kenさん承認。_03 の6枚目）
+      MPText.flow(d.appendChild(el('p')), n.body); // 本文は文を続けて出す。改行は、書いた人が入れた所だけ。折り方の決まりは text.js の flow（2026年12月29日 Kenさん承認）
       if (n.inquiry) {
         var see = d.appendChild(el('button', 'nt-see', 'お問い合わせ履歴で見る ›'));
         see.type = 'button'; see.disabled = busy;

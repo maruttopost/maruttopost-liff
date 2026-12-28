@@ -133,6 +133,79 @@
     return out;
   }
 
+  // ── 文を続けて出す折り方（ベルのお知らせの本文・よくある質問。2026年12月29日 0時26分 Kenさん承認。画面見本_利用停止と強制退会_03） ──
+  // ・入りきらなくなってから折る（「。」では折らない）。1行の中の決まりは、次の順で当てはめる。
+  //   1 行の頭が句読点などになる時：その前の1文字だけを、一緒に次の行へ送る。
+  //   2 行の終わりに、次の言葉が1〜2文字だけ入る時：その言葉ごと次の行へ送る。
+  // ・英語・数字・URL の並びは、途中で折らない。元の文に入っている改行はそのまま使う。
+  var HEAD = /[、。，．・：；！？!?）」』】〉》”’ー〜ぁぃぅぇぉっゃゅょァィゥェォッャュョ]/, OPEN = /[（「『【〈《“‘]/, RUN = /[A-Za-z0-9@._\-\/:%,+~#&=?]/;
+  // 絵文字1つの途中か（肌の色・国旗・家族・数字の絵文字など、いくつかの文字でできた物を割らない）
+  function inEmoji(t, i) {
+    var a = t[i - 1], b = t[i], k = i, n = 0;
+    if (/[\uDC00-\uDFFF]/.test(b) && /[\uD800-\uDBFF]/.test(a)) return true;
+    if (/[\uFE0E\uFE0F\u20E3\u200D]/.test(b) || a === '\u200D' || /^\uD83C[\uDFFB-\uDFFF]/.test(t.slice(i, i + 2))) return true;
+    if (!/^\uD83C[\uDDE6-\uDDFF]/.test(t.slice(i, i + 2))) return false;
+    while (/^\uD83C[\uDDE6-\uDDFF]/.test(t.slice(Math.max(0, k - 2), k)) && k >= 2) { n++; k -= 2; }
+    return n % 2 === 1;
+  }
+  // x[i]：i文字目の左端（x[t.length] は終わり）・W：行の幅・first：1行目だけ広い分
+  function lines(t, x, W, first) {
+    var out = [], s = 0, n = t.length;
+    while (s < n) {
+      var w = W + (out.length ? 0 : first || 0) + 0.5, i = s + 1, e, k;
+      while (i < n && x[i + 1] - x[s] <= w) i++;
+      if (i >= n) { out.push(t.slice(s)); break; }
+      e = i;
+      if (HEAD.test(t[i])) { e = i - 1; while (e > s + 1 && HEAD.test(t[e])) e--; }
+      if (RUN.test(t[e]) && RUN.test(t[e - 1])) { k = e; while (k > s && RUN.test(t[k - 1])) k--; if (k > s) e = k; }
+      // 句読点・閉じかっこで折った時は、1 の決まりだけにする（1文字だけ送る）
+      if (!/[、。，．！？!?）」』】]/.test(t[i]) && canBreak(t, e) !== 1) {
+        for (k = 1; k <= 2 && e - k > s; k++) if (canBreak(t, e - k) === 1 || OPEN.test(t[e - k])) { e -= k; break; }
+      }
+      while (e - 1 > s && OPEN.test(t[e - 1])) e--;
+      while (e > s && inEmoji(t, e)) e--;
+      if (e <= s) { e = i; while (e < n && inEmoji(t, e)) e++; }
+      out.push(t.slice(s, e)); s = e;
+    }
+    return out;
+  }
+  var flows = new Map(), wide = window.ResizeObserver && new ResizeObserver(function (es) { es.forEach(function (x) { layout(x.target); }); });
+  function layout(e) {
+    var f = flows.get(e);
+    if (!f) return;
+    if (!e.isConnected) { if (f.shown) { flows.delete(e); if (wide) wide.unobserve(e); } return; }
+    f.shown = true;
+    var probe = document.createElement('span'); probe.style.cssText = 'display:block;height:0;overflow:hidden'; e.appendChild(probe);
+    var W = probe.getBoundingClientRect().width; probe.remove();
+    var size = getComputedStyle(e).fontSize;
+    if (!W || (f.W && Math.abs(f.W - W) < 0.5 && f.size === size)) return; // 隠れている間は、出た時に折る
+    f.W = W; f.size = size;
+    f.rows.forEach(function (r) {
+      if (!r.text) return;
+      r.box.style.whiteSpace = 'pre'; r.box.style.width = 'max-content'; r.box.style.maxWidth = 'none'; r.box.style.paddingLeft = r.box.style.textIndent = '0'; r.box.textContent = r.text;
+      var n = r.box.firstChild, g = document.createRange(), x = [], i, q, one = 0;
+      for (i = 0; i < r.text.length; i++) { g.setStart(n, i); g.setEnd(n, i + 1); q = g.getBoundingClientRect(); x.push(q.left); if (i === r.text.length - 1) x.push(q.right); }
+      if (r.dot) one = x[1] - x[0];
+      var L = lines(r.text, x, W - one, one);
+      r.box.style.width = r.box.style.maxWidth = '';
+      if (r.dot) { r.box.style.paddingLeft = '1em'; r.box.style.textIndent = '-1em'; }
+      r.box.textContent = L.join('\n');
+    });
+  }
+  // e に文を書く。dots：「・」で始まる行の2行目を、「・」の右にそろえる
+  function flow(e, text, dots) {
+    e.textContent = '';
+    var rows = String(text).split('\n').map(function (l) {
+      var b = document.createElement('span'); b.className = 'mp-f' + (l ? '' : ' gap'); b.textContent = l; e.appendChild(b);
+      return { box: b, text: l, dot: !!dots && l[0] === '・' };
+    });
+    flows.set(e, { rows: rows, W: 0, shown: false });
+    if (e.isConnected) layout(e);
+    if (wide) wide.observe(e); // 画面の幅・文字の大きさが変わった時と、後から画面に出た時
+    return e;
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { flows.forEach(function (f, e) { f.W = 0; layout(e); }); });
+
   function japanese(t) { return /[ぁ-んァ-ヶ一-龠]/.test(t); }
   // 文字・wbr・br の並びを、文と、手書きの印の場所に直す
   function read(nodes) {
@@ -145,7 +218,7 @@
     return { t: t, hints: hints, fresh: fresh };
   }
   function tidy(e) {
-    if (!e || e.nodeType !== 1 || /^(SCRIPT|STYLE|TEXTAREA|INPUT|SELECT|OPTION|svg)$/.test(e.nodeName) || e.closest('#rc-ex')) return;
+    if (!e || e.nodeType !== 1 || /^(SCRIPT|STYLE|TEXTAREA|INPUT|SELECT|OPTION|svg)$/.test(e.nodeName) || e.closest('#rc-ex') || flows.has(e)) return;
     var kids = Array.prototype.slice.call(e.childNodes);
     var plain = kids.every(function (n) { return n.nodeType === 3 || n.nodeName === 'WBR' || n.nodeName === 'BR'; });
     if (plain) {
@@ -194,5 +267,5 @@
   watch.observe(document.body, { childList: true, subtree: true });
   safe(document.body);
   watch.takeRecords();
-  window.MPText = Object.freeze({ write: write });
+  window.MPText = Object.freeze({ write: write, flow: flow, lines: lines });
 })();

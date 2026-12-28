@@ -241,12 +241,12 @@
   }
 
   // ── メンテナンス中・利用停止（画面全体を覆う） ──
-  function showCover(kind, msg) {
+  function showCover(kind, msg, title) {
     coverShown = true;
     $('sheet-wrap').classList.remove('open');
     var maint = kind === 'maintenance';
     $('cover-icon').textContent = maint ? '🔧' : '🚫';
-    $('cover-title').textContent = maint ? 'メンテナンス中' : 'ご利用を停止しております';
+    $('cover-title').textContent = maint ? 'メンテナンス中' : title || 'ご利用を停止しております';
     // 「。」ごとに行を変える
     $('cover-msg').textContent = String(msg || (maint ? 'ただいまメンテナンスを行っております。' : 'まるっとポストのご利用を停止しております。'))
       .replace(/。(?!\n|$)/g, '。\n');

@@ -58,7 +58,7 @@
           return { ok: true, status: 200, name: j.name || '' };
         }
         if (res.status === 401 && refreshLogin()) return null;
-        return { ok: false, status: res.status };
+        return { ok: false, status: res.status, json: j };
       });
     });
   }
@@ -86,7 +86,7 @@
     }
     return authFetch(path, o).then(function (res) {
       return res.json().catch(function () { return {}; }).then(function (j) {
-        if (res.status === 403 && j && j.error === 'suspended') MP.showCover('suspended', SUSPENDED_MSG);
+        if (res.status === 403 && j && j.error === 'suspended') showStopped(j);
         if (res.status === 503 && j && j.maintenance) MP.showCover('maintenance', j.message); // どの問い合わせでも同じ（8-4）
         return { status: res.status, json: j || {} };
       });
@@ -108,7 +108,15 @@
     },
   });
 
-  var SUSPENDED_MSG = '利用規約に違反する行為が確認されたため、まるっとポストのご利用を停止しております。ご不明な点がございましたら、利用規約の「事業者情報」のメールアドレスまでお問い合わせください。';
+  // 利用停止・強制退会の画面（画面見本_利用停止と強制退会_01 の5枚目。2026年12月29日 0時26分 Kenさん承認）。kind：stop・out（deleteOn：データを消す日）・gone（消した後）
+  function showStopped(j) {
+    var k = (j && j.kind) || 'stop', d = /^(\d{4})-(\d{2})-(\d{2})$/.exec((j && j.deleteOn) || '');
+    var ask = 'ご不明な点がございましたら、下記までお問い合わせください。\nsupport@maruttopost.jp', bad = '利用規約に違反する行為が確認されたため、';
+    MP.showCover('suspended', (k === 'gone' ? bad + 'まるっとポストをご利用いただけません。\n'
+      : k === 'out' ? bad + 'ご利用を停止し、ご契約を終了しました。\n今後、ご利用料金の請求はありません。\n' + (d ? 'データは、' + d[1] + '年' + Number(d[2]) + '月' + Number(d[3]) + '日に削除されます。\n' : '')
+        : '利用規約に違反している可能性があるため、ご利用を一時的に停止しております。\n停止中、ご予約の投稿は行われません。\nご利用料金も請求されません。\nデータは残っています。\n') + ask,
+    k === 'stop' ? 'ご利用を停止しております' : 'ご利用いただけません');
+  }
 
   // 本人の情報（プラン・残り予約枠・連携状況）を読んで、サブバーに出す
   function loadMe() {
@@ -124,7 +132,7 @@
           return null;
         }
         if (res.status === 403) {
-          MP.showCover('suspended', SUSPENDED_MSG);
+          showStopped(j);
           return null;
         }
         MP.showMessage('情報を読み込めませんでした（' + res.status + '）。\nお手数ですが、右上の「🔄 更新」を押してください。', true);
@@ -151,7 +159,7 @@
         if (!r) return null;
         if (!r.ok) {
           if (r.status === 403) {
-            MP.showCover('suspended', SUSPENDED_MSG);
+            showStopped(r.json);
             return null;
           }
           MP.showMessage('ログインできませんでした。\n' + (r.status
