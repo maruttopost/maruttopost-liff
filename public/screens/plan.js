@@ -158,21 +158,23 @@
     var n = el('div', 'pl-free');
     var code = cur.code, wd = j.withdraw, pend = j.change && j.change.pending;
     var step = function (head, body) { return '<li><b>' + head + '</b>' + body + '</li>'; };
-    var use = b(code + 'プランを^無料で^ご利用^いただけます。');
+    // 「^」の所だけで折る（「ください。」などだけが次の行に落ちない・「。」の後も同じ行に続ける。2026年12月28日 12時52分 Kenさん）
+    var ph = function (t) { return t.split('^').map(function (x) { return '<span class="fr-w">' + x + '</span>'; }).join(''); };
+    var use = ph(code + 'プランを^無料で^ご利用いただけます。');
     var yen = num(j.plans[CODES.indexOf(code)].priceYenTaxIncluded);
     var on = fr.until ? next1(fr.until) : null; // 無料が終わった次の日
     var h = '', foot = [];
     if (wd) h = step(day(wd.last) + 'まで', use);
-    else if (!fr.until) h = step('期限なし', use + b('^終了する^場合は、^7日前までに^お知らせします。'));
+    else if (!fr.until) h = step('期限なし', use + '<br>' + ph('終了する場合は、^7日前までに^お知らせします。'));
     else {
       h = step(day(fr.until) + 'まで', use) + step(day(on) + 'から',
-        fr.keep && !pend ? '<span class="nowrap">' + yen + '円/月（税込）</span>' + b('で、^' + code + 'プランを^継続して^ご利用^いただけます。^お支払いは^') + day(on) + b('からです。')
-          : pend && pend !== 'FREE' ? b(pend + 'プランに^変わります。')
-          : b('FREEプランに^変わります。^料金は^かかりません。'));
-      if (fr.keep && !pend) foot.push(b('継続しない^場合は、^') + day(fr.until) + b('までに、^下の表の^「FREE」の列の^「変更する」を^押してください。^料金は^かかりません。'));
+        fr.keep && !pend ? ph(yen + '円/月（税込）で、^' + code + 'プランを^継続して^ご利用いただけます。^お支払いは' + shortDate(on) + 'からです。')
+          : pend && pend !== 'FREE' ? ph(pend + 'プランに^変わります。')
+          : ph('FREEプランに^変わります。^料金はかかりません。'));
+      if (fr.keep && !pend) foot.push(ph('継続しない場合は、^' + shortDate(fr.until) + 'までに、^下の表の^「FREE」の列の^「変更する」を^押してください。^料金はかかりません。'));
     }
     // 予約枠と作成できる量は、無料の間も毎月新しくなる
-    if (!wd && (!on || cur.nextRenewal < on)) foot.push(b('予約枠と^作成できる量は、^') + day(cur.nextRenewal) + b('に^新しくなります。'));
+    if (!wd && (!on || cur.nextRenewal < on)) foot.push(ph('予約枠と^作成できる量は、^' + shortDate(cur.nextRenewal) + 'に^新しくなります。'));
     n.innerHTML = '<ul class="fr-steps">' + h + '</ul>' + (wd ? '<div class="pl-row"><b>退会する日</b><span class="nowrap">' + longDate(wd.on) + '</span></div>' : '');
     if (!wd && !pend && j.canPay && ymd(fr.keepFrom)) {
       var k = el('button', 'sheet-btn sheet-btn-primary', b(code + 'プランを^継続する'));
