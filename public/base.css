@@ -976,3 +976,11 @@ body:has(.rs-bar.show) .content { padding-bottom: 130px; }
 /* 文を続けて出す折り方（text.js の flow） */
 .mp-f { display: block; min-height: 0; white-space: pre-wrap; word-break: normal; line-break: strict; overflow-wrap: anywhere; }
 .mp-f.gap { height: .8em; }
+
+/* メールアドレスの確認が済むまでの画面（8-7。画面見本_メールアドレスの必須化_06） */
+.gated .bottom-nav, .gate-shown .tab-nav, .gate-back { display: none; }
+.gated:not(.gate-shown) .gate-back { display: block; width: 100%; padding: 12px 16px; border: none; border-bottom: 1px solid var(--c-border); background: var(--c-surface); color: var(--c-primary); font-family: inherit; font-size: 13px; font-weight: 700; text-align: left; cursor: pointer; }
+.gate .card { padding: 18px 16px; } .gate .sheet-btn:last-child { margin-bottom: 0; }
+.gate-links { display: flex; justify-content: space-around; gap: 8px 20px; flex-wrap: wrap; margin-top: 4px; } .gate-links .safe-b { width: auto; }
+.mail-to b { flex-basis: 4em; }
+.mail-okd { display: flex; flex-wrap: wrap; gap: 0 14px; font-size: 14px; line-height: 1.7; color: var(--c-text); } .mail-okd > span { min-width: 0; overflow-wrap: anywhere; } .mail-okd > b { color: var(--c-safe); white-space: nowrap; }

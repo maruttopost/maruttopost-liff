@@ -90,6 +90,7 @@
       return res.json().catch(function () { return {}; }).then(function (j) {
         if (res.status === 403 && j && j.error === 'suspended') showStopped(j);
         if (res.status === 503 && j && j.maintenance) MP.showCover('maintenance', j.message); // どの問い合わせでも同じ（8-4）
+        if (res.status === 403 && j && j.error === 'email_unconfirmed') MPAPI.quietMe(); // 確認が済むまで利用できない（8-7）。今の状態を読み、確認のお願いの画面にする
         return { status: res.status, json: j || {} };
       });
     }, function () { return { status: 0, json: {} }; });
@@ -172,7 +173,9 @@
         }
         return loadMe().then(function (me) {
           openQuery = '';
-          if (me) MP.go(route.screen, route.tab);
+          // お申し込みの途中でメールアドレスの確認をして戻ってきた人は、プランの画面から続ける（8-7）
+          var back = me && !route.query && me.plan && me.plan.code === 'TRIAL' && MPPlan.waiting();
+          if (me) MP.go(back ? 'plan' : route.screen, back ? undefined : route.tab);
         });
       })
       .catch(function () {

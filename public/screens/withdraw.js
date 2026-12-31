@@ -105,7 +105,7 @@
 
   // 済んだ後の窓。理由は任意（選ばずに閉じても、退会の手続きは済んでいる）
   function askReason(d) {
-    var w = sheet(heading('✅', '退会の^手続きが^済みました。') + note(day(d.last) + b('まで^ご利用^いただけます。^それまでは、^設定画面の^「登録」から^取り消し^できます。')) +
+    var w = sheet(heading('✅', '退会の^手続きが^済みました。') + note(day(d.last) + b('まで^ご利用^いただけます。^それまでは、^' + (document.body.classList.contains('gated') ? '「プランの変更・退会」から' : '設定画面の^「登録」から') + '^取り消し^できます。')) +
       '<div class="wd-q"><b>' + b('よろしければ、^退会の^理由を^お聞かせください。') + '</b><small>' + b('任意です。^1つだけ^選べます。') + '</small>' +
       REASONS.map(function (t, i) { return '<label><input type="radio" name="wd-reason" value="' + i + '"><span>' + t + '</span></label>'; }).join('') + '</div>',
       two('閉じる', '送信する'));

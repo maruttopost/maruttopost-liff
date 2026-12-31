@@ -294,6 +294,7 @@
   window.MPInquiry = Object.freeze({ show: function (id) {
     target = id;
     var here = MP.current();
+    if (here.screen === 'gate') { MP.openFromGate('support', 'log'); return; } // 確認が済むまでの画面からも、回答は読める（8-7）
     if (here.screen === 'support' && here.tab === 'log') MP.go('support', 'log'); else MP.navigate('support', 'log');
   } });
 

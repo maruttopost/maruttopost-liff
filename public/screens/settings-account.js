@@ -92,6 +92,66 @@
     return j.getUTCFullYear() + '年' + (j.getUTCMonth() + 1) + '月' + j.getUTCDate() + '日';
   }
 
+  // ご利用中のプランと退会の枠。退会の後は、入力の途中の物を消さないよう、ここだけを新しくする
+  function drawPlan(x, rows, card, reload) {
+    var c = x.current; var wd = x.withdraw;
+    if (!rows || !card) return;
+    rows.textContent = '';
+    card.textContent = '';
+    card.hidden = !(c && c.period);
+    if (card.hidden) return;
+    var add = function (k, v) {
+      var r = document.createElement('div');
+      r.className = 'info-row';
+      r.innerHTML = '<span class="info-key"></span><span class="info-val"></span>';
+      r.firstChild.textContent = k;
+      v.forEach(function (t, i) {
+        if (i) r.lastChild.appendChild(document.createElement('wbr'));
+        var s = document.createElement('span');
+        s.className = 'nowrap';
+        s.textContent = t;
+        r.lastChild.appendChild(s);
+      });
+      rows.appendChild(r);
+    };
+    var long = function (s) { return jpDate(s + 'T00:00:00+09:00'); };
+    var short = function (s) { return long(s).replace(/^\d+年/, ''); };
+    var fr = x.free && !x.free.soon ? x.free : null; // 無料でご利用中（8-5）
+    add('ご利用中のプラン', fr ? [c.code, '（無料でご利用中）'] : [c.code]);
+    if (fr) add('無料期間', [fr.until ? long(fr.until) + 'まで' : '期限なし']);
+    if (!fr) add('ご利用期間', [long(c.period.start) + '〜', long(c.period.end)]);
+    if (!fr || wd) add(wd ? '退会する日' : '次回更新日', [long(wd ? wd.on : c.nextRenewal)]);
+    var o = {
+      code: c.code, yen: x.priceYen, today: x.today, paid: x.paid === true, free: x.free || null, pending: x.pending || '',
+      last: wd ? wd.last : c.period.end, next: wd ? wd.on : c.nextRenewal, after: reload,
+    };
+    var last = '<span class="nowrap">' + short(o.last) + '</span>';
+    card.innerHTML = '<div class="card-title">退会</div>' + (x.changing
+      ? '<p class="wd-lead">お手続きを<wbr>確認しています。<wbr>お手数ですが、<wbr>3分ほどおいて、<wbr>右上の<wbr>「🔄 更新」を<wbr>押してください。</p>'
+      : wd && wd.on <= x.today
+        ? '<p class="wd-lead">退会の<wbr>処理中です。<wbr>まもなく<wbr>データを<wbr>削除します。</p>'
+      : wd
+        ? '<span class="wd-tag">退会の予定</span><p class="wd-lead">' + last + 'まで<wbr>ご利用<wbr>いただけます。<wbr><span class="nowrap">' + short(o.next) + '</span>に<wbr>退会となり、<wbr>データを<wbr>削除します。</p><button type="button" class="btn btn-line">退会を<wbr>取り消す</button>'
+        : '<p class="wd-lead">手続きの<wbr>後も、<wbr>' + last + 'まで<wbr>ご利用<wbr>いただけます。</p><button type="button" class="btn btn-quiet">退会の<wbr>手続きへ<wbr>進む</button>');
+    var go = card.querySelector('.btn');
+    if (go) go.addEventListener('click', function () {
+      // 画面を開いたまま日付が変わった時は、処理が断り、読み直してもらう（o.today で確かめる）
+      if (wd) MPWithdraw.openResume(o); else MPWithdraw.open(o);
+    });
+  }
+  // 確認が済むまでの画面から開いたプランの画面の下に、お支払いと退会の枠を出す（8-7）
+  function leave(box) {
+    var here = document.createElement('div');
+    here.innerHTML = '<div class="card wd" hidden></div><div class="card" hidden></div><div class="card wd" hidden></div>';
+    box.appendChild(here);
+    var read = function () {
+      MPAPI.get('/profile').then(function (r) { if (r.status === 200 && document.body.contains(here)) drawPlan(r.json, here.children[1], here.children[2], function () { if (MP.current().screen === 'plan') MP.go('plan'); }); }).catch(function () {});
+    };
+    read();
+    MPCard.drawCard(here.children[0]);
+  }
+  window.MPAccount = Object.freeze({ leave: leave });
+
   function render(box) {
     var loading = document.createElement('div');
     loading.className = 'loading';
@@ -152,58 +212,11 @@
     $('f-userno').textContent = prof.userNo || '-';
     $('f-registered').textContent = prof.registeredAt ? jpDate(prof.registeredAt) : '-';
 
-    drawPlan(prof);
+    var showPlan = function (x) { drawPlan(x, $('f-plan'), $('f-withdraw'), reload); };
+    showPlan(prof);
     if (prof.current) MPCard.drawCard($('f-billing')); // お支払い方法・お支払い履歴（6-5）
-    // ご利用中のプランと退会の枠。退会の後は、入力の途中の物を消さないよう、ここだけを新しくする
-    function drawPlan(x) {
-      var c = x.current; var wd = x.withdraw;
-      var rows = $('f-plan'); var card = $('f-withdraw');
-      if (!rows || !card) return;
-      rows.textContent = '';
-      card.textContent = '';
-      card.hidden = !(c && c.period);
-      if (card.hidden) return;
-      var add = function (k, v) {
-        var r = document.createElement('div');
-        r.className = 'info-row';
-        r.innerHTML = '<span class="info-key"></span><span class="info-val"></span>';
-        r.firstChild.textContent = k;
-        v.forEach(function (t, i) {
-          if (i) r.lastChild.appendChild(document.createElement('wbr'));
-          var s = document.createElement('span');
-          s.className = 'nowrap';
-          s.textContent = t;
-          r.lastChild.appendChild(s);
-        });
-        rows.appendChild(r);
-      };
-      var long = function (s) { return jpDate(s + 'T00:00:00+09:00'); };
-      var short = function (s) { return long(s).replace(/^\d+年/, ''); };
-      var fr = x.free && !x.free.soon ? x.free : null; // 無料でご利用中（8-5）
-      add('ご利用中のプラン', fr ? [c.code, '（無料でご利用中）'] : [c.code]);
-      if (fr) add('無料期間', [fr.until ? long(fr.until) + 'まで' : '期限なし']);
-      if (!fr) add('ご利用期間', [long(c.period.start) + '〜', long(c.period.end)]);
-      if (!fr || wd) add(wd ? '退会する日' : '次回更新日', [long(wd ? wd.on : c.nextRenewal)]);
-      var o = {
-        code: c.code, yen: x.priceYen, today: x.today, paid: x.paid === true, free: x.free || null, pending: x.pending || '',
-        last: wd ? wd.last : c.period.end, next: wd ? wd.on : c.nextRenewal, after: reload,
-      };
-      var last = '<span class="nowrap">' + short(o.last) + '</span>';
-      card.innerHTML = '<div class="card-title">退会</div>' + (x.changing
-        ? '<p class="wd-lead">お手続きを<wbr>確認しています。<wbr>お手数ですが、<wbr>3分ほどおいて、<wbr>右上の<wbr>「🔄 更新」を<wbr>押してください。</p>'
-        : wd && wd.on <= x.today
-          ? '<p class="wd-lead">退会の<wbr>処理中です。<wbr>まもなく<wbr>データを<wbr>削除します。</p>'
-        : wd
-          ? '<span class="wd-tag">退会の予定</span><p class="wd-lead">' + last + 'まで<wbr>ご利用<wbr>いただけます。<wbr><span class="nowrap">' + short(o.next) + '</span>に<wbr>退会となり、<wbr>データを<wbr>削除します。</p><button type="button" class="btn btn-line">退会を<wbr>取り消す</button>'
-          : '<p class="wd-lead">手続きの<wbr>後も、<wbr>' + last + 'まで<wbr>ご利用<wbr>いただけます。</p><button type="button" class="btn btn-quiet">退会の<wbr>手続きへ<wbr>進む</button>');
-      var go = card.querySelector('.btn');
-      if (go) go.addEventListener('click', function () {
-        // 画面を開いたまま日付が変わった時は、処理が断り、読み直してもらう（o.today で確かめる）
-        if (wd) MPWithdraw.openResume(o); else MPWithdraw.open(o);
-      });
-    }
     function reload() {
-      MPAPI.get('/profile').then(function (r) { if (r.status === 200 && document.body.contains(box)) drawPlan(r.json); }).catch(function () {});
+      MPAPI.get('/profile').then(function (r) { if (r.status === 200 && document.body.contains(box)) showPlan(r.json); }).catch(function () {});
     }
 
     function readShop() {

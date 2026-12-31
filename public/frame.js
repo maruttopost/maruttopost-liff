@@ -158,11 +158,37 @@
     }
   }
 
+  // ── メールアドレスの確認が済むまでの画面（8-7。画面見本_メールアドレスの必須化_06 を2026年12月31日 19時28分 Kenさん承認） ──
+  // draw：中身を作る関数（screens/mail.js）。ある間は、どの画面を開いてもこれだけを出し、下のメニューも出さない。
+  // お問い合わせ・プランの変更・退会は、その画面のボタンから開ける（gateOpen）。
+  var gate = null;
+  var gateOpen = false;
+  var GATE_OK = ['support', 'plan'];
+  function gateMark() {
+    document.body.classList.toggle('gated', !!gate);
+    document.body.classList.toggle('gate-shown', !!gate && !gateOpen);
+  }
+  function setGate(draw) {
+    var was = !!gate, shown = was && !gateOpen;
+    gate = draw || null;
+    if (!gate) gateOpen = false;
+    gateMark();
+    if (!current.screen || was === !!gate) return;
+    if (gate || shown) go(current.screen, current.tab); // 確認が済んだら、開こうとしていた画面を出す
+  }
+  function openFromGate(screen, tab) { gateOpen = true; go(screen, tab); }
+  $('gate-back').addEventListener('click', function () {
+    confirmLeave().then(function (ok) { if (ok) { gateOpen = false; go('textgen'); } });
+  });
+
   function go(screen, tab) {
     leaveGuard = null;
+    if (screen === 'gate') { screen = current.screen; tab = current.tab; }
     var def = SCREENS[screen] || SCREENS.textgen;
     if (!SCREENS[screen]) screen = 'textgen';
     current.screen = screen;
+    if (gate && GATE_OK.indexOf(screen) < 0) gateOpen = false;
+    gateMark();
     current.tab = def.tabs ? (tab && def.tabs.some(function (t) { return t.id === tab && tabShown(t); }) ? tab : def.tabs[0].id) : null;
     $('header-icon').textContent = def.icon;
     $('header-title').textContent = def.title;
@@ -180,7 +206,7 @@
     var box = $('content');
     box.textContent = '';
     var key = current.screen + (current.tab ? '/' + current.tab : '');
-    var fn = renderers[key] || renderers[current.screen];
+    var fn = gate && !gateOpen ? gate : renderers[key] || renderers[current.screen];
     if (fn) { fn(box); return; }
     var card = document.createElement('div');
     card.className = 'card placeholder';
@@ -290,6 +316,7 @@
   keyboard();
 
   window.MP = Object.freeze({
+    setGate: setGate, openFromGate: openFromGate,
     go: go,
     navigate: navigate, // 保存していない入力を確かめてから移る
     ask: ask,
@@ -299,7 +326,8 @@
     setSubbar: setSubbar,
     setBellCount: setBellCount,
     initialRoute: initialRoute,
-    current: function () { return { screen: current.screen, tab: current.tab }; },
+    // 確認のお願いを出している間は 'gate'（読み込みの途中だった画面が、消えた中身に書き込まないように）
+    current: function () { return gate && !gateOpen ? { screen: 'gate', tab: null } : { screen: current.screen, tab: current.tab }; },
     register: function (key, fn) { renderers[key] = fn; },
     toast: toast,
     planCode: function () { return planCode; }, // 上の帯に出したプラン（まだ分からない時は ''）
