@@ -9,7 +9,7 @@
   var now = null; // { state, to }。null は案内が要らない時
   var listeners = [];
   var sending = false;
-  var FAILED = '送信できませんでした。お手数ですが、時間をおいて、もう一度お試しください。';
+  var FAILED = '確認メールは送信できませんでした。お手数ですが、時間をおいて、もう一度お試しください。';
 
   function b(s) { return String(s).replace(/\^/g, '<wbr>'); }
 
