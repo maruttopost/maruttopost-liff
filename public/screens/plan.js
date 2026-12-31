@@ -106,6 +106,7 @@
   function build(box, j) {
     savedMail = typeof j.email === 'string' ? j.email : '';
     mailState = j.emailState || '';
+    mailUntil = j.emailUntil || 0;
     var cur = j.current;
     var trial = cur.code === 'TRIAL';
     if (trial) {
@@ -325,6 +326,7 @@
   // ── お申し込みの前の、メールアドレスの確認（8-7。画面見本_メールアドレスの必須化_06 の①〜③を2026年12月31日 19時28分 Kenさん承認） ──
   // 「申し込む」→ アドレスの入力 → 確認メール → ボタンを押して戻る → お申し込みの窓。確認が済むまで申し込めない（処理の側でも断る）。
   var savedMail = ''; // 登録済みのアドレス（確認が済んでいれば、それ）
+  var mailUntil = 0; // 確認メールのボタンが使える時刻（0：まだ送れていない）
   var mailState = ''; // ''（未登録）・'yet'（確認がまだ）・'ok'
   var WAIT_KEY = 'mp_apply_plan'; // 確認の途中のプラン。メールを押すとブラウザに移り、開き直されることがあるので、端末に残す
   function waiting() {
@@ -352,7 +354,8 @@
         if (MP.current().screen !== 'plan' || document.querySelector('.pl-sheet')) return;
         if (r.status === 503 && r.json.maintenance) return;
         if (r.status === 200 && r.json.ok && r.json.emailState === 'ok') { setWaiting(code); MP.go('plan'); return; }
-        mailWait(code, false);
+        mailUntil = r.status === 200 && r.json.ok ? r.json.emailUntil || 0 : mailUntil;
+        mailWait(code, mailUntil);
       });
       return;
     }
@@ -375,19 +378,20 @@
         setWaiting(code);
         wrap.remove();
         if (mailState === 'ok') { MP.go('plan'); return; }
-        mailWait(code, r.sent);
+        mailUntil = r.sent ? r.until : 0;
+        mailWait(code, mailUntil);
         if (!r.sent) MP.notice(MPMail.FAILED);
       });
     });
   }
   var mailSheet = null;
-  function mailWait(code, sent) {
+  function mailWait(code, until, again) {
     setWaiting(code);
-    var wrap = mailSheet = openSheet(heading('sheet-title', '✉️', sent ? '確認メールを^送信しました' : 'メールアドレス確認の^お願い') + MPMail.waitHtml('お申し込みいただけます。'),
-      '<button type="button" class="sheet-btn sheet-btn-primary" data-again>確認メールを<wbr>再送信する</button><button type="button" class="sheet-btn sheet-btn-cancel" data-edit>メールアドレスを<wbr>変更する</button><button type="button" class="sheet-btn sheet-btn-cancel" id="pl-close">閉じる</button>');
+    var v = MPMail.waitView(until, 'お申し込みいただけます。', '', again);
+    var wrap = mailSheet = openSheet(heading('sheet-title', v.icon, v.title) + v.html, '<button type="button" class="sheet-btn sheet-btn-cancel" id="pl-close">閉じる</button>');
     putMail(wrap);
     MPMail.watch(function () { return document.body.contains(wrap); }, checkMail);
-    wrap.querySelector('[data-again]').addEventListener('click', function () { MPMail.resend(this, checkMail); });
+    wrap.querySelector('[data-again]').addEventListener('click', function () { MPMail.resend(this, checkMail, function (t) { mailUntil = t; if (document.body.contains(wrap)) { wrap.remove(); mailWait(code, t, true); } }); });
     wrap.querySelector('[data-edit]').addEventListener('click', function () { wrap.remove(); askMail(code, true); });
     wrap.querySelector('#pl-close').addEventListener('click', function () { wrap.remove(); });
     wrap.addEventListener('click', function (ev) { if (ev.target === wrap) wrap.remove(); });

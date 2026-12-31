@@ -24,7 +24,7 @@
     }, 15000);
   }
   // onNone：もう確認が済んでいた時にすること
-  function resend(btn, onNone) {
+  function resend(btn, onNone, onSent) {
     if (sending) return;
     sending = true;
     var label = btn.innerHTML;
@@ -38,6 +38,7 @@
       if (r.status === 200 && r.json.ok) {
         if (r.json.result === 'none') { if (onNone) onNone(); else again().then(tell); return; } // ほかの端末などで、もう確認が済んでいた
         MP.toast('確認メールを送信しました。');
+        if (onSent) onSent(r.json.until || 0);
         return;
       }
       if (r.status !== 403) MP.notice(FAILED);
@@ -47,9 +48,11 @@
   function draw(me) {
     var m = me && me.mail;
     var before = now;
-    now = m && typeof m.to === 'string' ? { state: m.state, to: m.to } : null;
+    now = m && typeof m.to === 'string' ? { state: m.state, to: m.to, until: m.until || 0 } : null;
     var lock = !!now && now.state !== 'change';
     var same = (before && before.to + before.state) === (now && now.to + now.state);
+    if (same && now && before.until > Date.now() && !now.until) now.until = before.until; // 送った直後で、まだ記録が間に合っていない時
+    if (!same) resent = false;
     if (!lock && before && before.state !== 'change' && !now && me && me.plan && me.plan.code !== 'TRIAL') MP.toast('メールアドレスの確認が完了しました。');
     if (!same) editing = false;
     MP.setGate(lock ? gate : null);
@@ -76,22 +79,39 @@
 
   // ── 確認が済むまでの画面 ──
   var view = null;
+  var resent = false; // 再送信した直後（見出しを変える）
   var editing = false; // 「メールアドレスを変更する」を押した後
   var FIELD = '<div class="form-group"><label class="form-label" for="ml-input">連絡先メールアドレス（必須）</label><input type="email" class="form-input" id="ml-input" maxlength="254" placeholder="例：info@example.com" autocomplete="email">' +
     '<p class="form-note">障害などの<wbr>重要な<wbr>お知らせを<wbr>お送りします。</p></div>';
   function note(t) { return '<div class="sheet-note pl-wrap left">' + t + '</div>'; }
-  // 確認メールを送った後の説明と送信先。can：確認が完了するとできること
-  function waitHtml(can, more) {
-    return note('メールのボタンを押して、メールアドレスの確認を完了してください。確認が完了すると、' + can) + (more || '') +
-      '<div class="ap-list mail-to"><div><b>送信先</b><span data-mail></span></div></div>' + note('メールが届かない場合は、迷惑メールフォルダをご確認ください。');
+  // 確認メールを送った後の画面（窓と、確認のお願いの画面で同じ）。until：ボタンが使える時刻（ミリ秒。0 はまだ送れていない）・can：確認が完了するとできること・again：再送信した直後
+  // 「送信したこと・期限 → すること → 届かない場合」の順に分ける（2026年12月31日 20時35分 Kenさんの指摘）
+  function when(ms) { var d = new Date(ms + 9 * 3600000); return (d.getUTCMonth() + 1) + '月' + d.getUTCDate() + '日 ' + d.getUTCHours() + ':' + ('0' + d.getUTCMinutes()).slice(-2); }
+  function waitView(until, can, more, again) {
+    var old = until && until <= Date.now();
+    var buttons = function (cls) {
+      return '<button type="button" class="sheet-btn' + cls + '" data-again>' + b('確認メールを^再送信する') + '</button><button type="button" class="sheet-btn' + (cls ? ' sheet-btn-cancel' : '') + '" data-edit>' + b('メールアドレスを^変更する') + '</button>';
+    };
+    return {
+      title: !until ? 'メールアドレス確認の^お願い' : old ? '有効期限が^切れています' : again ? '確認メールを^再送信しました' : '確認メールを^送信しました',
+      icon: old ? '⏱' : '✉️',
+      html: (!until ? '<div class="sheet-note pl-wrap left mail-lead">確認メールは送信できませんでした。お手数ですが、時間をおいて、もう一度お試しください。</div>'
+        : old ? '<div class="sheet-note pl-wrap left mail-lead">お手数ですが、確認メールを再送信してください。</div>'
+          : '<div class="sheet-note pl-wrap left mail-lead">24時間以内に、メールのボタンを押して、確認を完了してください。</div>') +
+        '<div class="ap-list mail-to"><div><b>送信先</b><span data-mail></span></div>' + (until ? '<div><b>有効期限</b><span class="nowrap">' + when(until) + '</span></div>' : '') + '</div>' +
+        (until && !old ? note('有効期限が過ぎた場合は、お手数ですが、確認メールを再送信してください。') : '') +
+        note('確認が完了すると、' + can) + (more || '') +
+        // 期限が過ぎた時・送れなかった時は、することが再送信なので、ボタンを目立たせる
+        (until && !old ? '<div class="mail-no"><div class="mail-no-t">メールが届かない場合</div>' + note('迷惑メールフォルダをご確認ください。') + buttons('') + '</div>' : buttons(' sheet-btn-primary')),
+    };
   }
   function gate(box) { view = document.createElement('div'); view.className = 'pl-sheet gate'; box.appendChild(view); fill(); var v = view; watch(function () { return document.body.contains(v); }, again); }
   function fill() {
     if (!now) return;
     var keep = note('ご予約の投稿は、予定どおり行われます。'), form = !now.state || editing, use = 'まるっとポストをご利用いただけます。';
-    view.innerHTML = '<div class="card"><div class="sheet-title ic"><i>✉️</i><span>' + b(now.state ? 'メールアドレス確認の^お願い' : 'メールアドレス登録の^お願い') + '</span></div>' +
-      (form ? note('確認が完了すると、' + use) + keep + FIELD + '<div class="pl-error center" role="alert"></div><button type="button" class="sheet-btn sheet-btn-primary" data-send>' + b('確認メールを^送信する') + '</button>' + (editing ? '<button type="button" class="sheet-btn sheet-btn-cancel" data-back>戻る</button>' : '')
-        : waitHtml(use, keep) + '<button type="button" class="sheet-btn sheet-btn-primary" data-again>' + b('確認メールを^再送信する') + '</button><button type="button" class="sheet-btn sheet-btn-cancel" data-edit>' + b('メールアドレスを^変更する') + '</button>') +
+    var w = form ? { icon: '✉️', title: now.state ? 'メールアドレス確認の^お願い' : 'メールアドレス登録の^お願い' } : waitView(now.until, use, keep, resent);
+    view.innerHTML = '<div class="card"><div class="sheet-title ic"><i>' + w.icon + '</i><span>' + b(w.title) + '</span></div>' +
+      (form ? note('確認が完了すると、' + use) + keep + FIELD + '<div class="pl-error center" role="alert"></div><button type="button" class="sheet-btn sheet-btn-primary" data-send>' + b('確認メールを^送信する') + '</button>' + (editing ? '<button type="button" class="sheet-btn sheet-btn-cancel" data-back>戻る</button>' : '') : w.html) +
       '</div><div class="gate-links"><button type="button" class="safe-b" data-ask>お問い合わせ</button><button type="button" class="safe-b" data-plan>' + b('プランの変更・^退会') + '</button></div>';
     var on = function (q, f) { var e = view.querySelector('[' + q + ']'); if (e) e.addEventListener('click', f); };
     var to = view.querySelector('[data-mail]');
@@ -100,7 +120,7 @@
     if (input) input.value = now.to;
     on('data-ask', function () { MP.openFromGate('support', 'inquiry'); });
     on('data-plan', function () { MP.openFromGate('plan'); });
-    on('data-again', function () { resend(this); });
+    on('data-again', function () { resend(this, null, function (until) { if (!now) return; now.until = until; resent = true; if (document.body.contains(view)) { fill(); window.scrollTo(0, 0); } }); });
     on('data-edit', function () { editing = true; fill(); });
     on('data-back', function () { editing = false; fill(); });
     on('data-send', function () {
@@ -110,7 +130,7 @@
         if (r.error) { err.textContent = r.error; err.classList.add('show'); return; }
         if (!r.state) return;
         editing = false;
-        if (r.state === 'yet') { now = { state: 'yet', to: r.to }; if (document.body.contains(view)) fill(); if (r.sent) MP.toast('確認メールを送信しました。'); else MP.notice(FAILED); }
+        if (r.state === 'yet') { now = { state: 'yet', to: r.to, until: r.until }; resent = false; if (document.body.contains(view)) fill(); window.scrollTo(0, 0); if (!r.sent) MP.notice(FAILED); }
         again();
       });
     });
@@ -127,13 +147,13 @@
     btn.textContent = '送信中です…';
     return limit(MPAPI.put('/profile/email', { email: v }).then(function (r) {
       // 登録済みと同じアドレスの時は、処理は何も送らないので、ここで送り直す（wait は、いま送ったばかり）
-      if (r.status === 200 && r.json.ok && r.json.emailState !== 'ok' && !r.json.sent) return MPAPI.post('/profile/email/resend', {}).then(function (x) { r.json.sent = x.json.result === 'wait' ? 'sent' : x.json.result || 'fail'; if (x.json.result === 'none') r.json.emailState = 'ok'; return r; });
+      if (r.status === 200 && r.json.ok && r.json.emailState !== 'ok' && !r.json.sent) return MPAPI.post('/profile/email/resend', {}).then(function (x) { r.json.sent = x.json.result === 'wait' ? 'sent' : x.json.result || 'fail'; r.json.until = x.json.until; if (x.json.result === 'none') r.json.emailState = 'ok'; return r; });
       return r;
     })).catch(function () { return { status: 0, json: {} }; }).then(function (r) {
       sending = false;
       btn.disabled = input.disabled = false;
       btn.innerHTML = label;
-      if (r.status === 200 && r.json.ok) return { state: r.json.emailState, to: v, sent: r.json.sent === 'sent' };
+      if (r.status === 200 && r.json.ok) return { state: r.json.emailState, to: v, sent: r.json.sent === 'sent', until: r.json.until || 0 };
       if ((r.status === 503 && r.json.maintenance) || (r.status === 403 && r.json.error === 'suspended')) return {};
       return { error: r.json.error === 'email' ? 'メールアドレスをご確認ください。' : FAILED };
     });
@@ -150,5 +170,5 @@
   function again() { return MPAPI.quietMe().catch(function () {}); }
   document.addEventListener('visibilitychange', function () { if (document.hidden) return; if (now) again(); else tell(); });
 
-  window.MPMail = Object.freeze({ FIELD: FIELD, FAILED: FAILED, waitHtml: waitHtml, watch: watch, send: send, draw: draw, resend: resend, on: function (f) { listeners.push(f); }, off: function (f) { listeners = listeners.filter(function (x) { return x !== f; }); } });
+  window.MPMail = Object.freeze({ FIELD: FIELD, FAILED: FAILED, waitView: waitView, watch: watch, send: send, draw: draw, resend: resend, on: function (f) { listeners.push(f); }, off: function (f) { listeners = listeners.filter(function (x) { return x !== f; }); } });
 })();
