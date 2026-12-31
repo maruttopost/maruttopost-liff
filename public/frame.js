@@ -105,6 +105,7 @@
       sns.appendChild(n);
     }
     if (window.MPCard) MPCard.drawBar(me);
+    if (window.MPMail) MPMail.draw(me);
     if (window.MPNotice) MPNotice.load(); // 上の帯を新しくする時に、お知らせも読み直す
   }
 

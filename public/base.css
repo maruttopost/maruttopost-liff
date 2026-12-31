@@ -835,6 +835,8 @@ body:has(.rs-bar.show) .content { padding-bottom: 130px; }
 /* お支払い方法・お支払いができなかった時（6-5） */
 .pay-bar { padding: 14px 14px 0; }
 .pay-bar[hidden] { display: none; }
+.em-st { font-weight: 700; margin-top: 6px; } .em-st.ok { color: var(--c-safe); } .em-st.ng { color: var(--c-danger); }
+.pl-sheet .sheet-note.left { text-align: left; }
 .py-bar { background: var(--c-ng-bg); border: 1px solid var(--c-danger); border-radius: var(--radius-card); padding: 12px 14px; font-size: 13px; line-height: 1.8; word-break: keep-all; overflow-wrap: anywhere; }
 .py-bar b.t { display: block; font-size: 14px; color: var(--c-danger); margin-bottom: 2px; }
 .py-bar .sheet-btn { margin: 10px 0 0; }

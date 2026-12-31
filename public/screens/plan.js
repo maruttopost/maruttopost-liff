@@ -104,6 +104,7 @@
   }
 
   function build(box, j) {
+    if (typeof j.email === 'string') { savedMail = j.email; typedMail = typedMail || j.email; }
     var cur = j.current;
     var trial = cur.code === 'TRIAL';
     if (trial) {
@@ -299,7 +300,7 @@
   function openInfo() {
     openMore(heading('sheet-title', '🔒', 'お預かりする情報と^守り方') +
       listHtml('お預かりしないもの', ['クレジットカードの^番号', 'LINE・^SNSの^パスワード']) +
-      listHtml('お預かりするもの', ['LINEの^表示名と^ユーザーID', '店名・^業種・^地域・^所在地', 'メールアドレス・^求人の^連絡先（登録した^場合）', '投稿文・^画像・^予約の^内容', 'SNS連携の^許可（投稿などに^使う^合鍵）', 'お支払いの^契約番号^（有料プランの^方）']) +
+      listHtml('お預かりするもの', ['LINEの^表示名と^ユーザーID', '店名・^業種・^地域・^所在地', 'メールアドレス', '求人の^連絡先（登録した^場合）', '投稿文・^画像・^予約の^内容', 'SNS連携の^許可（投稿などに^使う^合鍵）', 'お支払いの^契約番号^（有料プランの^方）']) +
       listHtml('守り方', ['通信は^すべて^暗号化しています。', '所在地・^メールアドレス・^求人の^連絡先・^SNS連携の^合鍵は、^暗号化して^保管しています。', 'SNSの^連携は、^設定画面から^いつでも^解除できます。']) +
       '<div class="ap-foot">' + b('詳しくは、^プライバシーポリシーを^ご覧ください。') + '</div>');
   }
@@ -311,6 +312,19 @@
       listHtml('FREEプランに^変更した^場合', keep) +
       listHtml('退会した^場合', ['店舗情報・^予約・^投稿履歴・^分析データ・^画像・^SNS連携の^許可を、^' + day(d.next) + 'に^削除します。^削除した^データは^元に^戻せません。', day(d.next) + '^以降の^予約は^取り消されます。', 'SNSに^投稿済みの^投稿は、^SNSに^残ります。', '退会の^記録^（1年）や^お支払いの^記録^（7年）など、^一部の^情報は、^決められた^期間^保管します。']) +
       '<div class="ap-foot">' + b('詳しくは、^利用規約と^プライバシーポリシーを^ご覧ください。') + '</div>');
+  }
+
+  // 連絡先メールアドレスの欄（8-7。画面見本_メールアドレスの必須化_04・05 を2026年12月31日 18時13分 Kenさん承認）。登録済みなら先に入れておく
+  var MAIL_BOX = '<div class="form-group"><label class="form-label" for="pl-mail">連絡先メールアドレス（必須）</label><input type="email" class="form-input" id="pl-mail" maxlength="254" placeholder="例：info@example.com" autocomplete="email">' +
+    '<p class="form-note">障害などの<wbr>重要な<wbr>お知らせを<wbr>お送りします。</p></div>';
+  var savedMail = ''; // 登録済みの物（欄を出すかどうかは、これだけで決める）
+  var typedMail = ''; // 窓に入れた物（失敗して開き直した時に、先に入れておく）
+  // 窓の欄を読む。欄が無い窓では undefined（処理は登録済みの物を使う）。形が違う時は知らせる文を付ける
+  function readMail(wrap) {
+    var e = wrap && wrap.querySelector('#pl-mail');
+    if (!e) return { value: undefined };
+    var v = e.value.normalize('NFKC').replace(/\s/g, '');
+    return { value: v, error: !v ? 'メールアドレスをご入力ください。' : /^[^@]+@[^@]+\.[^@]+$/.test(v) ? '' : 'メールアドレスをご確認ください。' };
   }
 
   // ── お申し込みの窓（同意のチェック・押せる／押せない・失敗の知らせは、無料と有料で同じ） ──
@@ -325,8 +339,10 @@
       q('pl-ok').innerHTML = busy ? busyText : okHtml;
       q('pl-hint').innerHTML = q('pl-agree').checked ? hint : b('同意に^チェックを^入れると、^お進み^いただけます。');
       q('pl-agree').disabled = busy;
+      if (q('pl-mail')) q('pl-mail').disabled = busy;
       q('pl-no').disabled = busy;
     };
+    if (q('pl-mail')) q('pl-mail').value = typedMail;
     q('pl-agree').addEventListener('change', draw);
     draw();
     q('pl-no').addEventListener('click', close);
@@ -334,10 +350,13 @@
     wire(wrap, d);
     q('pl-ok').addEventListener('click', function () {
       if (busy || !q('pl-agree').checked) return;
+      var mail = readMail(wrap);
+      if (mail.error) { q('pl-error').textContent = mail.error; q('pl-error').classList.add('show'); q('pl-mail').scrollIntoView({ block: 'center' }); q('pl-mail').focus({ preventScroll: true }); return; }
+      if (mail.value) typedMail = mail.value;
       busy = true;
       q('pl-error').classList.remove('show');
       draw();
-      send().catch(function () { return 'お申し込みできませんでした。お手数ですが、もう一度お試しください。'; }).then(function (msg) {
+      send(mail.value).catch(function () { return 'お申し込みできませんでした。お手数ですが、もう一度お試しください。'; }).then(function (msg) {
         busy = false;
         if (msg === true) { wrap.remove(); return; }
         if (msg) { q('pl-error').textContent = msg; q('pl-error').classList.add('show'); }
@@ -352,9 +371,9 @@
     if (busy || document.querySelector('.pl-sheet')) return;
     var today = shortDate(japanToday()); // 端末の時刻から（始まりの日は処理が決める）
     applySheet(heading('sheet-title', '📄', 'FREEプランの^お申し込み') +
-      '<div class="sheet-note pl-wrap">' + b('本日^<span class="nowrap">（' + today + '）</span>から^ご利用^いただけます。^料金は^かかりません。^カードの^登録も^不要です。') + '</div>' +
-      checkBox([SAFE_PASS, usItem(false)]) + AGREE, 'FREEプランを<wbr>申し込む', 'お申し込み中です…', '', null, function () {
-      return limit(MPAPI.post('/plan/apply', { plan: 'FREE', agree: true })).then(function (r) {
+      '<div class="sheet-note pl-wrap left">' + b('本日^<span class="nowrap">（' + today + '）</span>から^ご利用^いただけます。') + '<br><span class="nowrap">料金はかかりません。</span><wbr><span class="nowrap">カードの登録も不要です。</span></div>' + MAIL_BOX +
+      checkBox([SAFE_PASS, usItem(false)]) + AGREE, 'FREEプランを<wbr>申し込む', 'お申し込み中です…', '', null, function (email) {
+      return limit(MPAPI.post('/plan/apply', { plan: 'FREE', agree: true, email: email })).then(function (r) {
         if (r.status === 200 && r.json.ok) return r.json.current;
         if (r.status === 503 && r.json.maintenance) { MP.showCover('maintenance', r.json.message); return ''; }
         // 答えが届かなかった・すでに済んでいる時は、今の状態を読んで決める（二重のお申し込みにはならない）
@@ -381,8 +400,9 @@
       row('ご利用期間', b('本日^<span class="nowrap">（' + shortDate(j.ifToday.today) + '）</span>から^1か月' + (trial ? '' : '^<span class="nowrap">（お支払い後、</span>^すぐに^変更されます）'))) +
       row('次回更新日', day(d.next) + b('^（以降、^毎月^自動で^更新）')) +
       row('返金', b('恐れ入りますが、^途中で^プランの^変更や^退会をされた^場合も、^返金はいたしかねます。')) + '</div>' +
+      (trial || !savedMail ? MAIL_BOX : '') +
       checkBox((j.free ? [['🎁', '無料期間', b('お支払いが^完了すると、^無料期間は^終了します。^本日から^料金が^かかります。'), false]] : []).concat([['📅', '更新しない場合', stopHtml(d.last), false], SAFE_CARD, usItem(true)])) + AGREE,
-      '💳 お支払いへ進む', '準備しています…', b('ブラウザで^Stripeの^画面が^開きます。'), d, function () { return goPay({ plan: p, trial: trial, sure: !!j.free }); });
+      '💳 お支払いへ進む', '準備しています…', b('ブラウザで^Stripeの^画面が^開きます。'), d, function (email) { return goPay({ plan: p, trial: trial, sure: !!j.free, email: email }); });
   }
   // 無料の後も継続する：料金は、無料期間の終わりの翌日から（本日は0円）
   function openKeep(p, fr) {
@@ -395,21 +415,22 @@
       row('無料期間', day(fr.until) + b('まで^（変わりません）')) +
       row('ご利用期間', day(on) + b('から^1か月^（以降、^毎月^自動で^更新）')) +
       row('返金', b('恐れ入りますが、^途中で^プランの^変更や^退会をされた^場合も、^返金はいたしかねます。')) + '</div>' +
+      (savedMail ? '' : MAIL_BOX) +
       checkBox([['📅', '継続しない場合', stopHtml(fr.until), false], SAFE_CARD, usItem(true)]) + AGREE,
-      '💳 カードの<wbr>登録へ<wbr>進む', '準備しています…', b('ブラウザで^Stripeの^画面が^開きます。'), d, function () { return goPay({ plan: p, trial: false, sure: true, keep: on }); });
+      '💳 カードの<wbr>登録へ<wbr>進む', '準備しています…', b('ブラウザで^Stripeの^画面が^開きます。'), d, function (email) { return goPay({ email: email, plan: p, trial: false, sure: true, keep: on }); });
   }
   function prev1(s) { return new Date(Date.parse(s) - 24 * 3600 * 1000).toISOString().slice(0, 10); }
   function oneMonth(s) { var p = ymd(s), last = new Date(Date.UTC(p.y, p.m + 1, 0)).getUTCDate(); return new Date(Date.UTC(p.y, p.m, Math.min(p.d, last))).toISOString().slice(0, 10); }
   // 支払いの画面を用意して開く。答え：true（開いた・もう済んでいた）／出す知らせ
   function goPay(t) {
-    return limit(MPAPI.post('/plan/checkout', t.keep ? { plan: t.plan.code, agree: true, keep: t.keep } : { plan: t.plan.code, agree: true })).then(function (r) {
+    return limit(MPAPI.post('/plan/checkout', t.keep ? { plan: t.plan.code, agree: true, keep: t.keep, email: t.email } : { plan: t.plan.code, agree: true, email: t.email })).then(function (r) {
       if (r.status === 200 && r.json.ok && r.json.done) {
         setTimeout(function () { finishPay(r.json.current, t.keep); }, 0);
         return true;
       }
       if (r.status === 200 && r.json.ok && /^https:\/\/checkout\.stripe\.com\//.test(r.json.url || '')) {
         liff.openWindow({ url: r.json.url, external: true });
-        paying = { plan: t.plan, trial: t.trial, wrap: null, sure: t.sure, keep: t.keep };
+        paying = { plan: t.plan, trial: t.trial, wrap: null, sure: t.sure, keep: t.keep, email: t.email };
         setTimeout(function () { showPaying(); }, 0);
         return true;
       }

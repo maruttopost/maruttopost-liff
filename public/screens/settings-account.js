@@ -37,10 +37,11 @@
     '  <div id="f-plan"></div>' +
     '</div>' +
     '<div class="card">' +
-    '  <div class="card-title">連絡先メールアドレス（任意）</div>' +
-    '  <p class="card-lead">LINEが<wbr>使えなくなった時の連絡先です。<wbr>登録しなくてもご利用いただけます。</p>' +
-    '  <div class="form-group" style="margin-bottom:0;"><input type="email" class="form-input" id="f-email" maxlength="254" placeholder="例：info@example.com" aria-label="連絡先メールアドレス" autocomplete="email"></div>' +
+    '  <div class="card-title">連絡先メールアドレス（必須）</div>' +
+    '  <p class="card-lead">障害などの<wbr>重要な<wbr>お知らせを<wbr>お送りします。</p>' +
+    '  <div class="form-group" style="margin-bottom:0;"><input type="email" class="form-input" id="f-email" maxlength="254" placeholder="例：info@example.com" aria-label="連絡先メールアドレス" autocomplete="email"><div id="f-email-state"></div></div>' +
     '  <button type="button" class="btn btn-primary" id="f-email-save" style="margin-top:10px;" disabled>保存する</button>' +
+    '  <button type="button" class="btn btn-line" id="f-email-again" style="margin-top:8px;" hidden>確認メールを<wbr>再送信する</button>' +
     '</div>' +
     '<div class="card wd" id="f-billing" hidden></div>' +
     '<div class="card wd" id="f-withdraw" hidden></div>' +
@@ -50,6 +51,7 @@
     job_contact_tel: '求人の連絡先の電話番号をご確認ください。\n0で始まる10〜11けたの数字でご入力ください（例：0612345678）。',
     job_contact_mail: '求人の連絡先のメールアドレスをご確認ください。\n（例：recruit@example.com）',
     email: 'メールアドレスをご確認ください。\n（例：info@example.com）',
+    email_required: 'メールアドレスをご入力ください。',
     shop_name: '店舗名は50文字以内でご入力ください。',
     address: '所在地は50文字以内でご入力ください。',
     industry: '業種をもう一度お選びください。',
@@ -217,6 +219,31 @@
     }
     var savedShop = readShop();
     var savedEmail = $('f-email').value.trim();
+    // 確認の状態（8-7。画面見本_メールアドレスの必須化_04 の⑧〜⑩）。''（未登録）・'ok'・'yet'・'change'（変更の確認がまだ）
+    var emailState = prof.emailState || '';
+    function drawEmailState() {
+      var wait = emailState === 'yet' || emailState === 'change';
+      $('f-email-state').innerHTML = emailState === 'ok' ? '<p class="form-note em-st ok">✅ 確認済み</p>' : !wait ? '' :
+        '<p class="form-note em-st ng">⚠️ 確認が<wbr>完了していません</p><p class="form-note">確認メールを<wbr>ご確認<wbr>ください。</p>' +
+        (emailState === 'change' ? '<p class="form-note">確認が<wbr>済むまで、<wbr>以前の<wbr>アドレスを<wbr>使用します。</p>' : '');
+      $('f-email-again').hidden = !wait;
+    }
+    drawEmailState();
+    // メールのボタンを押して戻ってきた時など、上の案内が変わったら読み直す（入力中の内容は変えない）
+    var stateBox = $('f-email-state');
+    function onMail() {
+      if (!document.body.contains(stateBox)) { MPMail.off(onMail); return; }
+      if (emailSaving || (emailState !== 'yet' && emailState !== 'change')) return;
+      MPAPI.get('/profile').then(function (r) {
+        if (r.status !== 200 || emailSaving || !document.body.contains(stateBox)) return;
+        if (!emailChanged()) $('f-email').value = r.json.email || '';
+        savedEmail = r.json.email || '';
+        emailState = r.json.emailState || '';
+        drawEmailState(); update();
+      }).catch(function () {});
+    }
+    if (window.MPMail) MPMail.on(onMail);
+    $('f-email-again').addEventListener('click', function () { MPMail.resend(this); });
     var shopSaving = false; var emailSaving = false;
 
     function shopKey(v) { return JSON.stringify([v.shopName, v.major, v.industryId, v.prefectureId, v.address, v.jobContact ? v.jobContactType : '', v.jobContact]); }
@@ -303,7 +330,7 @@
     function saveEmail() {
       if (emailSaving || !emailChanged()) { update(); return; }
       var email = normalizeEmail($('f-email').value);
-      if (email === null) { MP.notice(ERROR_TEXT.email); return; }
+      if (email === null || email === '') { MP.notice(email === '' ? ERROR_TEXT.email_required : ERROR_TEXT.email); return; }
       $('f-email').value = email;
       emailSaving = true;
       $('f-email-save').textContent = '保存中...';
@@ -311,7 +338,11 @@
       MPAPI.put('/profile/email', { email: email }).then(function (r) {
         if (r.status === 200) {
           savedEmail = email;
-          MP.toast(email ? '連絡先メールアドレスを保存しました。' : '連絡先メールアドレスを削除しました。');
+          emailState = r.json.emailState || '';
+          drawEmailState();
+          if (r.json.sent === 'fail' || r.json.sent === 'day') MP.notice('連絡先メールアドレスを保存しました。\n確認メールは送信できませんでした。お手数ですが、時間をおいて、もう一度お試しください。');
+          else MP.toast(r.json.sent === 'sent' ? '確認メールを送信しました。' : '連絡先メールアドレスを保存しました。');
+          MPAPI.quietMe().catch(function () {});
         } else if (r.status !== 403) {
           MP.notice(ERROR_TEXT[r.json.error] || ('保存できませんでした（' + r.status + '）。お手数ですが、もう一度お試しください。'));
         }
