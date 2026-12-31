@@ -986,6 +986,8 @@ body:has(.rs-bar.show) .content { padding-bottom: 130px; }
 .mail-no { background: var(--c-bg); border: 1px solid var(--c-border); border-radius: 8px; padding: 12px; margin-bottom: 12px; } .mail-no .sheet-note { margin-bottom: 10px; } .mail-no .sheet-btn:last-child { margin-bottom: 0; }
 .mail-no-t { font-size: 13px; font-weight: 700; color: var(--c-text); margin-bottom: 4px; }
 .mail-no .sheet-btn { background: var(--c-surface); color: var(--c-primary); border: 1px solid var(--c-primary); }
+.mail-left { font-size: 12px; line-height: 1.8; color: var(--c-text-sub); margin-bottom: 10px; } .mail-left b { color: var(--c-text); font-size: 13px; } .mail-left .sheet-note { margin: 0; color: var(--c-text); }
+.mail-no .sheet-btn:disabled, .gate .sheet-btn:disabled { opacity: 0.4; cursor: default; }
 .gate .mail-no:last-child { margin-bottom: 0; }
 .gate .card { padding: 18px 16px; } .gate .sheet-btn:last-child { margin-bottom: 0; }
 .gate-links { display: flex; justify-content: space-around; gap: 8px 20px; flex-wrap: wrap; margin-top: 4px; } .gate-links .safe-b { width: auto; }

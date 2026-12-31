@@ -353,7 +353,8 @@
           savedEmail = email;
           emailState = r.json.emailState || '';
           drawEmailState();
-          if (r.json.sent === 'fail' || r.json.sent === 'day') MP.notice('連絡先メールアドレスを保存しました。\n確認メールは送信できませんでした。お手数ですが、時間をおいて、もう一度お試しください。');
+          if (r.json.sent === 'day' || r.json.sent === 'wait') MP.notice('連絡先メールアドレスを保存しました。\n' + MPMail.whyNot(r.json.sent, r.json.next, false));
+          else if (r.json.sent === 'fail') MP.notice('連絡先メールアドレスを保存しました。\n確認メールは送信できませんでした。お手数ですが、時間をおいて、もう一度お試しください。');
           else MP.toast(r.json.sent === 'sent' ? '確認メールを送信しました。' : '連絡先メールアドレスを保存しました。');
           MPAPI.quietMe().catch(function () {});
         } else if (r.status !== 403) {

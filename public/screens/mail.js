@@ -23,8 +23,14 @@
       if (!document.hidden) look();
     }, 15000);
   }
+  // 送れなかった理由。result：day（24時間に5回送った。next：次に送れる時刻）・wait（1分たっていない）。same：前に送ったアドレスのまま
+  function whyNot(result, next, same) {
+    if (result === 'day') return '確認メールの送信回数が、1日の上限（5回）に達しました。お手数ですが、' + (next ? when(next) + '以降に' : '24時間以上おいて') + '、もう一度お試しください。' + (same ? '\n受信済みのメールのボタンは、有効期限までお使いいただけます。' : '');
+    if (result === 'wait') return '確認メールは、1分に1回まで送信できます。お手数ですが、少し時間をおいて、もう一度お試しください。';
+    return FAILED;
+  }
   // onNone：もう確認が済んでいた時にすること
-  function resend(btn, onNone, onSent) {
+  function resend(btn, onNone, onSent, onLimit) {
     if (sending) return;
     sending = true;
     var label = btn.innerHTML;
@@ -38,17 +44,17 @@
       if (r.status === 200 && r.json.ok) {
         if (r.json.result === 'none') { if (onNone) onNone(); else again().then(tell); return; } // ほかの端末などで、もう確認が済んでいた
         MP.toast('確認メールを送信しました。');
-        if (onSent) onSent(r.json.until || 0);
+        if (onSent) onSent(r.json.until || 0, r.json.more);
         return;
       }
-      if (r.status !== 403) MP.notice(FAILED);
+      if (r.status !== 403) { if (r.json.result === 'day' && onLimit) onLimit(r.json.more); MP.notice(whyNot(r.json.result, r.json.next, true)); }
     });
   }
 
   function draw(me) {
     var m = me && me.mail;
     var before = now;
-    now = m && typeof m.to === 'string' ? { state: m.state, to: m.to, until: m.until || 0 } : null;
+    now = m && typeof m.to === 'string' ? { state: m.state, to: m.to, until: m.until || 0, left: m.left, next: m.next } : null;
     var lock = !!now && now.state !== 'change';
     var same = (before && before.to + before.state) === (now && now.to + now.state);
     if (same && now && before.until > Date.now() && !now.until) now.until = before.until; // 送った直後で、まだ記録が間に合っていない時
@@ -87,10 +93,13 @@
   // 確認メールを送った後の画面（窓と、確認のお願いの画面で同じ）。until：ボタンが使える時刻（ミリ秒。0 はまだ送れていない）・can：確認が完了するとできること・again：再送信した直後
   // 「送信したこと・期限 → すること → 届かない場合」の順に分ける（2026年12月31日 20時35分 Kenさんの指摘）
   function when(ms) { var d = new Date(ms + 9 * 3600000); return (d.getUTCMonth() + 1) + '月' + d.getUTCDate() + '日 ' + d.getUTCHours() + ':' + ('0' + d.getUTCMinutes()).slice(-2); }
-  function waitView(until, can, more, again) {
+  function waitView(until, can, more, again, quota) {
     var old = until && until <= Date.now();
+    // あと何回送れるかを、押す前から出す（2026年12月31日 21時13分 Kenさんの案）。読めない時は出さない
+    var q = quota || {}, none = q.left === 0 && (!q.next || q.next > Date.now());
+    var count = typeof q.left !== 'number' || (q.left === 0 && !none) ? '' : '<div class="mail-left">' + (none ? note('再送信できる回数の上限に達しました。' + (q.next ? when(q.next) + '以降に、再送信できます。' : '')) : '再送信できる回数：<b>あと' + q.left + '回</b>') + '</div>';
     var buttons = function (cls) {
-      return '<button type="button" class="sheet-btn' + cls + '" data-again>' + b('確認メールを^再送信する') + '</button><button type="button" class="sheet-btn' + (cls ? ' sheet-btn-cancel' : '') + '" data-edit>' + b('メールアドレスを^変更する') + '</button>';
+      return count + '<button type="button" class="sheet-btn' + cls + '" data-again' + (none ? ' disabled' : '') + '>' + b('確認メールを^再送信する') + '</button><button type="button" class="sheet-btn' + (cls ? ' sheet-btn-cancel' : '') + '" data-edit>' + b('メールアドレスを^変更する') + '</button>';
     };
     return {
       title: !until ? 'メールアドレス確認の^お願い' : old ? '有効期限が^切れています' : again ? '確認メールを^再送信しました' : '確認メールを^送信しました',
@@ -105,11 +114,12 @@
         (until && !old ? '<div class="mail-no"><div class="mail-no-t">メールが届かない場合</div>' + note('迷惑メールフォルダをご確認ください。') + buttons('') + '</div>' : buttons(' sheet-btn-primary')),
     };
   }
+  function put(more) { if (more && now) { now.left = more.left; now.next = more.next; } }
   function gate(box) { view = document.createElement('div'); view.className = 'pl-sheet gate'; box.appendChild(view); fill(); var v = view; watch(function () { return document.body.contains(v); }, again); }
   function fill() {
     if (!now) return;
     var keep = note('ご予約の投稿は、予定どおり行われます。'), form = !now.state || editing, use = 'まるっとポストをご利用いただけます。';
-    var w = form ? { icon: '✉️', title: now.state ? 'メールアドレス確認の^お願い' : 'メールアドレス登録の^お願い' } : waitView(now.until, use, keep, resent);
+    var w = form ? { icon: '✉️', title: now.state ? 'メールアドレス確認の^お願い' : 'メールアドレス登録の^お願い' } : waitView(now.until, use, keep, resent, now);
     view.innerHTML = '<div class="card"><div class="sheet-title ic"><i>' + w.icon + '</i><span>' + b(w.title) + '</span></div>' +
       (form ? note('確認が完了すると、' + use) + keep + FIELD + '<div class="pl-error center" role="alert"></div><button type="button" class="sheet-btn sheet-btn-primary" data-send>' + b('確認メールを^送信する') + '</button>' + (editing ? '<button type="button" class="sheet-btn sheet-btn-cancel" data-back>戻る</button>' : '') : w.html) +
       '</div><div class="gate-links"><button type="button" class="safe-b" data-ask>お問い合わせ</button><button type="button" class="safe-b" data-plan>' + b('プランの変更・^退会') + '</button></div>';
@@ -120,7 +130,7 @@
     if (input) input.value = now.to;
     on('data-ask', function () { MP.openFromGate('support', 'inquiry'); });
     on('data-plan', function () { MP.openFromGate('plan'); });
-    on('data-again', function () { resend(this, null, function (until) { if (!now) return; now.until = until; resent = true; if (document.body.contains(view)) { fill(); window.scrollTo(0, 0); } }); });
+    on('data-again', function () { resend(this, null, function (until, more) { if (!now) return; now.until = until; put(more); resent = true; if (document.body.contains(view)) { fill(); window.scrollTo(0, 0); } }, function (more) { put(more); if (document.body.contains(view)) fill(); }); });
     on('data-edit', function () { editing = true; fill(); });
     on('data-back', function () { editing = false; fill(); });
     on('data-send', function () {
@@ -130,7 +140,7 @@
         if (r.error) { err.textContent = r.error; err.classList.add('show'); return; }
         if (!r.state) return;
         editing = false;
-        if (r.state === 'yet') { now = { state: 'yet', to: r.to, until: r.until }; resent = false; if (document.body.contains(view)) fill(); window.scrollTo(0, 0); if (!r.sent) MP.notice(FAILED); }
+        if (r.state === 'yet') { now = { state: 'yet', to: r.to, until: r.until }; put(r.more); resent = false; if (document.body.contains(view)) fill(); window.scrollTo(0, 0); if (!r.sent) MP.notice(r.why); }
         again();
       });
     });
@@ -147,13 +157,13 @@
     btn.textContent = '送信中です…';
     return limit(MPAPI.put('/profile/email', { email: v }).then(function (r) {
       // 登録済みと同じアドレスの時は、処理は何も送らないので、ここで送り直す（wait は、いま送ったばかり）
-      if (r.status === 200 && r.json.ok && r.json.emailState !== 'ok' && !r.json.sent) return MPAPI.post('/profile/email/resend', {}).then(function (x) { r.json.sent = x.json.result === 'wait' ? 'sent' : x.json.result || 'fail'; r.json.until = x.json.until; if (x.json.result === 'none') r.json.emailState = 'ok'; return r; });
+      if (r.status === 200 && r.json.ok && r.json.emailState !== 'ok' && !r.json.sent) return MPAPI.post('/profile/email/resend', {}).then(function (x) { r.json.sent = x.json.result === 'wait' ? 'sent' : x.json.result || 'fail'; r.json.until = x.json.until; r.json.next = x.json.next; r.json.more = x.json.more; if (x.json.result === 'none') r.json.emailState = 'ok'; return r; });
       return r;
     })).catch(function () { return { status: 0, json: {} }; }).then(function (r) {
       sending = false;
       btn.disabled = input.disabled = false;
       btn.innerHTML = label;
-      if (r.status === 200 && r.json.ok) return { state: r.json.emailState, to: v, sent: r.json.sent === 'sent', until: r.json.until || 0 };
+      if (r.status === 200 && r.json.ok) return { state: r.json.emailState, to: v, sent: r.json.sent === 'sent', until: r.json.until || 0, more: r.json.more, why: whyNot(r.json.sent, r.json.next, false) };
       if ((r.status === 503 && r.json.maintenance) || (r.status === 403 && r.json.error === 'suspended')) return {};
       return { error: r.json.error === 'email' ? 'メールアドレスをご確認ください。' : FAILED };
     });
@@ -170,5 +180,5 @@
   function again() { return MPAPI.quietMe().catch(function () {}); }
   document.addEventListener('visibilitychange', function () { if (document.hidden) return; if (now) again(); else tell(); });
 
-  window.MPMail = Object.freeze({ FIELD: FIELD, FAILED: FAILED, waitView: waitView, watch: watch, send: send, draw: draw, resend: resend, on: function (f) { listeners.push(f); }, off: function (f) { listeners = listeners.filter(function (x) { return x !== f; }); } });
+  window.MPMail = Object.freeze({ FIELD: FIELD, FAILED: FAILED, waitView: waitView, whyNot: whyNot, watch: watch, send: send, draw: draw, resend: resend, on: function (f) { listeners.push(f); }, off: function (f) { listeners = listeners.filter(function (x) { return x !== f; }); } });
 })();
