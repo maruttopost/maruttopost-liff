@@ -261,14 +261,15 @@
   $('header-refresh').addEventListener('click', function () { if (onRefresh) onRefresh(); });
   $('cover-btn').addEventListener('click', function () { location.reload(); });
 
-  // 開いた時の画面（URL の ?screen= か #画面/タブ。リッチメニューから直接開くため）
+  // 開いた時の画面（URL の ?screen=画面&tab=タブ か #画面/タブ。リッチメニューやメールのボタンから直接開くため）
   function initialRoute() {
     var here = new URLSearchParams(location.search);
     var state = here.get('liff.state') || '';
-    var q = here.get('screen') || new URLSearchParams(state.replace(/^[^?]*\??/, '').replace(/#.*$/, '')).get('screen');
+    var inner = new URLSearchParams(state.replace(/^[^?]*\??/, '').replace(/#.*$/, ''));
+    var q = here.get('screen') || inner.get('screen');
     var h = (location.hash || '').replace(/^#/, '').split('/');
     var screen = q || h[0];
-    return { screen: SCREENS[screen] ? screen : 'textgen', tab: q ? null : (h[1] || null) };
+    return { screen: SCREENS[screen] ? screen : 'textgen', tab: q ? here.get('tab') || inner.get('tab') || null : (h[1] || null), query: Boolean(q && SCREENS[screen]) };
   }
 
   // キーボードが出て画面が低くなった間は、下のメニューを隠す（Android では、メニューがキーボードの上に乗って入力欄に重なるため）

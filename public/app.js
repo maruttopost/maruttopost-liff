@@ -7,8 +7,10 @@
   var RETRY_FLAG = 'mp_login_retry';
   var sessionToken = null; // 通行証はこの画面の中だけで持つ（端末には残さない）
 
+  // 開き直しても、メールのボタンなどで決まった行き先（?screen=…&tab=…）に着くように残す。最初の画面を出した後は付けない
+  var openQuery = '';
   function cleanUrl() {
-    return window.location.origin + window.location.pathname;
+    return window.location.origin + window.location.pathname + openQuery;
   }
 
   // ID トークンを取り直す（LINE の中では1回だけ開き直す。外のブラウザではログインし直す）
@@ -147,6 +149,7 @@
       return;
     }
     var route = MP.initialRoute(); // LINE から「?screen=」付きで開いた時は、初期化の前は liff.state に入っている
+    if (route.query) openQuery = '?screen=' + route.screen + (route.tab ? '&tab=' + encodeURIComponent(route.tab) : '');
     liff.init({ liffId: cfg.liffId })
       .then(function () {
         if (!liff.isLoggedIn()) {
@@ -168,6 +171,7 @@
           return null;
         }
         return loadMe().then(function (me) {
+          openQuery = '';
           if (me) MP.go(route.screen, route.tab);
         });
       })
