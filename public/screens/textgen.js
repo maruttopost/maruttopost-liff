@@ -231,8 +231,9 @@
       '<button type="button" class="tg-modal-btn tg-modal-cancel" id="tg-cf-cancel">修正する</button></div></div>' +
       // 止める時の窓（4-3。デモの block-modal と同じ）・求人らしい言葉の窓
       '<div class="tg-modal" id="tg-block"><div class="tg-modal-box"><div class="tg-modal-handle"></div><div class="tg-modal-title">このままでは<wbr>予約できません</div>' +
-      '<div class="tg-confirm-tbl" id="tg-block-body"></div><div class="tg-block-advice" id="tg-block-advice"></div>' +
-      '<button type="button" class="tg-modal-btn tg-modal-cancel" id="tg-block-close">閉じる</button></div></div>' +
+      '<div class="tg-confirm-tbl" id="tg-block-body"></div><div class="tg-block-advice" id="tg-block-advice"></div><div class="tg-chk-note tg-off" id="tg-block-foot"></div>' +
+      '<button type="button" class="tg-modal-btn tg-modal-primary" id="tg-block-close">修正する</button>' +
+      '<button type="button" class="tg-modal-btn tg-modal-cancel tg-off" id="tg-block-ask">お問い合わせ</button></div></div>' +
       '<div class="tg-modal" id="tg-jobwarn"><div class="tg-modal-box"><div class="tg-modal-handle"></div><div class="tg-modal-title">⚠️ 求人の<wbr>内容が<wbr>含まれているようです</div>' +
       '<div class="tg-jw-note" id="tg-jw-note"></div><div class="tg-jw-text" id="tg-jw-text"></div>' +
       '<button type="button" class="tg-modal-btn tg-modal-primary" id="tg-jw-rec">人材募集で<wbr>作り直す</button>' +
@@ -315,7 +316,8 @@
     $('tg-cf-ok').addEventListener('click', executeReserve);
     $('tg-cf-pv-toggle').addEventListener('click', function () { setPreviewOpen($('tg-cf-pv').classList.contains('tg-off')); });
     $('tg-done-close').addEventListener('click', function () { $('tg-done').classList.remove('open'); });
-    $('tg-block-close').addEventListener('click', function () { $('tg-block').classList.remove('open'); });
+    $('tg-block-close').addEventListener('click', closeBlock);
+    $('tg-block-ask').addEventListener('click', function () { if (BLOCKED) MPCheck.ask(BLOCKED, closeBlock); });
     $('tg-photo-file').addEventListener('change', onPhotoFile);
     $('tg-photo-cam').addEventListener('change', onPhotoFile);
     $('tg-photo-use').addEventListener('click', function () { toggleCheck($('tg-photo-use')); renderPhotoStatus(); });
@@ -1078,7 +1080,7 @@
   // Instagram 以外で投稿されるSNSの案内（URL付きで外れる X は含めない。デモの otherSnsNoteForNoImage）
   function otherSnsNoteForNoImage() {
     var c = checkedSns();
-    var hasUrl = /https?:\/\//.test($('tg-post').value);
+    var hasUrl = MPCheck.hasUrl($('tg-post').value);
     var names = [];
     if (c.indexOf('X') !== -1 && !hasUrl) names.push('X');
     if (c.indexOf('Threads') !== -1) names.push('Threads');
@@ -1285,7 +1287,7 @@
       return;
     }
     // URL がある時は X に投稿できない（X だけの時は止める）。画像の無い Instagram は外す
-    var hasUrl = /https?:\/\//.test(ta.value);
+    var hasUrl = MPCheck.hasUrl(ta.value);
     var xOn = c.indexOf('X') !== -1, igOn = c.indexOf('Instagram') !== -1, thOn = c.indexOf('Threads') !== -1;
     if (hasUrl && xOn && c.length === 1) {
       MP.notice('投稿文にURLが含まれています。恐れ入りますが、XへのURL付き投稿には対応しておりません。\n投稿先がXのみのため、このままでは予約できません。\nお手数ですが、URLを削除するか、ほかのSNSもお選びください。');
@@ -1339,7 +1341,7 @@
     // 投稿の内容の確かめ（4-3。止める時は理由の窓を出して、確認の窓は開かない）
     steps = steps.then(function (ok) {
       if (!ok) return null;
-      // 確かめに失敗しても予約は止めない（確かめなかったものとして確認の窓を開く）
+      // 確かめに失敗した時も、確認の窓は開く（予約を受け付ける処理と、投稿の直前に、もう一度確かめる）
       return postCheck(targets).catch(function () { show('tg-reserving', false); return null; }).then(function (check) {
         if (check && check.blocked) {
           try { showBlock(check); return null; } catch (e) { return { check: null }; }
@@ -1415,74 +1417,46 @@
     var text = $('tg-post').value;
     var useImage = IMG.state !== 'none' && !!PHOTO.url;
     return (useImage ? originalData().then(fingerprintOf).catch(function () { return ''; }) : Promise.resolve('')).then(function (fp) {
-      var key = JSON.stringify([text, targets, CAL.sel, $('tg-time').value, fp]);
+      var tags = [];
+      targets.forEach(function (k) { tagsFor(k).forEach(function (t) { if (tags.indexOf(t) < 0) tags.push(t); }); });
+      var key = JSON.stringify([text, tags, targets, CAL.sel, $('tg-time').value, fp]);
       if (CHECK_CACHE.key === key && CHECK_CACHE.result) return CHECK_CACHE.result;
       var img = '';
       if (useImage) { try { img = resizePhotoForAi(); } catch (e) { img = ''; } }
       show('tg-reserving', true);
       $('tg-reserving-text').textContent = '投稿の内容を確認しています…';
-      return MPAPI.post('/reserve/check', { text: text, sns: targets, date: CAL.sel, hour: Number($('tg-time').value), fingerprint: fp, image: img }).then(function (r) {
+      return MPAPI.post('/reserve/check', { text: text, hashtags: tags, sns: targets, date: CAL.sel, hour: Number($('tg-time').value), fingerprint: fp, image: img }).then(function (r) {
         show('tg-reserving', false);
         if (r.status === 200 && r.json && r.json.ok) {
           if (r.json.aiChecked !== false) CHECK_CACHE = { key: key, result: r.json };
           return r.json;
         }
-        return null; // 確かめられなかった時は止めずに進む（デモと同じ）
+        return null; // 確かめられなかった時は、確認の窓で案内する
       });
     });
   }
-  function line(parent, text, sub) {
-    var d = el('div', 'tg-chk-line' + (sub ? ' sub' : ''), '・' + text);
-    parent.appendChild(d);
-    return d;
-  }
-  // 確認の窓の上に、気をつけたいことを出す（無い時は隠す）
+  // 確認の窓の上に、気をつけたいことを出す（無い時は隠す）。確かめが済んでいない時は、投稿の前までに自動で確かめ直す（8-9-1）
   function renderCheckBox(check) {
     var box = $('tg-cf-check');
     box.textContent = '';
-    box.className = '';
-    var groups = [];
-    if (check && Array.isArray(check.sns)) check.sns.forEach(function (s) { if (s.warnings && s.warnings.length) groups.push({ name: s.name, items: s.warnings.map(function (w) { return { message: w }; }) }); });
-    if (check && check.common && check.common.warnings && check.common.warnings.length) groups.push({ name: '共通（すべてのSNS）', items: check.common.warnings });
-    var note = !check ? '恐れ入りますが、今回は、投稿の内容の確認ができませんでした。' : (check.aiChecked === false ? '恐れ入りますが、今回は、AIによる内容の確認ができませんでした。' : '');
-    if (!groups.length && !note) { box.className = 'tg-off'; return; }
-    if (!groups.length) { box.className = 'tg-chk-note'; box.textContent = note; return; }
     box.className = 'tg-chk-box';
-    box.appendChild(el('div', 'tg-chk-title', '⚠️ 気をつけたいこと'));
-    groups.forEach(function (g) {
-      box.appendChild(el('div', 'tg-chk-name', g.name));
-      g.items.forEach(function (w) {
-        var d = line(box, w.message);
-        if (w.suggestion) d.appendChild(el('div', 'tg-chk-sug', '言い換えの例：' + w.suggestion));
-      });
-    });
-    if (note) box.appendChild(el('div', 'tg-chk-note', note));
+    var wait = !check || check.aiChecked === false;
+    if (wait) {
+      box.appendChild(el('div', 'tg-chk-title', '⚠️ システム障害が発生しています'));
+      MPText.flow(box.appendChild(el('div', 'tg-chk-wait')), '投稿日時までに復旧しない場合は、投稿を中止し、ベルに通知します。');
+    }
+    var list = el('div');
+    if (MPCheck.warn(check, list)) {
+      box.appendChild(el('div', 'tg-chk-title' + (wait ? ' tg-chk-next' : ''), '⚠️ 気をつけたいこと'));
+      box.appendChild(list);
+    } else if (!wait) box.className = 'tg-off';
   }
-  // 止める時の窓：SNSごとに ⛔（理由）か ✅（このまま予約できます）、共通、どうすればよいか
+  // 止める時の窓
+  var BLOCKED = null;
+  function closeBlock() { $('tg-block').classList.remove('open'); BLOCKED = null; }
   function showBlock(check) {
-    var body = $('tg-block-body');
-    body.textContent = '';
-    var common = check.common || { blocks: [], warnings: [] };
-    var commonBlocked = !!(common.blocks && common.blocks.length);
-    (check.sns || []).forEach(function (s) {
-      var blocked = s.blocks && s.blocks.length > 0;
-      if (!blocked && commonBlocked) return;
-      var g = el('div', 'tg-blk-group');
-      g.appendChild(el('div', 'tg-blk-name ' + (blocked ? 'ng' : 'ok'), (blocked ? '⛔ ' : '✅ ') + s.name));
-      if (blocked) s.blocks.forEach(function (b) { line(g, b); }); else line(g, 'このまま予約できます。', true);
-      body.appendChild(g);
-    });
-    if (commonBlocked || (common.warnings && common.warnings.length)) {
-      var g2 = el('div', 'tg-blk-group');
-      g2.appendChild(el('div', 'tg-blk-name ' + (commonBlocked ? 'ng' : 'warn'), (commonBlocked ? '⛔ ' : '⚠️ ') + '共通（すべてのSNS）'));
-      (common.blocks || []).forEach(function (b) { line(g2, b); });
-      (common.warnings || []).forEach(function (w) { var d = line(g2, w.message); if (w.suggestion) d.appendChild(el('div', 'tg-chk-sug', '言い換えの例：' + w.suggestion)); });
-      body.appendChild(g2);
-    }
-    if ((check.sns || []).some(function (s) { return (s.blocks || []).some(function (b) { return b.indexOf('文と同じです') !== -1; }); })) {
-      body.appendChild(el('div', 'tg-chk-note', '同じ文をくり返し投稿すると、SNSのルールに抵触するおそれがあります。'));
-    }
-    $('tg-block-advice').textContent = check.advice || '';
+    BLOCKED = check;
+    MPCheck.block(check, { body: $('tg-block-body'), advice: $('tg-block-advice'), foot: $('tg-block-foot'), ask: $('tg-block-ask'), verb: '予約' });
     $('tg-block').classList.add('open');
   }
 
@@ -1602,6 +1576,7 @@
       var why = r.json && r.json.error;
       if ((r.status === 400 || r.status === 409) && why !== 'in_progress') REQUEST_ID = null;
       if (r.status === 409 && why === 'cancelled') { executeReserve(); return; } // 前に送った分は、もう取り消してある
+      if (why === 'blocked' && r.json.check) { CHECK_CACHE = { key: '', result: null }; showBlock(r.json.check); return; } // 画面の確かめの後に、処理が止めた時
       MP.notice(r.status === 0 ? '通信エラーが発生しました。お手数ですが、もう一度「予約を確定する」を押してください（予約が二重になることはありません）。'
         : (r.json && r.json.message ? r.json.message : '予約できませんでした。お手数ですが、時間をおいて、もう一度お試しください。'));
       if (r.status === 409) refresh();
@@ -1731,7 +1706,7 @@
     } else if (ratio > 0.8) {
       c.classList.add('warn'); bar.classList.add('warn'); ta.classList.add('warn');
     }
-    $('tg-url').classList.toggle('show', /https?:\/\//.test(ta.value) && checkedSns().indexOf('X') !== -1);
+    $('tg-url').classList.toggle('show', MPCheck.hasUrl(ta.value) && checkedSns().indexOf('X') !== -1);
     updateHashtagColumns();
     updateTotals();
   }
@@ -1758,7 +1733,7 @@
   }
   // 数えるSNS（①で選んでいるSNS。URL がある時の X は投稿しないので数えない）
   function activeSns() {
-    var hasUrl = /https?:\/\//.test($('tg-post').value);
+    var hasUrl = MPCheck.hasUrl($('tg-post').value);
     return checkedSns().filter(function (k) { return !(k === 'X' && hasUrl); });
   }
   function onHashtagCheck(i, key) {

@@ -13,7 +13,7 @@
   var FAIL = '送信できませんでした。お手数ですが、時間をおいて、もう一度お試しください。';
   var faqs = null;                      // 読めた質問（この画面を開いている間は使い回す）
   var word = '';                        // 探している言葉
-  var draft = { kind: '', text: '' };   // 書きかけ
+  var draft = { kind: '', text: '' };   // 書きかけ。stop：一緒に送信する、予約できなかった投稿 { id, reason, text, sns }（8-9-1）
   var request = null;                   // { id, key }：同じ内容を送り直す時は同じ印を使う
   var sending = false;
   var checking = false;                 // 近い質問を探している間
@@ -117,6 +117,11 @@
       return b;
     });
     c.appendChild(kinds); c.appendChild(note);
+    if (draft.stop) {
+      var w = withBox(draft.stop), del = button('sp-with-del', '削除');
+      del.addEventListener('click', function () { if (sending) return; draft.stop = null; w.remove(); });
+      w.firstChild.appendChild(del); c.appendChild(w);
+    }
     c.appendChild(el('div', 'sp-label', '② お問い合わせの内容'));
     var t = document.createElement('textarea');
     t.className = 'sp-text'; t.placeholder = 'できるだけ詳しくご記入ください。'; t.value = draft.text;
@@ -138,7 +143,7 @@
       note.hidden = !draft.kind;
       note.className = 'sp-note ' + (draft.kind === NO_REPLY ? 'none' : 'reply');
       note.textContent = '';
-      if (draft.kind) MPText.write(note, draft.kind === NO_REPLY ? 'いただいたご意見は、今後のサービス改善の参考にさせていただきます。恐れ入りますが、個別のご返信はいたしかねますので、あらかじめご了承ください。' : '回答は、画面右上のベル🔔にお届けします。回答が届くと、ベルに赤い数字が付きます。');
+      if (draft.kind) MPText.flow(note, draft.kind === NO_REPLY ? 'いただいたご意見は、今後のサービス改善の参考にさせていただきます。恐れ入りますが、個別のご返信はいたしかねますので、あらかじめご了承ください。' : '回答は、画面右上のベル🔔にお届けします。回答が届くと、ベルに赤い数字が付きます。');
       if (t.value !== draft.text) t.value = draft.text;
       t.disabled = sending;
       n.textContent = len.toLocaleString('ja-JP') + ' / 1,000字';
@@ -151,6 +156,13 @@
     repaint = function () { if (document.body.contains(c)) paint(); };
     paint();
   }
+  // 一緒に送信する内容（画面見本_投稿の確認_02）
+  function withBox(s) {
+    var c = el('div', 'sp-with'), h = c.appendChild(el('div', 'sp-with-h'));
+    h.appendChild(el('b', '', '一緒に送信する内容'));
+    [['予約できなかった理由', s.reason], ['投稿文', s.text], ['投稿先', s.sns]].forEach(function (x) { var r = c.appendChild(el('div', 'sp-with-r')); r.appendChild(el('i', '', x[0])); r.appendChild(document.createElement('p')).textContent = x[1]; });
+    return c;
+  }
   var repaint = function () {};
 
   // 「入力内容を確認する」：近い回答があれば見せ、無い時・探せない時は、書いた内容を見せる。どちらも、窓の「送信する」を押すまで送らない
@@ -158,7 +170,7 @@
     var len = count(draft.text);
     if (sending || !draft.kind || !len || len > MAX) return;
     var key = draft.kind + '\n' + draft.text.trim();
-    if (draft.kind === NO_REPLY) { confirm([]); return; }
+    if (draft.kind === NO_REPLY || draft.stop) { confirm([]); return; } // 止まった画面から来た時は、近い回答をもう見せている
     if (found && found.key === key) { confirm(found.hits); return; } // 同じ内容は、探し直さない
     sending = checking = true; error = ''; repaint();
     limit(MPAPI.post('/support/suggest', { kind: draft.kind, text: draft.text.trim() }), SUGGEST_MS).then(function (r) {
@@ -171,23 +183,37 @@
       confirm(ok ? r.json.items : []);
     });
   }
+  function nearList(sc, hits) {
+    var list = el('div');
+    sc.appendChild(el('div', 'sheet-title', 'お問い合わせに近い回答があります'));
+    hits.forEach(function (f) { list.appendChild(item(f, list, true)); });
+    list.querySelector('.sp-q').click(); // いちばん近い物は、回答を開いておく
+    sc.appendChild(list);
+  }
+  // 止まった画面から：近い回答を見せる。o：{ ok, onOk, no, onNo }
+  function near(hits, o) {
+    var w = el('div', 'sheet-wrap open pl-sheet');
+    w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true');
+    var s = el('div', 'sheet'), sc = el('div', 'sheet-scroll'), ft = el('div', 'sheet-foot');
+    nearList(sc, hits);
+    [['sheet-btn-primary', o.ok, o.onOk], ['sheet-btn-cancel', o.no, o.onNo]].forEach(function (x) { var b = button('sheet-btn ' + x[0], x[1]); b.addEventListener('click', function () { w.remove(); x[2](); }); ft.appendChild(b); });
+    w.addEventListener('click', function (ev) { if (ev.target === w) w.remove(); });
+    s.appendChild(el('div', 'sheet-handle')); s.appendChild(sc); s.appendChild(ft); w.appendChild(s); document.body.appendChild(w);
+  }
   function confirm(hits) {
     var w = el('div', 'sheet-wrap open pl-sheet');
     w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true');
     var s = el('div', 'sheet'), sc = el('div', 'sheet-scroll'), ft = el('div', 'sheet-foot');
     function add(cls, text, fn) { var b = button('sheet-btn ' + cls, text); b.addEventListener('click', function () { w.remove(); if (fn) fn(); }); ft.appendChild(b); }
     if (hits.length) {
-      var list = el('div');
-      sc.appendChild(el('div', 'sheet-title', 'お問い合わせに近い回答があります'));
-      hits.forEach(function (f) { list.appendChild(item(f, list, true)); });
-      list.querySelector('.sp-q').click(); // いちばん近い物は、回答を開いておく
-      sc.appendChild(list);
+      nearList(sc, hits);
       // うっかり送らないように、送る方を下の目立たないボタンにする
       add('sheet-btn-primary', '解決したので、送信しない', function () { draft = { kind: '', text: '' }; request = found = null; repaint(); });
       add('sheet-btn-cancel', '解決しないので、送信する', send);
     } else {
       var c = el('div', 'sp-item sp-check');
       [['種類', draft.kind], ['内容', draft.text.trim()]].forEach(function (x) { c.appendChild(el('b', '', x[0])); c.appendChild(document.createElement('p')).textContent = x[1]; });
+      if (draft.stop) c.appendChild(withBox(draft.stop));
       sc.appendChild(el('div', 'sheet-title', 'この内容で送信しますか？')); sc.appendChild(c);
       add('sheet-btn-primary', '送信する', send);
       add('sheet-btn-cancel', '戻って修正する');
@@ -199,10 +225,10 @@
   function send() {
     var len = count(draft.text);
     if (sending || !draft.kind || !len || len > MAX) return;
-    var kind = draft.kind, text = draft.text.trim(), key = kind + '\n' + text;
+    var kind = draft.kind, text = draft.text.trim(), stopId = draft.stop ? draft.stop.id : undefined, key = kind + '\n' + text + '\n' + (stopId || '');
     if (!request || request.key !== key) request = { id: newId(), key: key };
     sending = true; error = ''; repaint();
-    limit(MPAPI.post('/support/inquiry', { requestId: request.id, kind: kind, text: text })).then(function (r) {
+    limit(MPAPI.post('/support/inquiry', { requestId: request.id, kind: kind, text: text, stopId: stopId })).then(function (r) {
       sending = false;
       if (r.status === 200 && r.json.ok) {
         request = found = null; draft = { kind: '', text: '' }; repaint();
@@ -291,7 +317,12 @@
     return c;
   }
   // ベルから開く
-  window.MPInquiry = Object.freeze({ show: function (id) {
+  window.MPInquiry = Object.freeze({ near: near, withStop: function (stop) { // 種類は「その他」を選んでおく（変えられる）
+    draft.stop = stop || null;
+    if (!draft.kind || draft.kind === NO_REPLY) draft.kind = 'その他';
+    error = '';
+    MP.navigate('support', 'inquiry');
+  }, show: function (id) {
     target = id;
     var here = MP.current();
     if (here.screen === 'gate') { MP.openFromGate('support', 'log'); return; } // 確認が済むまでの画面からも、回答は読める（8-7）
@@ -300,8 +331,8 @@
 
   // メンテナンスの案内の「再読み込み」などで画面を読み直しても、書きかけを残す（アプリを閉じると消える）
   var KEEP = 'mp-inquiry';
-  try { var k0 = JSON.parse(sessionStorage.getItem(KEEP) || 'null'); if (k0 && typeof k0.text === 'string') draft = { kind: String(k0.kind || ''), text: k0.text.slice(0, 5000) }; sessionStorage.removeItem(KEEP); } catch (e) { /* 残せないスマホでは、残さないまま動く */ }
-  window.addEventListener('pagehide', function () { try { if (draft.text.trim()) sessionStorage.setItem(KEEP, JSON.stringify(draft)); } catch (e) { /* 同じ */ } });
+  try { var k0 = JSON.parse(sessionStorage.getItem(KEEP) || 'null'); if (k0 && typeof k0.text === 'string') draft = { kind: String(k0.kind || ''), text: k0.text.slice(0, 5000), stop: k0.stop && k0.stop.id ? k0.stop : null }; sessionStorage.removeItem(KEEP); } catch (e) { /* 残せないスマホでは、残さないまま動く */ }
+  window.addEventListener('pagehide', function () { try { if (draft.text.trim() || draft.stop) sessionStorage.setItem(KEEP, JSON.stringify(draft)); } catch (e) { /* 同じ */ } });
 
   MP.register('support/faq', faq);
   MP.register('support/inquiry', inquiry);

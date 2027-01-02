@@ -489,6 +489,11 @@ textarea.tg-in { resize: vertical; line-height: 1.6; }
 .tg-blk-name.ng { color: var(--c-danger); }
 .tg-blk-name.ok { color: var(--c-ok-text); }
 .tg-blk-name.warn { color: var(--c-caution-text); }
+.tg-chk-line.fl { padding-left: 0; text-indent: 0; }
+.tg-chk-line.fl .tg-chk-sug { padding-left: 1.09em; }
+.tg-blk-lead { font-size: 13px; line-height: 1.7; margin-bottom: 10px; }
+.tg-chk-wait { font-size: 12px; line-height: 1.7; color: var(--c-text); }
+.tg-chk-next { margin-top: 8px; }
 .tg-block-advice { font-size: 13px; font-weight: 700; line-height: 1.7; margin-bottom: 14px; white-space: pre-line; }
 .tg-jw-note { font-size: 13px; color: var(--c-text-sub); line-height: 1.8; margin-bottom: 10px; white-space: pre-line; }
 .tg-jw-text { font-size: 12px; background: var(--c-bg); border-radius: 8px; padding: 8px 10px; margin-bottom: 14px; white-space: pre-wrap; line-height: 1.7; max-height: 30vh; overflow-y: auto; }
@@ -670,6 +675,7 @@ body.rs-bar-open .content { padding-bottom: 130px; }
 .hs-dot-ng { background: var(--c-danger); }
 .hs-results { margin: 0 0 8px; padding: 6px 8px; background: var(--c-bg); border-radius: 8px; }
 .hs-row { display: flex; align-items: flex-start; gap: 8px; font-size: 12px; line-height: 1.6; padding: 2px 0; }
+.hs-why { font-size: 13px; line-height: 1.6; color: var(--c-text); margin-top: 4px; }
 .hs-row .rs-tag { flex-shrink: 0; margin-top: 2px; }
 .hs-ok { color: var(--c-success); font-weight: 700; }
 .hs-ng { color: var(--c-danger); font-weight: 700; flex: 1; min-width: 0; }
@@ -917,9 +923,18 @@ body:has(.rs-bar.show) .content { padding-bottom: 130px; }
 .sp-no { font-size: 11px; color: var(--c-text-light); margin-top: 10px; }
 .sp-check { padding: 12px 14px; }
 .sp-check b { display: block; font-size: 12px; color: var(--c-text-sub); }
-.sp-check p { margin: 2px 0 10px; font-size: 14px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+.sp-check p { margin: 2px 0 10px; font-size: 14px; line-height: 1.7; white-space: pre-wrap; word-break: normal; overflow-wrap: break-word; line-break: strict; }
 .sp-check p:last-child { margin-bottom: 0; }
 .sp-a.near { word-break: normal; }
+/* 一緒に送信する内容（予約できなかった投稿。8-9-1） */
+.sp-with { background: var(--c-bg); border: 1px solid var(--c-border); border-radius: 10px; padding: 10px 12px; margin-top: 12px; }
+.sp-check .sp-with { margin-top: 0; }
+.sp-with-h { display: flex; justify-content: space-between; align-items: baseline; }
+.sp-with-h b, .sp-check .sp-with-h b { font-size: 13px; font-weight: 700; color: var(--c-text); }
+.sp-with-del { border: 0; background: none; font: inherit; font-size: 12px; font-weight: 700; color: var(--c-danger); padding: 2px 4px; }
+.sp-with-r { margin-top: 8px; }
+.sp-with-r i { display: block; font-style: normal; font-size: 12px; color: var(--c-text-sub); }
+.sp-with-r p, .sp-check .sp-with-r p { margin: 1px 0 0; font-size: 13px; line-height: 1.6; color: var(--c-text); white-space: pre-wrap; overflow-wrap: anywhere; line-break: strict; }
 .sp-none { padding: 28px 10px; text-align: center; font-size: 13px; color: var(--c-text-sub); line-height: 1.8; white-space: pre-line; word-break: keep-all; overflow-wrap: anywhere; }
 .sp-title { font-size: 15px; font-weight: 700; color: var(--c-primary); }
 .sp-label { font-size: 13px; font-weight: 700; margin: 12px 0 8px; word-break: keep-all; overflow-wrap: anywhere; }

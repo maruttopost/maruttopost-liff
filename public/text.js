@@ -167,6 +167,14 @@
       if (e <= s) { e = i; while (e < n && inEmoji(t, e)) e++; }
       out.push(t.slice(s, e)); s = e;
     }
+    // 3 最後の行が「い。」のような1〜2文字だけになる時：その前の言葉も一緒に、最後の行へ送る（2027年1月2日。設計書【8-9-1 の見本：投稿履歴】）
+    var z = out.length - 1, last = out[z], up = out[z - 1];
+    if (z > 0 && Array.from(last).length <= 2 && up.length > 6) {
+      var b = n - last.length, to = 0;
+      for (k = 1; k <= Math.min(7, up.length - 3) && !to; k++) if (last.length + k >= 3 && (canBreak(t, b - k) === 1 || /^(?:くださ|いただ|ました|ません)/.test(t.slice(b - k)))) to = k;
+      if (!to) { to = 3; while (to < 9 && (HEAD.test(t[b - to]) || OPEN.test(t[b - to - 1]) || (RUN.test(t[b - to]) && RUN.test(t[b - to - 1])) || inEmoji(t, b - to))) to++; }
+      if (up.length - to >= 3) { out[z - 1] = up.slice(0, up.length - to); out[z] = t.slice(b - to); }
+    }
     return out;
   }
   var flows = new Map(), wide = window.ResizeObserver && new ResizeObserver(function (es) { es.forEach(function (x) { layout(x.target); }); });

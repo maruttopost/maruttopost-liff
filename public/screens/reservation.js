@@ -385,9 +385,10 @@
       '<button type="button" class="tg-modal-btn tg-modal-primary" id="rre-save">保存する</button></div></div></div></div>' +
       // 投稿前の確認の結果（デモの pc-modal と同じ文）
       '<div class="tg-modal" id="rs-pc"><div class="tg-modal-box"><div class="tg-modal-handle"></div><div class="tg-modal-title" id="rs-pc-title"></div>' +
-      '<div id="rs-pc-body"></div><div class="tg-block-advice" id="rs-pc-advice"></div>' +
+      '<div id="rs-pc-body"></div><div class="tg-block-advice" id="rs-pc-advice"></div><div class="tg-chk-note tg-off" id="rs-pc-foot"></div>' +
       '<button type="button" class="tg-modal-btn tg-modal-primary" id="rs-pc-go">このまま保存する</button>' +
-      '<button type="button" class="tg-modal-btn tg-modal-cancel" id="rs-pc-back"></button></div></div>' +
+      '<button type="button" class="tg-modal-btn" id="rs-pc-back"></button>' +
+      '<button type="button" class="tg-modal-btn tg-modal-cancel tg-off" id="rs-pc-ask">お問い合わせ</button></div></div>' +
       '<div class="tg-modal" id="rs-done"><div class="tg-modal-box tg-modal-done"><div class="tg-modal-handle"></div><div class="tg-done-icon">✅</div>' +
       '<div class="tg-modal-title" id="rs-done-title"></div><div class="rs-done-text" id="rs-done-text"></div>' +
       '<button type="button" class="tg-modal-btn tg-modal-cancel" id="rs-done-close">閉じる</button></div></div>';
@@ -503,7 +504,7 @@
     c.textContent = over ? '本文とハッシュタグを合わせると' + maxChars() + '字を超えています（' + total + '字）。お手数ですが、本文を短くしてください。'
       : '本文とハッシュタグ：' + total + '字／' + maxChars() + '字';
     var problem = '';
-    if (/https?:\/\//.test(text) && r.sns.indexOf('X') !== -1) problem = '恐れ入りますが、XへのURL付き投稿には対応しておりません。';
+    if (MPCheck.hasUrl(text) && r.sns.indexOf('X') !== -1) problem = '恐れ入りますが、XへのURL付き投稿には対応しておりません。';
     if (!problem && /[#＃][^\s#＃]/.test(text)) problem = '本文にハッシュタグ（#）が入っています。ハッシュタグは予約の際に「ハッシュタグ」の欄で設定できますので、お手数ですが、本文から削除してください。';
     if (!problem && text === '') problem = '本文をご入力ください。';
     $('rs-e-error').textContent = problem || ST.editError || '';
@@ -528,7 +529,7 @@
       btn.disabled = true;
       btn.textContent = '確認中…';
       // 投稿前の確認（直している予約は比べる相手から外す）。確かめられなかった時はそのまま保存する
-      MPAPI.post('/reserve/check', { text: text, sns: r.sns, date: r.date, hour: r.hour, excludeId: r.id }).then(function (res) {
+      MPAPI.post('/reserve/check', { text: text, hashtags: allTags(r.hashtags), sns: r.sns, date: r.date, hour: r.hour, excludeId: r.id }).then(function (res) {
         return res.status === 200 && res.json && res.json.ok ? res.json : null;
       }, function () { return null; }).then(function (check) {
         ST.saving = false;
@@ -542,61 +543,39 @@
     });
   }
   // 確かめた結果の窓。止める時・注意がある時は true
-  function line(parent, text, sub) { var d = el('div', 'tg-chk-line' + (sub ? ' sub' : ''), '・' + text); parent.appendChild(d); return d; }
+  function allTags(h) { var out = []; Object.keys(h || {}).forEach(function (k) { (h[k] || []).forEach(function (t) { if (out.indexOf(t) < 0) out.push(t); }); }); return out; }
+  // お問い合わせへ移る時：開いている予約の詳細を閉じる（上にかぶさったまま残らないように）
+  function leaveDetail() {
+    riReset();
+    setEditMode(false);
+    $('rs-detail').classList.remove('open');
+    ST.detail = null;
+  }
   function showCheck(check, proceed) {
     if (!check) return false;
     var body = $('rs-pc-body');
     body.textContent = '';
-    var sns = check.sns || [];
-    var common = check.common || { blocks: [], warnings: [] };
-    var wording = function (g, w) { var d = line(g, w.message); if (w.suggestion) d.appendChild(el('div', 'tg-chk-sug', '言い換えの例：' + w.suggestion)); };
     if (check.blocked) {
-      var cb = !!(common.blocks && common.blocks.length);
-      sns.forEach(function (x) {
-        var blocked = x.blocks && x.blocks.length > 0;
-        if (!blocked && cb) return;
-        var g = el('div', 'tg-blk-group');
-        g.appendChild(el('div', 'tg-blk-name ' + (blocked ? 'ng' : 'ok'), (blocked ? '⛔ ' : '✅ ') + x.name));
-        if (blocked) x.blocks.forEach(function (b) { line(g, b); }); else line(g, 'このまま予約できます。', true);
-        body.appendChild(g);
-      });
-      if (cb || (common.warnings && common.warnings.length)) {
-        var g2 = el('div', 'tg-blk-group');
-        g2.appendChild(el('div', 'tg-blk-name ' + (cb ? 'ng' : 'warn'), (cb ? '⛔ ' : '⚠️ ') + '共通（すべてのSNS）'));
-        (common.blocks || []).forEach(function (b) { line(g2, b); });
-        (common.warnings || []).forEach(function (w) { wording(g2, w); });
-        body.appendChild(g2);
-      }
-      if (sns.some(function (x) { return (x.blocks || []).some(function (b) { return b.indexOf('文と同じです') !== -1; }); })) body.appendChild(el('div', 'tg-chk-note', '同じ文をくり返し投稿すると、SNSのルールに抵触するおそれがあります。'));
+      MPCheck.block(check, { body: body, advice: $('rs-pc-advice'), foot: $('rs-pc-foot'), ask: $('rs-pc-ask'), verb: '保存' });
       body.className = 'rs-pc-ng';
       $('rs-pc-title').textContent = 'このままでは保存できません';
-      $('rs-pc-advice').textContent = check.advice || '';
       show('rs-pc-advice', true);
       show('rs-pc-go', false);
-      $('rs-pc-back').textContent = '閉じる';
+      $('rs-pc-back').textContent = '修正する';
+      $('rs-pc-back').className = 'tg-modal-btn tg-modal-primary';
       ST.pcGo = null;
     } else {
-      sns.forEach(function (x) {
-        if (!x.warnings || !x.warnings.length) return;
-        var g = el('div', 'tg-blk-group');
-        g.appendChild(el('div', 'tg-blk-name warn', x.name));
-        x.warnings.forEach(function (w) { line(g, w); });
-        body.appendChild(g);
-      });
-      if (common.warnings && common.warnings.length) {
-        var g3 = el('div', 'tg-blk-group');
-        g3.appendChild(el('div', 'tg-blk-name warn', '共通（すべてのSNS）'));
-        common.warnings.forEach(function (w) { wording(g3, w); });
-        body.appendChild(g3);
-      }
-      if (!body.firstChild) return false;
+      if (!MPCheck.warn(check, body)) return false;
       body.className = 'tg-chk-box';
       $('rs-pc-title').textContent = '気をつけたいことがあります';
       show('rs-pc-advice', false);
+      $('rs-pc-foot').classList.add('tg-off'); $('rs-pc-ask').classList.add('tg-off');
       show('rs-pc-go', true);
       $('rs-pc-back').textContent = '直す';
+      $('rs-pc-back').className = 'tg-modal-btn tg-modal-cancel';
       ST.pcGo = proceed;
     }
+    $('rs-pc-ask').onclick = function () { MPCheck.ask(check, function () { $('rs-pc').classList.remove('open'); }, leaveDetail); };
     $('rs-pc').classList.add('open');
     return true;
   }
@@ -626,6 +605,7 @@
         reload();
         return;
       }
+      if (res.json && res.json.check) { showCheck(res.json.check); ST.editError = ''; return; } // 画面の確かめの後に、処理が止めた時
       ST.editError = (res.json && res.json.message) || '投稿文を修正できませんでした。お手数ですが、もう一度お試しください。';
     }, function () {
       ST.editError = '通信エラーが発生しました。お手数ですが、もう一度お試しください。';
@@ -841,7 +821,7 @@
     riOriginalData().then(fingerprintOf).catch(function () { return ''; }).then(function (fp) {
       var small = '';
       try { small = riSmall(); } catch (e) { small = ''; }
-      return MPAPI.post('/reserve/check', { text: r.text, sns: r.sns, date: r.date, hour: r.hour, fingerprint: fp, image: small, excludeId: r.id }).then(function (res) {
+      return MPAPI.post('/reserve/check', { text: r.text, sns: r.sns, date: r.date, hour: r.hour, fingerprint: fp, image: small, excludeId: r.id, only: 'image' }).then(function (res) {
         return res.status === 200 && res.json && res.json.ok ? res.json : null;
       }, function () { return null; });
     }).then(function (check) {
@@ -891,6 +871,7 @@
         reload();
         return;
       }
+      if (res && res.json && res.json.check) { showCheck(res.json.check); return; }
       $('ri-error').textContent = (res && res.json && res.json.message) || '画像を変更できませんでした。お手数ですが、もう一度お試しください。';
     }, function () {
       $('ri-error').textContent = '通信エラーが発生しました。お手数ですが、もう一度お試しください。';

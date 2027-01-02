@@ -38,6 +38,7 @@
     if (!r) return { ok: false, text: '' };
     if (r.result === '成功' || r.result === '削除済み') return { ok: true, text: '投稿しました。' };
     var c = r.code || '';
+    if (r.result === '中止') return { ok: false, text: '投稿できませんでした。' }; // 理由は、行の下にまとめて書く（8-9-1。画面見本_投稿の確認_04）
     if (r.result === '除外') {
       if (c === 'url') return { ok: false, text: '本文にURLが含まれていたため、投稿できませんでした。' };
       if (c === 'too_long') return { ok: false, text: '文字数が上限を超えていたため、投稿できませんでした。' };
@@ -59,7 +60,7 @@
     var head = el('div', 'rs-card-head');
     head.appendChild(el('span', 'rs-dot ' + (allOk ? 'hs-dot-ok' : 'hs-dot-ng')));
     head.appendChild(el('span', 'rs-date', timeLabel(item.postedAt)));
-    head.appendChild(el('span', 'rs-time', 'に投稿'));
+    head.appendChild(el('span', 'rs-time', item.stopped ? 'の予約' : 'に投稿'));
     c.appendChild(head);
     var rows = el('div', 'hs-results');
     if (!targets.length) rows.appendChild(el('div', 'hs-row hs-none', '投稿先の記録がありません。'));
@@ -69,6 +70,7 @@
       row.appendChild(el('span', labels[i].ok ? 'hs-ok' : 'hs-ng', labels[i].text));
       rows.appendChild(row);
     });
+    if (item.why) MPText.flow(rows.appendChild(el('div', 'hs-why')), item.why);
     c.appendChild(rows);
     var body = el('div', 'rs-card-body');
     var col = el('div', 'hs-col');
@@ -128,7 +130,7 @@
   function build(box) {
     box.textContent = '';
     var n = japanParts(ST.now);
-    var monthCount = ST.items.filter(function (it) { var p = japanParts(it.postedAt); return p.y === n.y && p.m === n.m; }).length;
+    var monthCount = ST.items.filter(function (it) { var p = japanParts(it.postedAt); return !it.stopped && p.y === n.y && p.m === n.m; }).length;
     var from = new Date(Date.UTC(n.y, n.m - 1 - 12, 1));
     var count = el('div', 'card rs-count');
     var num = el('div', 'rs-count-num');
